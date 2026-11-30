@@ -21,3 +21,11 @@ During Wave 1 the conformance entry point is `test/conformance/scala/harness-dri
 ## Wave 1 JVM gate
 
 Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Scala CLI 3.10.1 tests with MUnit on JDK 21, using `--server=false` and `--require-tests`. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
+
+## Verification sources for Wave 1
+
+For p01–p08, implement the LSB-first packet algorithm in [PACKET-WIRE-ALGORITHM.md](PACKET-WIRE-ALGORITHM.md) and [SPEC.md §4.3](SPEC.md). Follow §6 for independent byte and logical bit-count witnesses, including `testdata/wire/probebits.bin`, `testdata/wire/probebits.bits`, and the exact, trailing and nonzero-padding inputs in `testdata/wire/packet-end/`. The `testdata/golden/` tree pins generated source. Table lengths use their separately specified unsigned LEB128 encoding.
+
+For f01–f02, implement [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md). Its §7 identifies the C++ oracle and how to materialize the fixed-form corpus. Use `internal/fixedvector` for the cross-version manifest's expected values and refusal verdicts. Choose a vector that exercises the slot under test and compare it with the native reader or writer.
+
+Read the [techniques register](PORTING.md) before adding a feature. [SPEC-CONFORMANCE.md](SPEC-CONFORMANCE.md) and [SPEC-TESTS.md](SPEC-TESTS.md) define the gates. A gate compiling and executing generated JVM code is [functional](SPEC-TESTS-FUNCTIONAL.md); the [unit](SPEC-TESTS-UNIT.md) and [nightly](SPEC-TESTS-NIGHTLY.md) tiers have separate contracts. Resolve fixtures from the worker's checkout and use the sourced SDK environment for tool paths. The worker running these assertions can be distinct from the MacBook serving Inky.
