@@ -19,26 +19,10 @@ type kotlinTarget struct{}
 func (kotlinTarget) Names() []string { return []string{"kotlin"} }
 
 func (kotlinTarget) Generate(u *ir.Unit, _ Options) (map[string][]byte, error) {
-	if err := ir.RefuseWideTableKinds(u, "kotlin"); err != nil {
-		return nil, err
-	}
-	if err := refuseUnported(u, "kotlin"); err != nil {
-		return nil, err
-	}
-	if err := refuseOptionalArrays(u, "kotlin"); err != nil {
-		return nil, err
-	}
-	if err := refuseMaps(u, "kotlin"); err != nil {
-		return nil, err
-	}
-	if err := refuseLists(u, "kotlin"); err != nil {
-		return nil, err
-	}
-	if err := refuseTables(u, "kotlin"); err != nil {
-		return nil, err
-	}
 	return kotlin.Generate(u)
 }
+
+func (kotlinTarget) Carries() []string { return kotlin.Carries() }
 
 func init() {
 	registerBuiltin(kotlinTarget{}, false, false, false, false)
