@@ -1,0 +1,22 @@
+#!/bin/sh
+# THE JAVA2 LEG's conformance driver (test/conformance/README.md).
+#
+# A driver is a command, not a binary: list the surfaces this backend
+# implements, one per line; a surface this skeleton does not yet answer is
+# exit 2 (ABSENT). Named `harness-driver` (NOT `driver`) so it is not
+# discovered by the matrix until the packet, Form-1 and Form-3 surfaces land.
+#
+# The working directory is the repository root.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+set -euo pipefail
+case "$2" in
+list)
+	# no surfaces yet — the matrix stays empty until Generate answers one
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac

@@ -109,6 +109,8 @@ func newLegRecipe(lang string) (ext, comment string) {
 	switch lang {
 	case "goose":
 		return "goose", "//"
+	case "java2":
+		return "java", "//"
 	case "python":
 		return "py", "#"
 	case "ruby":
