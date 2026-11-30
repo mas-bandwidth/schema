@@ -14,7 +14,9 @@ The verified toolchain is Scala CLI with Scala 3.10.1 and JDK 21. `make test-sca
 
 ## Sprint feature slots
 
-A slot owns three pre-existing files in `internal/codegen/scala`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the canonical ID in PascalCase. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Include the embedded native fragment in the slot output when the generated code uses it.
+The [36 feature briefs](briefs/scala/) list each slot’s files, dependencies and test command.
+
+A slot owns three pre-existing files in `internal/codegen/scala`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the canonical ID in PascalCase. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Each hook sees the whole IR unit. An empty hook claims no declaration, and the generator returns an error for any declaration the slots and foundation cannot emit. Include the embedded native fragment in the slot output when the generated code uses it.
 
 During Wave 1 the conformance entry point is `test/conformance/scala/harness-driver`. Test names follow `TestSlot_Scala_<SlotPascal>` and its `NegativeControl` twin. Their initial failures reserve the unimplemented surfaces; the named tests must run native positive, refusal and negative controls on the checked corpus to pass.
 
@@ -24,8 +26,8 @@ Source the two bench SDK scripts before running a card's named tagged Go tests. 
 
 ## Verification sources for Wave 1
 
-For p01–p08, implement the LSB-first packet algorithm in [PACKET-WIRE-ALGORITHM.md](PACKET-WIRE-ALGORITHM.md) and [SPEC.md §4.3](SPEC.md). Follow §6 for independent byte and logical bit-count witnesses, including `testdata/wire/probebits.bin`, `testdata/wire/probebits.bits`, and the exact, trailing and nonzero-padding inputs in `testdata/wire/packet-end/`. The `testdata/golden/` tree pins generated source. Table lengths use their separately specified unsigned LEB128 encoding.
+For p01–p08, implement the LSB-first packet wire in [SPEC.md §4.3](SPEC.md) and verify it against [PACKET-WIRE-ALGORITHM.md §6](PACKET-WIRE-ALGORITHM.md#6-the-oracle-fixtures). The ProbeBits witnesses are `testdata/wire/probebits.bin` and `testdata/wire/probebits.bits`. The [packet-end corpus](../testdata/wire/packet-end/) pins three verdicts. The reader accepts `exact.bin` (value 3 in three bits), refuses the extra byte in `trailing.bin`, and refuses the nonzero padding in `padding.bin`. The `testdata/golden/` tree pins generated source. Table lengths use their separately specified unsigned LEB128 encoding.
 
 For f01–f02, implement [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md). Its §7 identifies the C++ oracle and how to materialize the fixed-form corpus. Use `internal/fixedvector` for the cross-version manifest's expected values and refusal verdicts. Choose a vector that exercises the slot under test and compare it with the native reader or writer.
 
-Read the [techniques register](PORTING.md) before adding a feature. [SPEC-CONFORMANCE.md](SPEC-CONFORMANCE.md) and [SPEC-TESTS.md](SPEC-TESTS.md) define the gates. A gate compiling and executing generated JVM code is [functional](SPEC-TESTS-FUNCTIONAL.md); the [unit](SPEC-TESTS-UNIT.md) and [nightly](SPEC-TESTS-NIGHTLY.md) tiers have separate contracts. Resolve fixtures from the worker's checkout and use the sourced SDK environment for tool paths. The worker running these assertions can be distinct from the MacBook serving Inky.
+Read the [techniques register](PORTING.md) before adding a feature. [SPEC-CONFORMANCE.md](SPEC-CONFORMANCE.md) and [SPEC-TESTS.md](SPEC-TESTS.md) define the gates. A gate compiling and executing generated JVM code is [functional](SPEC-TESTS-FUNCTIONAL.md); the [unit](SPEC-TESTS-UNIT.md) and [nightly](SPEC-TESTS-NIGHTLY.md) tiers have separate contracts. Resolve fixtures from the repository checkout.
