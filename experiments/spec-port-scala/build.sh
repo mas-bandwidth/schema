@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -eo pipefail
+set -euo pipefail
 cd "$(dirname "$0")"
 shopt -s nullglob
 mkdir -p build
@@ -21,7 +21,7 @@ if (( $# )); then
 else
     dirs=(features/*/)
 fi
-for dir in "${dirs[@]}"; do
+for dir in ${dirs[@]+"${dirs[@]}"}; do
     id=$(basename "$dir")
     sources+=("$dir"/src/*.scala)
     [[ ! -f $dir/surface ]] || providers+=("$dir/surface")
