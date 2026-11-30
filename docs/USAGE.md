@@ -2155,15 +2155,14 @@ constant arithmetic. The diagnostic names the constant where the bound reaches
 the enum through one, and an arm's names the arm and the table that reaches
 the union.
 An ordinal-indexed array is a positional
-vocabulary, and a table has exactly one of those — `flags` — so the refusal is
-what keeps the closed class closed: you cannot reopen it by spelling the bound
-another way or folding it through a constant. `[E.Max]T` stays legal in
-a `type` no table reaches, where it is a plain array (SPEC-TABLES.md §2.4,
-§11). *Whether a `type` a table reaches keeps the spelling, or the table wire
-keys the array there too, is
-open ([#606](https://github.com/mas-bandwidth/schema/issues/606)), so a
-`type` a table reaches is not refused
-today.*
+vocabulary. The refusal keeps that class closed in a table body and a union
+arm: you cannot reopen it there by spelling the bound another way or folding
+it through a constant. `flags` is the positional vocabulary those two sites
+keep. `[E.Max]T` stays legal in
+a `type`, including a `type` a table reaches, where it is a plain array and
+the table wire carries it as kind `14` under the `type`'s kind `13` body
+(SPEC-TABLES.md §2.4, §11). The name-keyed spelling `[E]T` inside that
+`type` is kind `16`.
 
 A key enum counts as part of the table closure: it rides by variant name, so
 colliding variant names are refused for it too, with the diagnostic naming

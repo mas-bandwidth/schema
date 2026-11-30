@@ -123,11 +123,12 @@ func (c *checker) refusePositionalEnumBound(where, scope, reach string, f *ir.Fi
 // take one rule and one sentence.
 //
 // THE WALK IS THE FENCE. It starts at TABLE bodies and descends UNIONS alone,
-// so a `type` a table closure reaches is never visited. That case has two
-// answers that exclude each other, refusing the shape in every reached `type`
-// or keying the table wire for an enum-extent array wherever it is declared,
-// and it is ruled on schema#606. Widening this walk to `type` bodies is the
-// one edit that decides the ruling, so it is not made here.
+// so a `type` a table closure reaches is never visited. docs/SPEC-TABLES.md
+// §2.4 states that fence as the rule: the positional array stays legal in the
+// reached `type` and the table wire carries it as kind 14. Kind 16 is only
+// the name-keyed spelling, whose bound names the enum. Widening this walk to
+// `type` bodies would refuse a shape the reference accepts, so it is not
+// made here.
 //
 // The PACKET WIRE is untouched for the same reason: a `type` no table reaches
 // is not in the closure, its `[E.Max]T` is a plain positional array whose

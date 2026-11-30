@@ -260,26 +260,27 @@ these, and the list is exhaustive rather than illustrative:
    what makes it a closure rather than one step.
 
 **Why `flags` projects unconditionally, and it is the ONE exception.** A
-flags mask is the table wire's one POSITIONAL vocabulary (SPEC-TABLES.md §3):
+flags mask is the positional vocabulary a table-only declaration can still
+hold (SPEC-TABLES.md §3):
 a variant's identity is its bit, an insert or a reorder remaps every stored
 file, and no read report can see it, which makes it the second member of the
 silent class (SPEC-TABLES.md §4.1). **Stated as the narrowing it is: this one
-line narrows the reachability rule, because `flags` is the only vocabulary a
-table cannot report a move in, the committed baseline is only a COMPILE-TIME
+line narrows the reachability rule, because `flags` is the vocabulary a
+table-only declaration cannot report a move in, the committed baseline is only a COMPILE-TIME
 guard and a studio may not have one, and the protocol id is the only RUNTIME
 frame that refuses two peers holding different bit assignments before they
 exchange table data over one connection.** Content never rides in a flags
 declaration, because sixty-four bits is the ceiling and the law is append at
 the end, so the case this scoping exists for, a content enum of item kinds,
-quests or achievements growing weekly, cannot arise in one. The other
-positional vocabulary a table could have had is gone rather than excepted:
-a positional array whose bound folds from an enum is REFUSED BY NAME in a
-table body and a union arm, and the same array held by a `type` a table
-closure reaches is ruled on schema#606, by that refusal or by a keyed wire
-(SPEC-TABLES.md §2.4, §11), so
-`[E]T` is the table form and an enum a table reaches moves no slot when it
-changes. Flags is therefore the whole of the exception, and there is no
-second.
+quests or achievements growing weekly, cannot arise in one. A positional array whose bound folds from an enum is refused in a table
+body and a union arm (SPEC-TABLES.md §2.4, §11). The same array inside a
+`type` a table reaches stays legal and rides as kind `14`, so a stored file
+can still shift, and SPEC-TABLES.md §4.1 names that residue beside the four.
+It is not a second reachability exception: every `type` is a projection
+root, so the enum its bound names still moves the protocol id. `[E]T` is
+the name-keyed form and rides as kind `16`. Flags remains the reachability
+exception, because an enum only tables reach is the vocabulary the connect
+gate would otherwise stop seeing.
 
 **What reachability does not change is what the projection MEANS.** The
 contract is that two units rendering one projection produce the same packet
@@ -379,18 +380,19 @@ Consequences, in both directions:
   because the use that moved is a `type` edit in the same commit, so it costs
   no id move that was not owed already.
 - **What scoping OPENED, read against the silent class.** The four edits the
-  table wire cannot report (SPEC-TABLES.md §4.1) gain no fifth member, and the
-  claim rests on two facts rather than on inspection. **One: a table has
-  exactly one positional vocabulary, and it is `flags`.** No positional
-  enum-bound array rides anywhere a table closure reaches: the refusal names
-  a table body and a union arm, and the `type`-held case is ruled on
-  schema#606, whose two answers both leave that claim standing
-  (SPEC-TABLES.md §2.4, §11).
-  So an enum a
-  table reaches is read by variant name at every site and a variant inserted,
-  removed or reordered moves no stored slot. **Two: `flags` is held in this
-  projection** (§3.1), so the one vocabulary whose move a table cannot report
-  is the one the connect gate still refuses. Reachability itself moves no
+  table wire cannot report stay the four §4.1 lists. A positional enum-bound
+  array inside a reached `type` is a stored-file shift beside those four,
+  not a fifth member of the list, and §4.1 names it. The claim about
+  reachability rests on two facts. **One: a table body and a union arm have
+  one positional vocabulary, and it is `flags`.** A positional enum-bound
+  array is refused there. A `type` a table closure reaches still carries
+  that array as kind `14` (SPEC-TABLES.md §2.4, §11), so a stored file can
+  still shift on a middle insert. The enum is in this projection because
+  the `type` is a root, and a variant edit moves the protocol id. `[E]T`
+  inside that `type` is kind `16` and does not shift. **Two: `flags` is
+  held in this projection** (§3.1), so the vocabulary whose move a table
+  cannot report, and which a `type` does not already root, is the one the
+  connect gate still refuses. Reachability itself moves no
   byte, no kind and no counter, so it cannot author a silent edit of its own.
 - **NOTHING IS MISDECODED, and the reason is the table wire and not this id.**
   A field, an enum variant, a union arm and a table are identified on the

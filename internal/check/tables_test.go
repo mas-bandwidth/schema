@@ -1646,9 +1646,9 @@ func TestEnumBoundProvenanceCorpus(t *testing.T) {
 
 		// THE CONTROLS HOLD THE OTHER EDGE (§2.4): the packet wire is
 		// untouched, a bound that folds from no enum stands wherever it is
-		// spelled, and the `type`-held case schema#606 rules on keeps the
-		// spelling: it compiles, and its table body keys the array
-		// (TestTypeHeldEnumExtentArrayRidesKeyed). An enum has no Count
+		// spelled, and the `type`-held positional array keeps the spelling.
+		// It compiles. TestTypeHeldEnumExtentArrayStaysPositional pins the
+		// wire: kind 14, not kind 16. An enum has no Count
 		// (SPEC §4.2), so the packet control spells the fold through Max alone.
 		{file: "ControlPacket.schema"},
 		{file: "ControlPlain.schema"},
@@ -1700,6 +1700,90 @@ func TestEnumBoundProvenanceCorpus(t *testing.T) {
 	}
 	for name := range onDisk {
 		t.Errorf("%s is in the corpus and no row holds it, so nothing says what its answer is", name)
+	}
+}
+
+// TestTypeHeldEnumExtentArrayStaysPositional is Appendix A's three
+// units. A positional enum-folded bound inside a type a table reaches
+// compiles and stays kind 14. The name-keyed spelling in that same place
+// is kind 16. The positional bound in a table body is refused.
+func TestTypeHeldEnumExtentArrayStaysPositional(t *testing.T) {
+	const positional = `package appendix_positional
+
+enum E { A, B }
+
+type Inner
+{
+    slot [E.Max]uint8
+}
+
+table T
+{
+    body Inner
+}
+`
+	const keyed = `package appendix_keyed
+
+enum E { A, B }
+
+type Inner
+{
+    slot [E]uint8
+}
+
+table T
+{
+    body Inner
+}
+`
+	const refused = `package appendix_refused
+
+enum E { A, B }
+
+table T
+{
+    slot [E.Max]uint8
+}
+`
+
+	pos := buildUnit(t, positional)
+	body := pos.Tables["T"].Fields[0]
+	if ir.TableFieldKind(body) != ir.TableKindTable {
+		t.Fatalf("the reached type rides as kind %d, want kind 13", ir.TableFieldKind(body))
+	}
+	slot := pos.Structs["Inner"].Fields[0]
+	if slot.Array != ir.ArrayFixed || slot.ArrayBound != 2 || slot.KeyEnum != "" {
+		t.Fatalf("positional type-held array resolved as array=%v bound=%d key=%q, want a fixed bound of 2 and no key enum", slot.Array, slot.ArrayBound, slot.KeyEnum)
+	}
+	if got := ir.TableFieldKind(slot); got != ir.TableKindArray {
+		t.Fatalf("positional type-held array rides as kind %d, want kind 14", got)
+	}
+
+	key := buildUnit(t, keyed)
+	kslot := key.Structs["Inner"].Fields[0]
+	if kslot.Array != ir.ArrayFixed || kslot.ArrayBound != 2 || kslot.KeyEnum != "E" {
+		t.Fatalf("name-keyed type-held array resolved as array=%v bound=%d key=%q, want key enum E and a bound of 2", kslot.Array, kslot.ArrayBound, kslot.KeyEnum)
+	}
+	if got := ir.TableFieldKind(kslot); got != ir.TableKindKeyed {
+		t.Fatalf("name-keyed type-held array rides as kind %d, want kind 16", got)
+	}
+
+	errs := runUnit(t, map[string]string{"refused.schema": refused})
+	if len(errs) == 0 {
+		t.Fatal("[E.Max]uint8 compiled in a table body")
+	}
+	joined := ""
+	for _, e := range errs {
+		joined += e.Error() + "\n"
+	}
+	for _, want := range []string{
+		"table T: field slot",
+		"[E.Max]uint8 is refused in a table body",
+		"spell it [E]uint8",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("refusal missing %q; got:\n%s", want, joined)
+		}
 	}
 }
 

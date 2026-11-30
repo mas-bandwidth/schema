@@ -1168,10 +1168,11 @@ still open.
   bound's provenance rather than its spelling, `[E.Max]T`, `[E.Count]T` and
   `[N]T` under a `const N` that folds from either (SPEC-TABLES.md §2.4, §11),
   so the other positional vocabulary a
-  table could have had is gone rather than excepted. The same array held by a
-  `type` a table closure reaches is ruled on schema#606, by that refusal or by
-  a keyed wire, and the vocabulary is gone under either answer. The residue is
-  that a
+  table body or a union arm could have had is gone rather than excepted. The
+  same array held by a `type` a table closure reaches stays kind `14` under
+  that `type`'s kind `13` body (SPEC-TABLES.md §2.4, §11). The `type` is a
+  projection root, so the enum its bound names still moves this id. The
+  residue is that a
   table-only enum or union is guarded by the tables baseline and the build
   version and no longer by the connect gate.
 - **A field of a `type` that a table reaches renames under `was`** exactly

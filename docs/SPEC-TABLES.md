@@ -1646,10 +1646,10 @@ the whole page:
   folds from an enum is one bound however it is spelled.
 - **THE SCOPE IS A TABLE BODY AND A UNION ARM.** A table body's own field
   takes the refusal, and so does a field of a union arm that body carries,
-  in every spelling the bound has above. The same array held by a `type` a
-  table closure reaches is a case of its own with two answers that exclude
-  each other, and it is ruled on schema#606 (THE HAZARD REACHES A `type`,
-  below).
+  in every spelling the bound has above. The same array held by a `type`,
+  including a `type` a table closure reaches, does not take it. The checker
+  does not walk `type` bodies. On the table wire that `type` is a kind `13`
+  body and the array stays kind `14` (THE HAZARD REACHES A `type`, below).
 - **The DIAGNOSTIC names the field, the enum the bound folds from, and the
   fix**, which is `[E]T`, the name-keyed form. Where the bound reaches the
   enum through a constant it names the constant. In arm position `[E]T` is
@@ -1667,28 +1667,31 @@ beside the keyed one leaves the class open for anyone who spells it that way
 and never touches the field again, which no kind number can catch, because
 nothing about the FIELD moved.
 
-**THE HAZARD REACHES A `type` A TABLE HOLDS, AND SCHEMA#606 IS THE RULING.**
+**THE HAZARD REACHES A `type` A TABLE HOLDS, AND THE REFERENCE LEAVES IT POSITIONAL.**
 A `type` a table reaches rides this wire as a kind `13` body, and a
-positional array inside it rides under kind `14` today (§3), so a variant
-inserted in the middle lands every later element one slot off in every stored
-file, exactly as it does in the table body's own field. What a `type` edit
-moves is the connect gate and the committed baseline (SPEC.md §3.1, §18), and
-a STORED FILE carries neither: a save written before the insert holds no
-protocol id and no baseline, so nothing in it can report the shift. Two
-answers close that and they exclude each other, refusing the shape in every
-`type` a table closure reaches or keying the table wire for an enum-extent
-array wherever it is declared, so this page states the refusal for the table
-body and the union arm and states neither answer for the `type` until the
-ruling lands.
+positional array inside it rides under kind `14` (§3), so a variant inserted
+in the middle lands every later element one slot off in every stored file,
+exactly as it does in the table body's own field. What a `type` edit moves
+is the connect gate and the committed baseline (SPEC.md §3.1, §18), and a
+STORED FILE carries neither: a save written before the insert holds no
+protocol id and no baseline, so nothing in it can report the shift. The
+reference does not close that site. It does not refuse the spelling, and it
+does not rewrite the array to kind `16`. Kind `16` is the name-keyed
+spelling `[E]T`, whose bound names the enum. That spelling is a different
+field: it is legal inside the reached `type`, and where the table wire
+encodes it the body is kind `16` (§3.2). The positional spelling stays
+kind `14`.
 
 **THE RULE IS ALSO WHAT MAKES `flags` THE ONLY EXCEPTION to the reachability
 rule** (SPEC.md §3.1). Under a projection scoped to what a `type` reaches, an
 enum only tables reach leaves the protocol id, so the connect gate stops
 refusing two peers whose variant orders disagree. That is correct for a
 vocabulary read by NAME and wrong for one read by POSITION, and the refusal
-above is what leaves `flags` as the only positional vocabulary a table body
-and a union arm have, with schema#606 closing the `type` under either of its
-answers, and therefore the only exception the projection needs.
+above leaves `flags` as the only positional vocabulary a table body and a
+union arm have. A `type` a table reaches is not a second exception to
+reachability: every `type` is a projection root, so the enum its positional
+bound names still moves the protocol id. The stored-file shift above is a
+residue of kind `14`, not a second vocabulary the connect gate has to hold.
 
 **On the TYPE wire the spelling stays legal and positional**, in a `type` no
 table reaches: that body's `[E.Max]T` is a plain array whose extent is the
@@ -1696,7 +1699,8 @@ variant count, its bytes are the packet wire's, every fact of it projects,
 and the connect gate is what covers a variant insert (SPEC.md §3.1). The
 refusal above is the table body's and the union arm's, and it is what §2.2's
 mode derivation already made a per-body question. A `type` a table closure
-reaches keeps the spelling until schema#606 rules.
+reaches keeps the same spelling, and on the table wire the array stays
+kind `14`.
 
 **HELD BY TEST: one diagnostics row a SHAPE, red first.** Each row is a unit
 the checker must refuse, and each is red if the unit compiles or if the
@@ -1725,14 +1729,18 @@ refused as an expression naming the enum. The
 diagnostic names the field, the enum, the constant where the bound reaches the
 enum through one, and `[E]T` as the fix; an arm's names the arm and the table
 that reaches the union. `[E]T` is not itself admitted as an arm (§2.6, §15),
-so the arm's repair is a table holding the keyed array, made the arm. Two
-sections rest on this refusal being whole, §4.1's
-count of the silent class and SPEC.md §3.1's one exception to reachability, and
-both stand on the tree as well as on the rule.
+so the arm's repair is a table holding the keyed array, made the arm. The
+refusal's scope is the table body and the union arm. §4.1 keeps its count
+of four and names the type-held kind `14` array as the residue beside that
+count. SPEC.md §3.1's one reachability exception stays `flags`, because a
+`type` is already a projection root.
 
-**RULING STATUS: the type-held case is ruled on schema#606.** Until then a
-`type` no table reaches keeps the spelling and a `type` a table reaches is
-not refused.
+**RULING STATUS: the type-held case keeps the positional spelling.** A
+`type` no table reaches keeps it, and a `type` a table reaches is not
+refused. The kind `13` body carries that array as kind `14`. It does not
+key it. Appendix A pins one accept of that shape, one accept of the
+name-keyed spelling `[E]T` inside the same kind of `type`, and one refusal
+of the positional bound in a table body.
 
 **A KEY ENUM IS IN THE TABLE CLOSURE'S VOCABULARY**, and the closure's
 rules reach it through the keying field. An enum that a table closure
@@ -6211,9 +6219,10 @@ present slot, two bytes where both are small, and it closes that class. The corp
 generation step, and the negative control — encoding the slots
 positionally — turns the middle-insert test red. **The positional array is
 refused in a table body and a union arm, on the bound's provenance and not
-on its spelling** (§2.4). Whether a `type` the table closure holds can still
-carry the class in on kind `14` under a kind `13` body, or rides keyed there
-as every enum-extent array would, is ruled on schema#606.
+on its spelling** (§2.4). A `type` the table closure holds still carries
+that class on kind `14` under its kind `13` body. The name-keyed spelling
+`[E]T` is the field that rides kind `16` there, because its bound names the
+enum (§2.4).
 
 **And the two spellings do not decode each other.** A `16` body read as a
 `14`, or the reverse, would take keys for values and values for keys — the
@@ -9702,7 +9711,10 @@ the one the committed baseline (§18) exists to refuse:
    first member's shape at a scalar: the same bytes now mean something
    else.
 
-Everything else is either reported or safe. Fields may be added, removed,
+Everything else is either reported or safe, except the residue §2.4
+leaves: a positional enum-bound array inside a `type` a table reaches stays
+kind `14`, and a middle insert still moves later slots in a stored file.
+Fields may be added, removed,
 reordered and renamed under `was`; enum variants and union arms may be
 added anywhere, removed, reordered and renamed under `was`; array bounds may move; a field may
 change from `T` to `?T`, the widening (`?T` to `T` is the narrowing the
@@ -9721,11 +9733,15 @@ on it.**
   from an enum is REFUSED BY NAME in a table body and a union arm** (§2.4,
   §11), so the closed class cannot be reopened by spelling the bound another
   way or folding it through a constant. The same array held by a `type` a
-  table closure reaches is ruled on schema#606, by that refusal or by a keyed
-  wire, and the class is closed under either answer. That refusal
-  is what leaves `flags` the ONE positional vocabulary a table has, which
-  is in turn what makes `flags` the one exception to the reachability rule
-  the protocol id is scoped by (SPEC.md §3.1).
+  table closure reaches is not refused, and it stays kind `14` under that
+  `type`'s kind `13` body, so a middle insert still moves later slots in a
+  stored file (§2.4). `[E]T` inside that `type` is kind `16` and does not
+  share the shift. The refusal in a table body and a union arm is what
+  leaves `flags` the one positional vocabulary those two sites have, which
+  is what makes `flags` the one exception to the reachability rule the
+  protocol id is scoped by (SPEC.md §3.1). A reached `type` is not a second
+  exception: the `type` is a projection root, so the enum its bound names
+  still moves the protocol id.
 - **Changing a table field between `[E]T` and `[E.Max]T`** would then
   have replaced it: two encodings under one kind would have let a reader
   decode keys as values and report nothing. The keyed body's own kind `16`
@@ -14565,9 +14581,16 @@ in build version (§20.5).
   provenance, and an arm's diagnostic names the arm and the table that reaches
   the union (§2.4). An enum has no `Count` (SPEC §4.2): `E.Count` is refused
   as an expression naming the enum, so `[E.Count]T` never becomes a bound.
-  **RULING STATUS: the type-held case is closed on schema#606, on the WIRE**:
-  a `type` a table reaches keeps the spelling and its kind `13` body keys the
-  array (§2.4).
+  **RULING STATUS: the type-held positional array stays kind `14`.** A
+  `type` a table reaches keeps `[E.Max]T` and `[N]T` under a `const N` that
+  folds from the enum. The checker does not walk the `type`. The kind `13`
+  body carries the array as kind `14` and does not key it (§2.4, §3.2).
+  The name-keyed spelling `[E]T` inside that `type` is a different field:
+  the bound names the enum, the same checks a table field's keyed array
+  takes apply (an empty enum, a `flags` key, a bounded `[..E]` or `[A..E]`,
+  a deprecated key variant), and the table wire encodes it as kind `16`.
+  Appendix A holds one accept of each spelling and one refusal of the
+  positional bound in a table body.
 - **Maps** (§2.8): a map in a `type` body; a key that is an enum (the
   diagnostic names `[E]T`), a `bool`, a float, a `flags`, a `bits(N)`, a
   `bytes(N)`, an `int128` or `uint128`, a `fixed`/`ufixed`, a `type`, a
@@ -15478,11 +15501,11 @@ are these rulings, in the owner's words:
   where the whole spelling projects and the connect gate covers a variant
   insert, and it is REFUSED in a TABLE BODY and a UNION ARM (§2.4), where
   nothing on the wire could report the same insert. `[E]T` is the table form.
-  A `type` a table closure reaches is ruled on schema#606. What the user
-  chooses is still a choice
-  in the place the choice is safe, and the table body has one spelling
-  because a table has one positional vocabulary, `flags`, and that is what
-  makes `flags` the only exception the scoped projection needs.
+  A `type` a table closure reaches keeps the positional spelling, and the
+  kind `13` body carries it as kind `14` (§2.4, Appendix A). The table body
+  and the union arm have one spelling, `[E]T`, because those two sites have
+  one positional vocabulary, `flags`, and that is what makes `flags` the
+  only exception the scoped projection needs.
 - **Enum arrays shift left** (§2.4, 2026-09-03): "I think there is really
   just a rule here for enum arrays" / "enum arrays should not pack index 0"
   / "and shift left." The basis was given the day before: "the 0th entry in
@@ -21638,3 +21661,68 @@ the numbering walk taking a body's fields in REVERSE turns `go / wire` red on
 `edge_graph_diamond` and `go / rewrite` red on `node_diamond_chain`. Each run
 also requires what its break cannot reach to stay green, so the control
 localizes the break rather than reddening everything.
+
+## Appendix A. The type-held enum-extent array
+
+§2.4, §3.2, §4.1, §11 and §13.3 state one rule for an enum-extent array
+inside a `type` a table reaches. These three units pin it.
+`TestTypeHeldEnumExtentArrayStaysPositional` holds the same three sources,
+and a unit that compiles or refuses the other way is red.
+
+**Accept, positional.** A `type` a table reaches keeps `[E.Max]T`. The
+field is a fixed array, its key enum is empty, its bound is the
+named-variant count, and its table kind is `14`. The kind `13` body does
+not key it.
+
+```
+package appendix_positional
+
+enum E { A, B }
+
+type Inner
+{
+    slot [E.Max]uint8
+}
+
+table T
+{
+    body Inner
+}
+```
+
+**Accept, name-keyed.** `[E]T` inside that `type` is a different field.
+The bound names the enum, so the field carries the key enum, the bound is
+again the named-variant count, and the table kind is `16`. The checks are
+the keyed array's own: an empty enum, a `flags` key, a bounded `[..E]` or
+`[A..E]`, and a deprecated key variant.
+
+```
+package appendix_keyed
+
+enum E { A, B }
+
+type Inner
+{
+    slot [E]uint8
+}
+
+table T
+{
+    body Inner
+}
+```
+
+**Refusal.** The same positional bound in a table body is refused. The
+diagnostic names the field, the enum, and `[E]uint8` as the fix. A union
+arm a table body carries takes the same refusal (§2.4).
+
+```
+package appendix_refused
+
+enum E { A, B }
+
+table T
+{
+    slot [E.Max]uint8
+}
+```
