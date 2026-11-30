@@ -5,7 +5,7 @@ shopt -s nullglob
 mkdir -p build
 tmp=$(mktemp -d "$PWD/build/tmp.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-sources=(src/*.scala ../../internal/codegen/scala/runtime/*.scala)
+sources=(src/*.scala ../../../internal/codegen/scala/runtime/*.scala)
 providers=()
 test_classes=(schema.scalaport.tests.Foundation)
 if [[ ${1:-} == test ]]; then
@@ -43,7 +43,7 @@ fi
     --assembly --preamble=false --workspace "$tmp/work" --resource-dir "$tmp/resources" \
     --main-class schema.scalaport.Driver -o "$tmp/schema.jar" "${sources[@]}"
 if (( testing )); then
-    cd ../..
+    cd ../../..
     for cls in "${test_classes[@]}"; do
         "${JAVA_HOME:+$JAVA_HOME/bin/}java" -ea -cp "$tmp/schema.jar" "$cls"
     done

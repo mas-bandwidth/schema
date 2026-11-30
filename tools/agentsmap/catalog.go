@@ -160,6 +160,7 @@ var catalog = []Entry{
 	e("internal/codegen/goosetable", "Goose table emitter (docs/PORT-GOOSE.md)", "go test ./internal/codegen/goosetable", "go test ./internal/codegen/goosetable"),
 	e("internal/codegen/java", "Java packet emitter", "go test ./internal/codegen/java", "go test ./internal/codegen/java"),
 	e("internal/codegen/javatable", "Java table emitter", "go test ./internal/codegen/javatable", "go test ./internal/codegen/javatable"),
+	e("internal/codegen/scala", "Scala compiler emitter and runtime", "make test-scala", "make test-scala"),
 	e("internal/codegen/js", "JS packet emitter", "go test ./internal/codegen/js", "go test ./internal/codegen/js"),
 	e("internal/codegen/jstable", "JS table emitter", "go test ./internal/codegen/jstable", "go test ./internal/codegen/jstable"),
 	e("internal/codegen/lua", "Lua packet emitter (docs/PORT-LUA.md)", "make test-lua", "go test ./internal/codegen/lua"),

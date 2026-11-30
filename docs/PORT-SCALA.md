@@ -10,7 +10,7 @@ For table features, use [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md) and [
 
 ## Reproducing the foundation checks
 
-The verified toolchain is Scala CLI with Scala 3.10.1 and JDK 21. `make test-scala` runs the Go emitter fixture. `make test-scala-corpus` runs the JVM suite on the repository's actual C++ ProbeBits byte and bit-count pins, checks the exact, trailing-byte and nonzero-padding packet-end vectors, and exercises canonical LEB128 and terminal refusal. Feature-only testing, file ownership and driver registration are described in the [runner README](../experiments/spec-port-scala/README.md). The [porting register](PORTING.md) tracks the broader techniques required of a complete port.
+The verified toolchain is Scala CLI with Scala 3.10.1 and JDK 21. `make test-scala` runs the Go emitter fixture. `make test-scala-corpus` runs the JVM suite on the repository's actual C++ ProbeBits byte and bit-count pins, checks the exact, trailing-byte and nonzero-padding packet-end vectors, and exercises canonical LEB128 and terminal refusal. The [runner README](../test/conformance/scala/README.md) describes the JVM checks and driver invocation. The [porting register](PORTING.md) tracks the broader techniques required of a complete port.
 
 ## Sprint feature slots
 

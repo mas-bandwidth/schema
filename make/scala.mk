@@ -14,9 +14,9 @@ update-goldens-scala: ;
 # JVM corpus tests are explicit so Go-only contributors can run the emitter fixture.
 .PHONY: test-scala-corpus build/conformance-scala
 test-scala-corpus:
-	experiments/spec-port-scala/test.sh
+	test/conformance/scala/test.sh
 build/conformance-scala:
-	experiments/spec-port-scala/build.sh
+	test/conformance/scala/build.sh
 generated/bench/tables/scala/.stamp: ;
 
 TEST_LEGS         += test-scala
