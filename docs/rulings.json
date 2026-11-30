@@ -1,0 +1,442 @@
+{
+  "note": "Rulings that make a proof cell not applicable by design (tools/matrix proof). Each entry quotes the maintainer verbatim, with the date it was said and where the words came from; `applies` names the cells it covers (a conformance surface and a case-name pattern, or a porting-register row; no langs means every language). A ruling only ever covers an ABSENT answer: a leg that answers a covered case is still held to the expectation. Add a ruling only from the maintainer's own words.",
+  "rulings": [
+    {
+      "id": "message-flags-width-is-caller-error",
+      "date": "2026-11-16",
+      "quotes": [
+        "Assert or runtime error. The writer has made an error. stop!",
+        "(the caller of the library has made an error)"
+      ],
+      "source": "Glenn, live session on message flags held past the announced width, relayed by the coordinator. Write correctness is the caller's responsibility. The invalid value must stop through the language's write contract (SPEC.md §5.1): assertions where available, including C/C++ debug assertions, and runtime errors where assertions are unavailable. This write policy never relaxes reads: readers validate hostile input correctly in every build. This confirms SPEC-TABLES §3.3 and corrects the contradictory truncation sentence in §22.6. It makes no case not applicable."
+    },
+    {
+      "id": "ruby-pure-ruby",
+      "date": "2026-11-14",
+      "quotes": [
+        "i want it to be pure ruby.",
+        "I mean we can do performance work, *within the constraints of pure ruby*",
+        "As fast as ruby can be, but no faster."
+      ],
+      "source": "relayed by the coordinator from the live session, ruling the Ruby port's decision D1 (docs/PORT-RUBY.md THE DECISIONS): option (a), pure Ruby, standard library only. No C extension is built, shipped or benchmarked. Performance work stays within pure Ruby: R4 measures the two pure-Ruby code shapes (straight-line and descriptor walk) against each other with YJIT on and off on the same byte-checked workload and keeps the faster. This ruling makes nothing not-applicable."
+    },
+    {
+      "id": "ruby-port-decisions",
+      "date": "2026-11-14",
+      "quotes": [
+        "ruled 2026-11-14: the Ruby port's decisions D2-D8 stand as recommended in docs/PORT-RUBY.md: D2 a floor and a current pin; D3 ruby-lang.org source tarballs pinned by sha256 into dist/, analyzers from a hash-locked list installed offline; D4 serialize.rb, a serialize-family sibling at format 2.0; D5 the runtime ships beside the generated code, require_relative only; D6 a read raises Refused, a write raises InvalidValue; D7 a port of the engine's JSON reader; D8 Ruby does not block v3.0.0"
+      ],
+      "source": "Rowan's ruling, not the maintainer's words: the maintainer's standing principles applied by Rowan (pinned toolchains built from source, the serialize-family sibling per leg, strict wins where the standard is lenient, and for D8 the maintainer's rule of 2026-10-28 that v3.0.0 waits on the 15 existing ports). This ruling makes nothing not-applicable."
+    },
+    {
+      "id": "json-flags-name-once",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a JSON flags array that names one known variant twice is refused, as a repeated key is"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent or lenient, strict wins, applied by the coordinator"
+    },
+    {
+      "id": "message-form-fixed-only",
+      "date": "2026-10-31",
+      "quotes": [
+        "only fixed tables support message form (bitpacked)",
+        "plain table is not a thing. you invented that. it's called a variable table."
+      ],
+      "source": "relayed by the coordinator from the live session",
+      "earlier": [
+        {
+          "commit": "4354b76f160bbe6fce2ee6cf2753994c73237988",
+          "date": "2026-09-09",
+          "message": "schema lang: `fixed table` declares the class, and the compiler refuses what breaks it\n\nGlenn: \"maybe we should be explicit with `fixed` to tables in schema lang\" /\n\"that way if we add any feature that stops it from being fixed, it is a compile\nerror\" / \"otherwise, it could be a bit of a guess whether the table is fixed or\nvariable, couldn't it? we don't want to surprise the user.\" / \"and enforce only\nfixed tables can use message form. this saves more work.\" / on the guarded\nbranch: \"the intent of the lookback conditional is to make it variable size\" /\n\"so that is a disqualifying thing for a fixed table. not supported. only\nvariable.\"\n\n`fixed table X` is a DECLARATION and a plain `table X` is the VARIABLE wire\nalways, whatever its fields are. Six constructs are refused in a fixed table's\nby-value closure, each naming the field and the fixed table it breaks: a map, an\nunbounded array, a pointer, a byte buffer at its used size, a guarded (`if`)\nfield, and a nested plain `table`. The message form is a fixed table's, and a\nmessage-form request naming a plain table is refused naming the table.\n\nir.VariableTables is now the complement of the declared flag, so every emitter\nswitches at once; the old least-fixed-point survives as ir.FixedClosureBreaks,\nwhich is no longer a mode but the CHECK behind the refusal. §17.2's directory\nrule now asks its own question (does the closure hold a pointer, a map or an\nunbounded array?) instead of reading a mode that no longer means that.\n\nEvery table that was inferred fixed took the keyword, which holds the generated\noutput still. bench/corpus/FixedTable.schema keeps `fixed table` and is REFUSED\nhere on purpose: BenchMixed's `if has_extra` guard is in its closure, and the\ncorpus fix belongs to the wire branch. The other guard-disqualified tables were\nleft plain and are listed in the PR.\n\nNo wire change.\n\nCo-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>"
+        }
+      ],
+      "applies": [
+        {
+          "surface": "message",
+          "case": "graph_tree"
+        },
+        {
+          "surface": "retain",
+          "case": "retain_message_tail"
+        },
+        {
+          "surface": "retain-save",
+          "case": "retain_message_tail"
+        }
+      ]
+    },
+    {
+      "id": "wstring-removed-utf8",
+      "date": "2026-10-31",
+      "quotes": [
+        "I thought we removed wstring from serialize, and replaced with utf8, we should do the same from schema",
+        "The argument was that wstring was impossible to effectively do portably. So I agreed to remove it and standardize on utf8 instead."
+      ],
+      "source": "relayed by the coordinator from the live session"
+    },
+    {
+      "id": "perf-after-3.0.0",
+      "date": "2026-10-31",
+      "quotes": [
+        "Yes, this is after 3.0.0",
+        "we won't make 3.0.0 until it is correct and at parity. That's the bar.",
+        "We need to prove this before v3.0.0 not just hope that it's correct and complete."
+      ],
+      "source": "relayed by the coordinator from the live session"
+    },
+    {
+      "id": "per-language-design-proof",
+      "date": "2026-11-02",
+      "quotes": [
+        "Yes, its own design",
+        "Fastest correct implementation per-language.",
+        "Doesn't have to be the same. Goose is a unique language, so it's natural the approach here could be different."
+      ],
+      "source": "the maintainer, live in session, answering whether Goose may prove cells that Go proves through its plan interpreter and its LoadMeasure (Goose fixed ordinals, union-guards and plan-execution; variable widening's measure half) through its own design: per-table straight-line code and no LoadMeasure. A port proves the same guarantees through its own fastest correct code paths; it is not required to reproduce another port's internal structure. The guarantees are still owed and still proved; this ruling makes nothing not-applicable."
+    },
+    {
+      "id": "strict-only-read",
+      "date": "2026-11-03",
+      "quotes": [
+        "Cut the tolerant wire. It's too much work. It was a mistake to try to do it.",
+        "That's my mistake. It's best to consistently refuse. Too much undefined behavior per-language by trying to be tolerant."
+      ],
+      "source": "the maintainer, live in session, relayed verbatim in the spec brief. Scope confirmed with him: one read only, the strict read; any damage, out-of-range value, kind mismatch, broken framing or non-finite float refuses the whole load (the brief's 'with exactly one reason name' is SUPERSEDED by refusal-verdict-only: the verdict is the contract and the reason is per-language diagnostic detail); no partial value, no repair, no clamp-and-count, no reading past damage. Kept, because it is not damage: version evolution across a lawful lineage (widening, absent fields at their defaults, unknown fields from a newer writer skipped or retained, form and lineage selection). A value outside the WRITER's range is damage and refuses; it never clamps. The same for the JSON and text readers and the fixed form. Specified in docs/SPEC-TABLES.md §4, §6.5 and §13.10 and docs/FIXED-FORM-ALGORITHM.md §4.5, §4.6 and §5.4. The ruling covers the schema CLI: its commands read strictly and have no tolerant mode.",
+      "supersedes": [
+        "the tolerant read and its named twins: SPEC-TABLES §6.5 'THE PLAIN NAME IS THE STRICT READ; THE TOLERANT READ HAS A NAME OF ITS OWN' (61105d0b1, 2026-10-17)",
+        "the owner read policy of 2026-10-17, 'writers always strict, reads forgiving only where that costs nearly nothing' (SPEC-TABLES §11, 1f53ff49d): reads now forgive evolution alone",
+        "blob_shared 'written strict, read tolerant, refused by name on the strict read' (SPEC-TABLES §2.5, 329d0b83a, 2026-10-17): every read refuses it",
+        "the clamp-and-count rules: a value past the reader's range, a count past its bound, a text, bytes or map key past its length (SPEC-TABLES §4, §2.8 'KEYS NEVER CLAMP' 9482a65a4, §2.9, §2.13, §3.3, §16.2), 128-bit saturation, and the fixed form's bounds-pass clamp and forged-ordinal-to-None (FIXED-FORM-ALGORITHM §4.5, §4.6, fixes 5, 9 and 14)",
+        "kind_mismatch as skip-and-read-on, the field at its default (SPEC-TABLES §4): it refuses",
+        "the damage rule's read-on past a damaged body, the opaque-bytes exemption and the float 'reach' rule (SPEC-TABLES §4, a8487aa54 and 03049c123); the discard-the-whole-load half of the maintainer's 2026-10-31 ruling stands and now covers every refusal",
+        "the inert short array body (SPEC-TABLES §4, §2.9, dd39038a2) and the header read against the parent (N3, ac7d8b1b6): both are damage",
+        "last-wins on a repeated field id, map key, keyed slot, node-table field and JSON key, with the duplicate counter (SPEC-TABLES §3, §2.8, §3.2, §16.2; N7, ac7d8b1b6): each is damage",
+        "the region recovery rules and the retained-record lifetime under a repeated occurrence (SPEC-TABLES §6.6)",
+        "the fixed form's bool and present-byte normalization (FIXED-FORM-ALGORITHM §4.5, fix 2, bill §12.12): a byte other than 0 or 1 refuses wire_damaged",
+        "schema#1164 statement B (2026-09-19, 'reversible by the maintainer'): a compressed float's fixed-form bounds pass is the WRITER's range, as every ranged kind's is",
+        "the report counters kind_mismatch, clamped, duplicate, blob_shared and missing_required (as counts), the malformed flag and the clamped-field slot; the reason clamped is renamed out_of_range in place"
+      ],
+      "earlier": [
+        {
+          "commit": "36f90badb754c669f7582a95e77722f01246518f",
+          "date": "2026-10-31",
+          "message": "docs: damaged input is discarded whole (the maintainer's ruling, 2026-10-31)"
+        },
+        {
+          "commit": "61105d0b1ed1c8f7ef5f9b32520ce01aeda686f5",
+          "date": "2026-10-17",
+          "message": "SPEC-TABLES 6.5: the plain Go read name is the strict read; the tolerant read is named"
+        }
+      ]
+    },
+    {
+      "id": "refusal-verdict-only",
+      "date": "2026-11-03",
+      "quotes": [
+        "This is another example of trying to be too correct. It is like a softer version of trying to do partial reads. I am actually OK if there is only a generic failure to read. I do not care about the specific reporting on a per-instance basis. So for example, split it into two things 1. the thing that must be the same across all languages \"failed to read\" (or whatever you call it), and then the per-language specific details about why it is failing to read. That doesn't need to conform, and it can be different across languages.",
+        "Trying to make both the \"failed to read\" and the specific details of why the read fails, it makes each language have to write exactly the same code and do the exact same order when parsing a file. I don't think we need to be correct here.",
+        "Solve this in the simplest possible way"
+      ],
+      "source": "the maintainer, live in session, relayed verbatim by the coordinator, after two cold reads of the strict-only spec showed that choosing one reason across languages (first by byte order, then by a fixed rank of names) forces every language into the same code and the same check order. The cross-language read contract is the VERDICT alone: the value (identical in every language) or refused, never a partial value. Why a read refused is per-language diagnostic detail, never compared by conformance; the spec's reason vocabulary is recommended and non-normative; each language checks in whatever order is fastest for it. Specified in docs/SPEC-TABLES.md §6.5 and §13.10.",
+      "supersedes": [
+        "the fixed rank of reason names and the byte-order reason selection drafted on strict-only-spec (commits 983adaed2 and 135d038b3, never on main)",
+        "every reason-identity rule: SPEC-TABLES §6.5 'Strict error identity', 'THE TABLE IS THE WHOLE ENUM, AND EVERY PORT SPELLS THE SAME SET', the same-reason requirement of the wire fuzzer (§4.2) and of the region, builder and measure paths",
+        "#2777's 'damage outranks' ranking and #2762's strict-reason comparison of names: the gate compares verdicts"
+      ]
+    },
+    {
+      "id": "json-comment-text",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a JSON comment ends at a line feed or the end of input, holds only well-formed UTF-8 and no NUL, and the read's depth cap counts every object and array"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent or lenient, strict wins, applied by the coordinator"
+    },
+    {
+      "id": "json-read-closed",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: the JSON read refuses a schema name over 255 bytes, counts depth over every container, and is handed bytes"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent or lenient, strict wins, applied by the coordinator"
+    },
+    {
+      "id": "conformance-is-read-then-write",
+      "date": "2026-11-03",
+      "quotes": [
+        "read counters, memory size obviously yes these can change per-language",
+        "3 and 4, yes these should be able to vary",
+        "the only thing that matters is, can we read in the data in each language, and get the valid values in",
+        "and we test this by checking that it can write out that data the same way"
+      ],
+      "source": "the maintainer, live in session, relayed verbatim by the coordinator, following refusal-verdict-only. 'These' are the read counters (unknown, widened, retained, retain_lost), LoadMeasure and region sizes, and (3, 4) the fuzz harness's counter and flag comparisons and diagnostic text, field names and JSON error positions: all per-language detail, never compared. The cross-language read test is: every leg reads every corpus input; a readable input is written back out (wire, and JSON and text) and the bytes are identical across legs and equal to the canonical bytes; an unreadable input is refused by every leg. Retained unknowns saved back byte-exact carry the never-clobber guarantee. Specified in docs/SPEC-TABLES.md §4, §4.2, §6.5, §6.6 and docs/plans/strict-only.md layer 3.",
+      "supersedes": [
+        "the read counters as compared numbers on every conformance surface (report rows, reports.txt, the wire-fuzz pipe, the retention leg)",
+        "LoadMeasure and region sizes as compared numbers, including the wire fuzzer's EXACT-measure requirement",
+        "the strict-reason surface's reason names, and every comparison of diagnostic text, field names or JSON error positions"
+      ]
+    },
+    {
+      "id": "fixed-root-refuses-form1",
+      "date": "2026-11-03",
+      "quotes": [
+        "This is quite obvious. If we expect a fixed table, but it is not, refuse."
+      ],
+      "source": "relayed by the coordinator from the live session, answering whether a reader at a declared fixed root reads a form-1 file (docs/SPEC-TABLES.md §3.4's \"THE READ SIDE STILL ACCEPTS BOTH\") or refuses it as previous_form (§2's \"NEITHER CLASS BORROWS THE OTHER'S FORM\"), two sentences written the same day. Every read at a fixed root that carries form 3 refuses form 1 as previous_form, and every write there writes form 3. This ruling makes nothing not-applicable.",
+      "earlier": [
+        {
+          "commit": "073c762a8358a976de705631e17586be1aa0eab6",
+          "date": "2026-09-09",
+          "message": "tables: THE FIRST BYTE — form 1 is the variable form, one header rule, and selection by the keyword"
+        },
+        {
+          "commit": "d6d7014c20d9acb25ce7c311bcecf064eff56e30",
+          "date": "2026-09-09",
+          "message": "docs: the three wires at the top of SPEC-TABLES (#824)"
+        }
+      ]
+    },
+    {
+      "id": "fixed-deprecated-field-is-carried",
+      "date": "2026-11-10",
+      "quotes": [
+        "if it's supplied, use the value there, otherwise, use the default."
+      ],
+      "source": "the maintainer, relayed verbatim by the coordinator from the live session. ruled 2026-11-10: a deprecated field in the fixed form is carried; the declared default applies only where the record does not supply the field. A deprecated field reads and writes like any other field: the reader lands the stored value and checks it as it checks any field of its kind, the writer stores what the value holds and refuses what any field of its kind would refuse; the default applies only where the record does not supply the field, an older layout read through the lineage. A deprecated ENUM VARIANT (§2.15) is a different rule and is unchanged. Specified in docs/SPEC-TABLES.md §2.10, §3.4, §21.2, §22.2 and §22.6.",
+      "supersedes": [
+        "§3.4's \"THE WRITER EMITS THE DECLARED DEFAULT INTO IT AND THE READER YIELDS THE DECLARED DEFAULT OUT OF IT, whatever the record carries there\"",
+        "§21.2's \"In the FIXED FORM, §3.4 takes precedence: the writer emits the deprecated field's declared default into its retained slot and the reader yields that default whatever the record carries\"",
+        "§22.2's \"The fixed form is the other way, and §22.6 says so\"",
+        "§22.6's \"A | deprecated SLOT CARRIES ITS DEFAULT IMAGE, FOR EVERY SHAPE\" through \"the C++ writer writes the field from the owner's reset value\"",
+        "§2.10's \"A deprecated slot holds the default\""
+      ]
+    },
+    {
+      "id": "deterministic-json-output",
+      "date": "2026-11-03",
+      "quotes": [
+        "i think this is both achievable and a good idea, we should enforce this, with some deterministic sorting order for outputting json the same way across all languages, and you should spec the walking order and how this is done so it is deterministic when you follow the spec."
+      ],
+      "source": "the maintainer, relayed in session, answering whether every language must write byte-identical JSON (and canonical text) for the same value. The spec is docs/SPEC-TABLES.md §16.14, the canonical writer step by step: field walk order, what is emitted and omitted, map key order per key kind, number, string, base64 and timestamp spelling, and layout. The json-write conformance surface compares every leg's text to the reference's as bytes, and conformance-negative-control-go-key-order is its reversed witness. This ruling makes nothing not-applicable."
+    },
+    {
+      "id": "deterministic-write",
+      "date": "2026-11-03",
+      "quotes": [
+        "the only thing that matters is, can we read in the data in each language, and get the valid values in",
+        "and we test this by checking that it can write out that data the same way",
+        "and each implementation MUST write out the exact same bytes, so there needs to be some specification for how iteration is done on write, and in what order etc. that is cross language."
+      ],
+      "source": "relayed by Rowan from the live session. The write algorithm is docs/SPEC-TABLES.md §22, and its gate is the conformance harness's rewrite surface beside the wire, message, retain-save and cook-write surfaces (§22.7): every leg reads every corpus input and writes it back, held to one canonical byte string. This ruling makes nothing not-applicable."
+      },
+      {
+      "id": "write-refusal",
+      "date": "2026-11-03",
+      "quotes": [
+        "It is our intent to refuse the write of out of range values. In low level languages like C/C++ our intent is to do this at debug time for speed. Keep that behavior. In languages that do not have asserts it is OK to refuse in release build. Some mechanism for refusal of invalid values or write must exist."
+      ],
+      "source": "relayed by Rowan from the live session. Every leg refuses a value its declaration does not admit: a debug-only assert where the language's own idiom is one (C, C++, C#, Rust, Java, Dart, Lobster), and a refusal in every build where it is not (Go, JavaScript, Elixir, Lua, Luau, Squirrel, MOO, Goose). For Lobster, the assert placement applies to packet writes only: the pinned default JIT traps on the packet assert, and the release configuration --runtime-no-asserts removes it. Its table writers SaveChecked and save_reasoned refuse invalid values in every build. Under strict-only there is no clamp to fall back on: a value outside its declaration refuses on both sides, and a compressed or ranged float off its range is refused by the writer (docs/plans/strict-only.md, decision 8). docs/SPEC.md §5.1 carries the per-leg table and the four conformance surfaces write-refusal, write-refusal-fixed, write-refusal-message and write-refusal-json hold it. This ruling makes nothing not-applicable."
+    },
+    {
+      "id": "reads-refuse-non-canonical",
+      "date": "2026-11-10",
+      "quotes": [
+        "strict. refuse non-canonical."
+      ],
+      "source": "relayed by the coordinator from the live session, the owner answering whether the variable and message readers accept a non-canonical spelling of a good value: no. A read of the VARIABLE form (form 1) or the MESSAGE form (form 2) refuses a file or batch that decodes to a good value but that no conforming writer of a lawful lineage version would produce: fields out of the writer's order, a field stored at its declared default, an explicit null pointer, an id-table entry that is unused or out of first-use order, an empty node table or one out of its place, a union written with arm reference 0, and a message body that omits a field its own announcement declares. Absent fields, unknown fields from a newer writer and widened fields stay lawful and read as today. The JSON form is unchanged: a JSON read still accepts any field order. 2026-11-15: the item \"a message body that omits a field its own announcement declares\" was removed from the refusal list by Rowan's decision under the owner's delegation, because no message-form wire can omit a declared field without being the canonical batch of some value; the owner's words: \"I don't have strong opinions. If the strict thing to do is to refuse, then you are free to choose to do that. You must refuse the same way across all languages if you do, and it must go into the spec. Decide.\" 2026-11-15: asked whether a field stored at its declared default is refused, the owner answered \"Don't ask me implementation questions. You have a spec. Use it.\" and \"If the strict thing to do is to refuse, then you are free to choose to do that. You must refuse the same way across all languages if you do, and it must go into the spec. Decide.\"; by Rowan's decision under that delegation, strict: the file (variable) form refuses a field stored at its declared default, ungated, in every language; the message form refuses it only under the same announced shape and build version (SPEC-TABLES §3.3(a)); a value inside a map entry or an array element is never a field at its default; and the lineage check refuses a field moved from T to ?T, because the older T build refuses the newer writer's present field at its defaults. 2026-11-15: the owner, \"Don't ask me implementation questions. You have a spec. Use it.\" and \"Since we own both the writers and the readers, being strict is fine.\"; by Rowan's decision under those words, a message body's field order is judged only under the same announced shape and build version, against the record's declaration order, refusing a field the record does not declare; under a different build version order is not judged, because the announcement stores each field once and its slot order is no one record's order (SPEC-TABLES §3.3(b)). 2026-11-15 compatibility correction in the direct landing review: the ungated variable default/null/None decision and the added T-to-optional lineage prohibition are superseded. SPEC-TABLES §2.3 explicitly makes Required removal free and preserves plain/optional evolution. Form 1 carries no writer build or Required/optional declaration, so the current reader cannot establish writer elision from its own declaration; these values read and rewrite using the current writer rule. Observable first-use/unused/duplicate ID, node and framing checks remain. The fixed-only message closure cannot declare Required; its announcement-conditioned checks remain. This corrects the prior interpretation; it adds no owner quotation or lineage restriction.",
+      "supersedes": [
+        "the 2026-10-22 decision that reads accept any field order, for the variable and message forms (SPEC-TABLES §3 \"Field ORDER within a body is not part of the contract\")",
+        "SPEC-TABLES §3 \"FIRST-USE ORDER IS A WRITER'S RULE\" and the sentence after it: a table in another order is now refused, not re-encoded"
+      ]
+    },
+    {
+      "id": "message-announcement-closed",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: an announcement is refused unless a schema the compiler accepts could announce it"
+      ],
+      "source": "the owner's standing rule that strict wins, applied by the coordinator"
+    },
+    {
+      "id": "packet-floats-finite",
+      "date": "2026-10-22",
+      "quotes": [
+        "float and double carry finite values only, in every language"
+      ],
+      "source": "recorded in docs/SPEC.md §4.3; the maintainer's ruling that packet floats are finite-only in every language."
+    },
+    {
+      "id": "packet-canonical-end",
+      "date": "2026-10-22",
+      "quotes": [
+        "Approved. Let's go."
+      ],
+      "source": "relayed by the coordinator from the live session: the maintainer approved the canonical-read rule for serialize format 2.0, which the packet wire inherits (docs/SPEC.md §4.3): non-zero align padding, non-zero leftover bits in the final word, trailing bytes after the object and out-of-range integers are refused; every value has exactly one encoding. Specified for the packet wire in docs/SPEC.md §5 'Read termination' and docs/PACKET-WIRE-ALGORITHM.md §3 READ_PACKET",
+      "supersedes": [
+        "SPEC §5's \"bytes remaining after the last field are the caller's concern, not a validation failure\"",
+        "PACKET-WIRE-ALGORITHM §1.1's \"a reader that does not consume them does not check them\""
+      ]
+    },
+    {
+      "id": "tables-finite-only",
+      "date": "2026-10-27",
+      "quotes": [
+        "Tables go finite-only too, same rule as packets. NaN/inf refused on write and read, -0 and subnormals kept; overturn the 10-18/19 table NaN rule."
+      ],
+      "source": "recorded in docs/SPEC-TABLES.md §3.3 and docs/roadmap.sexp; the maintainer's ruling that table floats are finite-only too."
+    },
+    {
+      "id": "fixed-compressed-negzero",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a compressed float's negative zero reads as +0 and is written as +0"
+      ],
+      "source": "ruled 2026-11-10 for both sides; it narrows the tables-finite-only sentence \"-0 and subnormals kept\" for compressed floats: a compressed float's negative zero reads as +0 and is written as +0, while a plain float's -0 is carried bit-exact."
+    },
+    {
+      "id": "target-name-safety",
+      "date": "2026-10-21",
+      "quotes": [
+        "generated output never puts out keywords in Y"
+      ],
+      "source": "recorded in docs/SPEC.md §3; the maintainer's ruling that generated output never puts out keywords in a target language."
+    },
+    {
+      "id": "strict-ieee-arithmetic",
+      "date": "2026-10-12",
+      "quotes": [
+        "all features across all languages"
+      ],
+      "source": "recorded in docs/SPEC.md §4.3; the maintainer's ruling that strict IEEE-754 semantics apply to all features across all languages."
+    },
+    {
+      "id": "agents-md-alone",
+      "date": "2026-09-18",
+      "quotes": [
+        "AGENTS.md alone — no `CLAUDE.md`, no pointer, no symlink"
+      ],
+      "source": "recorded in docs/CONTRIBUTING.md; the maintainer's ruling that AGENTS.md stands alone."
+    },
+    {
+      "id": "fixed-dead-bytes-are-zero",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: every dead byte in a fixed record is zero on write and refused if non-zero on read"
+      ],
+      "source": "the owner's ruling of 2026-11-10, recorded in docs/SPEC-TABLES.md §3.4 and §13.10 and docs/FIXED-FORM-ALGORITHM.md §3.1, §4.1, §4.5, §4.6, §5.2, §5.3, §5.4 and §5.9 #33. The dead bytes are an absent optional's payload, a counted array's element slots past its live count, a string(N)'s or bytes(N)'s bytes past its used length, and an inactive union arm. The check is the CHECK pass of §5.3 step 11, over every record and before any record lands; the verdict is the contract and the reason is the per-language diagnostic. This ruling makes nothing not-applicable.",
+      "supersedes": [
+        "SPEC-TABLES.md §3.4 size-table rows for `[Min..Max]T`, `string(N)`, `bytes(N)`, a UNION and `?T`: \"UNSPECIFIED on read\" / \"IGNORED on read\" / \"never a refusal\"",
+        "SPEC-TABLES.md §3.4 the slack rule's \"UNSPECIFIED ON READ, AND NOT A REFUSAL\" and its deliberate exception to \"refuse what no writer produces\" (§13.10)",
+        "SPEC-TABLES.md §13.10 \"What it keeps on purpose, as an exception. Non-zero slack in a fixed record is unread and not refused\"",
+        "FIXED-FORM-ALGORITHM.md §3.1 \"Slack is UNSPECIFIED on read and not a refusal\"",
+        "FIXED-FORM-ALGORITHM.md §4.1's op table, which had no `present` op, and §4.5's count and text rows, which refused without saying which bytes are dead",
+        "FIXED-FORM-ALGORITHM.md §4.6's bounds pass, which walked live data \"and never slack\"",
+        "FIXED-FORM-ALGORITHM.md §5.3 step 11 and its LIVE paragraph, which read the used extent only",
+        "FIXED-FORM-ALGORITHM.md §5.4's CHECK row \"over LIVE data only\"",
+        "FIXED-FORM-ALGORITHM.md §5.2's \"Entries past that count describe slack: they validate nothing, refuse nothing\" and §5.9 #33's slots past the live count left unchecked"
+      ]
+    },
+    {
+      "id": "json-base64-canonical",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: the JSON read of a bytes value accepts only canonical base64, the text the writer writes; any other spelling is refused"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent or lenient, strict wins, applied by the coordinator",
+      "supersedes": [
+        "the `bytes(N)` row's \"padded and unpadded both read\" and the unpadded-symbol-count rule in the grammar paragraph under §16.2's mapping table"
+      ]
+    },
+    {
+      "id": "message-one-encoding",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a message-form batch has one encoding for each value; an explicit default the writer elides, fields out of the writer's order, and an explicit None arm are refused",
+        "the explicit default is refused where the reader names the field under the same announced shape and the same build version; a field whose sender default it cannot know is read as today, under lawful version evolution"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent between strict and lenient, strict wins, applied by the coordinator"
+    },
+    {
+      "id": "pointer-target-type-checked",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a pointer naming a record of a declared type that is not its target type is damage"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that where the standard is silent or lenient, strict wins, applied by the coordinator"
+    },
+    {
+      "id": "fixed-form-edges",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a fixed-form file holds at least one record; a record body of 65536 bytes is lawful and 65537 is not; the lock refuses two lineage entries with one hash"
+      ],
+      "source": "the owner's standing rule that strict wins, applied by the coordinator."
+    },
+    {
+      "id": "skipped-value-is-validated",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a value a reader skips is held to what a read of it would hold, and damage inside it refuses the read, in every form"
+      ],
+      "source": "the owner's standing rule of 2026-11-10 that strict wins, applied by the coordinator",
+      "supersedes": [
+        "the §16.3 reading that a string the read only SKIPS — the value of an unknown key, an object key, whether it names a field or none — passes the read when it decodes to U+0000 because it \"stores nothing and is not this event\""
+      ]
+    },
+    {
+      "id": "json-wide-integers-are-strings",
+      "date": "2026-11-10",
+      "quotes": [
+        "strings, because numbers can be wrong"
+      ],
+      "source": "relayed by the coordinator from the live session; ruled 2026-11-10: in the JSON form, integers wider than 32 bits are written as strings of decimal digits"
+    },
+    {
+      "id": "json-integer-token-only",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a JSON integer field takes an integer token only: no fraction, no exponent, no negative zero"
+      ],
+      "source": "the owner's standing rule that strict wins, applied by the coordinator"
+    },
+    {
+      "id": "json-wide-integers-refuse-number-token",
+      "date": "2026-11-10",
+      "quotes": [
+        "ruled 2026-11-10: a JSON integer field whose kind is wider than 32 bits takes the STRING form only; a bare number token there refuses kind_mismatch"
+      ],
+      "source": "the owner's standing rule that strict wins, applied by the coordinator",
+      "supersedes": [
+        "the 2026-10-22 read half of the wide-integer ruling: a wide integer reads \"as a string or a number, the same digits\" (SPEC-TABLES §16.2)"
+      ]
+    },
+    {
+      "id": "uncertain-read-refused",
+      "date": "2026-11-17",
+      "quotes": [
+        "if there is ever any uncertainty about how to read something, and it is weird or not a natural case for somebody sending us well formed data, the answer is always reject.",
+        "every time somebody sends us funny, we should have a posture that it's an attempt to hack us.",
+        "We control both the writer and the reader, so anybody who writes bad stuff is attacking us.",
+        "we want to minimize code paths an attacker can exercise externally from our reader."
+      ],
+      "source": "the maintainer, relayed verbatim by the coordinator from the live session of 2026-11-17: the standing principle for every reader question about input no conforming writer emits: it is decided as refuse, the whole read, in every build of every leg; a newer writer's well-formed data (lawful evolution) is not such input and stays accepted"
+    },
+    {
+      "id": "blob-target-outside-closure-refused",
+      "date": "2026-11-17",
+      "quotes": [
+        "if there is ever any uncertainty about how to read something, and it is weird or not a natural case for somebody sending us well formed data, the answer is always reject."
+      ],
+      "source": "the maintainer, relayed verbatim by the coordinator from the live session of 2026-11-17: the standing principle that an uncertain or unnatural read is refused, applied to a blob record outside the root's closure named from a declared slot"
+    },
+    {
+      "id": "every-test-is-a-shared-corpus",
+      "date": "2026-11-24",
+      "quotes": [
+        "basically every test that we do should be some form of this rowan, and we already have several of them"
+      ],
+      "source": "the maintainer, live session of 2026-11-24, after cross-leg audits found each parity gap was a test family added for some legs and not others. Every test is a shared corpus: its cases are defined once (a manifest, a vector file, testdata), every leg's driver answers every case, and the harness refuses a missing answer; absent is red, and a gap still owed sits in an exact-set ledger with its cause. The fixed form's corpus manifest is one such corpus (internal/fixedvector.EveryRoot). It makes no case not applicable."
+    }
+  ]
+}
