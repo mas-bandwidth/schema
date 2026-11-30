@@ -1,6 +1,6 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_F06CardsTable.go, internal/codegen/scala/runtime/slot_F06CardsTable.scala, internal/codegen/scala/slot_F06CardsTable_test.go
-NEEDS: scala-t05-table-blobs
+NEEDS: scala-f01-fixed-form-core, scala-t04-table-strings-bytes, scala-t05-table-blobs, scala-t12-table-optionals
 TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F06CardsTable(|NegativeControl)$" ./internal/codegen/scala/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F06CardsTable(|NegativeControl)$" ./internal/codegen/scala/'
 
