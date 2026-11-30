@@ -4,9 +4,11 @@ package rust2
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -183,12 +185,37 @@ func repoRoot(t *testing.T) string {
 	}
 }
 
-// rust2run writes the runtime and the given Rust 2021 sources into dir and
-// compiles them directly with rustc --edition=2021 --test, then executes the
-// test binary with a 60s timeout. There is no Cargo and no registry access;
-// the process inherits the SDK environment the done-when sources from
-// $HOME/sdk/env.sh. It never skips when rustc is installed.
-func rust2run(t *testing.T, dir string, sources map[string]string) {
+// slotModuleName maps a slot's hyphenated file name to the underscore module
+// identifier the #[path] attribute needs, because hyphens are not valid Rust
+// identifiers (slot_p01-const-enum-flags.rs -> slot_p01_const_enum_flags).
+func slotModuleName(slot string) string {
+	return "slot_" + strings.ReplaceAll(slot, "-", "_")
+}
+
+// slotStubsSource returns the harness tail that mod-includes every runtime
+// slot stub under its #[path] file name and proves each one is present and
+// names its slot. It is appended to the foundation harness so one rust2run
+// compiles the runtime beside all 36 runtime stubs.
+func slotStubsSource() string {
+	var b strings.Builder
+	for _, slot := range SlotNames() {
+		fmt.Fprintf(&b, "#[path = \"slot_%s.rs\"] mod %s;\n", slot, slotModuleName(slot))
+	}
+	b.WriteString("\n#[test]\nfn runtime_slot_stubs_present() {\n")
+	for _, slot := range SlotNames() {
+		fmt.Fprintf(&b, "    assert_eq!(%s::SLOT, %q);\n", slotModuleName(slot), slot)
+	}
+	b.WriteString("}\n")
+	return b.String()
+}
+
+// rust2run writes the runtime, every runtime slot stub and the given Rust 2021
+// sources into dir and compiles entry directly with rustc --edition=2021
+// --test, then executes the test binary with a 60s timeout. There is no Cargo
+// and no registry access; the process inherits the SDK environment the
+// done-when sources from $HOME/sdk/env.sh. It never skips when rustc is
+// installed.
+func rust2run(t *testing.T, dir, entry string, sources map[string]string) {
 	t.Helper()
 	rustc, err := exec.LookPath("rustc")
 	if err != nil {
@@ -197,13 +224,22 @@ func rust2run(t *testing.T, dir string, sources map[string]string) {
 	if err := os.WriteFile(filepath.Join(dir, "runtime.rs"), []byte(runtimeSource), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for _, slot := range SlotNames() {
+		data, err := runtimeStub(slot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "slot_"+slot+".rs"), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for name, src := range sources {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	bin := filepath.Join(dir, "foundation_bin")
-	cmd := exec.Command(rustc, "--edition=2021", "--test", filepath.Join(dir, "foundation.rs"), "-o", bin)
+	cmd := exec.Command(rustc, "--edition=2021", "--test", filepath.Join(dir, entry), "-o", bin)
 	cmd.Dir = dir
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("rustc failed: %v\n%s", err, out)
@@ -240,5 +276,6 @@ func TestFoundationOracle(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rust2run(t, dir, map[string]string{"foundation.rs": foundationHarness})
+	harness := foundationHarness + "\n" + slotStubsSource()
+	rust2run(t, dir, "foundation.rs", map[string]string{"foundation.rs": harness})
 }
