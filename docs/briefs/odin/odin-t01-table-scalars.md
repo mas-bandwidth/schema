@@ -17,8 +17,8 @@ THE TASK (t01-table-scalars: table scalars).
 - A refused case decodes nothing further; no partial value.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t01-table-scalars.go`: `emitTableScalars(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t01-table-scalars.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t01` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t01-table-scalars_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t01-table-scalars.odin`: the pre-wired entry point (`run_t01`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t01-table-scalars_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/scalars; testdata/conformance/tables MANIFEST instance/report rows for scalar units.
   - Refusal cases:
   - wire-refused instance must stay refused

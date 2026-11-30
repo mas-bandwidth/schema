@@ -18,8 +18,8 @@ THE TASK (p02-int-bits: int bits).
 - PUT_BITS/GET_BITS width is [1,32]; degenerate widths emit no call.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p02-int-bits.go`: `emitIntBits(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p02-int-bits.odin`: the pre-wired entry point (`pub fn run` for zig, `run_p02` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_p02-int-bits_test.go`:
+  2. `internal/codegen/odin/runtime/slot_p02-int-bits.odin`: the pre-wired entry point (`run_p02`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_p02-int-bits_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples/Wire.schema (bits 9/33/64); testdata/wire/probebits.bin/.bits; bench_bits.bin/.bits.
   - Refusal cases:
   - truncated final byte

@@ -16,8 +16,8 @@ THE TASK (f04-cook-form: cook form).
 - Cook-write endian files reproduced byte-exactly per order. NEEDS: odin-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f04-cook-form.go`: `emitCookForm(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_f04-cook-form.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_f04-cook-form_test.go`:
+  2. `internal/codegen/odin/runtime/slot_f04-cook-form.odin`: the pre-wired entry point (`run_f04`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_f04-cook-form_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): conformance cook/<case>.dump, cook-write/<name>.
   - Refusal cases:
   - dump differs by one node

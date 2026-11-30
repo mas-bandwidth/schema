@@ -16,8 +16,8 @@ THE TASK (t20-table-message-form: table message form).
 - Connection identities follow MANIFEST connection rows.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t20-table-message-form.go`: `emitTableMessageForm(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t20-table-message-form.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t20` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t20-table-message-form_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t20-table-message-form.odin`: the pre-wired entry point (`run_t20`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t20-table-message-form_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables message + message-batch; tables/messages.
   - Refusal cases:
   - refused-verdict batch case

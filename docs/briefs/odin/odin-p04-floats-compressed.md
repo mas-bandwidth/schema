@@ -18,8 +18,8 @@ THE TASK (p04-floats-compressed: floats compressed).
 - Read: integer>steps refuses; value=(integer/steps)*delta in f32, then +min.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p04-floats-compressed.go`: `emitFloatsCompressed(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p04-floats-compressed.odin`: the pre-wired entry point (`pub fn run` for zig, `run_p04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_p04-floats-compressed_test.go`:
+  2. `internal/codegen/odin/runtime/slot_p04-floats-compressed.odin`: the pre-wired entry point (`run_p04`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_p04-floats-compressed_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/wire/compressed_probe.bin/.bits; bench_packet.bin; §6.4 float.txt/double.txt/compressed_float.txt.
   - Refusal cases:
   - NaN bits

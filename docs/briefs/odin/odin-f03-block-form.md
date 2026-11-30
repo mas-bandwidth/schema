@@ -16,8 +16,8 @@ THE TASK (f03-block-form: block form).
 - Row pitch/count checks refuse before any row reads. NEEDS: odin-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f03-block-form.go`: `emitBlockForm(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_f03-block-form.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f03` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_f03-block-form_test.go`:
+  2. `internal/codegen/odin/runtime/slot_f03-block-form.odin`: the pre-wired entry point (`run_f03`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_f03-block-form_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/block; testdata/conformance/tables block/*.dump.
   - Refusal cases:
   - row count above capacity

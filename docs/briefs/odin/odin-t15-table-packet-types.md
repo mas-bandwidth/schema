@@ -16,8 +16,8 @@ THE TASK (t15-table-packet-types: table packet types).
 - Following table fields resume at the table position after the packet value, never a guessed boundary.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t15-table-packet-types.go`: `emitTablePacketTypes(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t15-table-packet-types.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t15` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t15-table-packet-types_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t15-table-packet-types.odin`: the pre-wired entry point (`run_t15`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t15-table-packet-types_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/messages; testdata/wire goldens of the embedded type.
   - Refusal cases:
   - NaN inside embedded packet

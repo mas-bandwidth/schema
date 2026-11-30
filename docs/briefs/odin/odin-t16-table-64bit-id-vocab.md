@@ -16,8 +16,8 @@ THE TASK (t16-table-64bit-id-vocab: table 64bit id vocab).
 - Never truncate ids to 32 bits anywhere.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t16-table-64bit-id-vocab.go`: `emitTable64bitIdVocab(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t16-table-64bit-id-vocab.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t16` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t16-table-64bit-id-vocab_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t16-table-64bit-id-vocab.odin`: the pre-wired entry point (`run_t16`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t16-table-64bit-id-vocab_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/vocab, tables/vocab9.
   - Refusal cases:
   - id past vocabulary end

@@ -17,8 +17,8 @@ THE TASK (p07-packet-arrays: packet arrays).
 - Elements past used count not rewritten. Bulk [N]uint8 only at proven byte boundary, else per-byte loop.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p07-packet-arrays.go`: `emitPacketArrays(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p07-packet-arrays.odin`: the pre-wired entry point (`pub fn run` for zig, `run_p07` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_p07-packet-arrays_test.go`:
+  2. `internal/codegen/odin/runtime/slot_p07-packet-arrays.odin`: the pre-wired entry point (`run_p07`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_p07-packet-arrays_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples/Wire.schema counted [1..8]; testdata/wire/probearray.bin/.bits; bench_ints.bin.
   - Refusal cases:
   - count below Min and above N

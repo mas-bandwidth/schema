@@ -16,8 +16,8 @@ THE TASK (t06-table-by-value-pointers: table by value pointers).
 - Dangling or wrong-kind references refuse; target decoded at its table position.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t06-table-by-value-pointers.go`: `emitTableByValuePointers(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t06-table-by-value-pointers.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t06` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t06-table-by-value-pointers_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t06-table-by-value-pointers.odin`: the pre-wired entry point (`run_t06`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t06-table-by-value-pointers_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/pointers.
   - Refusal cases:
   - reference past id table end

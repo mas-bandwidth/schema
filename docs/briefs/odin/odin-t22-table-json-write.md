@@ -16,8 +16,8 @@ THE TASK (t22-table-json-write: table json write).
 - Unrepresentable values refuse (InvalidValue), never approximate.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t22-table-json-write.go`: `emitTableJsonWrite(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t22-table-json-write.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t22` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t22-table-json-write_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t22-table-json-write.odin`: the pre-wired entry point (`run_t22`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t22-table-json-write_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables json/<instance>.json (write byte-compare).
   - Refusal cases:
   - one-byte text difference

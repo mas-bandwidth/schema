@@ -16,8 +16,8 @@ THE TASK (t10-table-keyed-arrays: table keyed arrays).
 - Duplicate handling exactly as spec states, never silent overwrite unless stated.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t10-table-keyed-arrays.go`: `emitTableKeyedArrays(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t10-table-keyed-arrays.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t10` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t10-table-keyed-arrays_test.go`:
+  2. `internal/codegen/odin/runtime/slot_t10-table-keyed-arrays.odin`: the pre-wired entry point (`run_t10`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_t10-table-keyed-arrays_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/maps, tables/stream.
   - Refusal cases:
   - key above range

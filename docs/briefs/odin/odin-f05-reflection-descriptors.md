@@ -16,8 +16,8 @@ THE TASK (f05-reflection-descriptors: reflection descriptors).
 - Unknown constructs refuse by name, never skip. NEEDS: odin-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f05-reflection-descriptors.go`: `emitReflectionDescriptors(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_f05-reflection-descriptors.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f05` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
-- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_f05-reflection-descriptors_test.go`:
+  2. `internal/codegen/odin/runtime/slot_f05-reflection-descriptors.odin`: the pre-wired entry point (`run_f05`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+- Shared corpus vectors to execute via `Run` (odin test) in `slot_f05-reflection-descriptors_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/cards descriptor cases; compiler descriptor goldens.
   - Refusal cases:
   - descriptor offset vs code position
