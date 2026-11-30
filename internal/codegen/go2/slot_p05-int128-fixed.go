@@ -1,0 +1,9 @@
+package go2
+
+// slot_p05-int128-fixed.go pre-wires the p05-int128-fixed emitter/carrier hook
+// (docs/PORT-GO2.md "THE SLOTS"). At base the hook is unimplemented: it
+// refuses a unit by name and blocks nothing outside the slot's own claim.
+
+func init() {
+	registerSlot("p05-int128-fixed", unimplemented("p05-int128-fixed"))
+}
