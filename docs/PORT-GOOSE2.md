@@ -95,7 +95,7 @@ everything in every build; nothing is clamped; a dead byte that is not zero
 refuses the whole load as `wire_damaged`.
 
 The two wires never borrow from each other (`docs/PACKET-WIRE-ALGORITHM.md`
-§8; `docs/FIXED-FORM-ALGORITHM.md` §8 is the reverse — the fixed form takes
+§8; `docs/FIXED-FORM-ALGORITHM.md` §7 is the reverse — the fixed form takes
 its shape from the packet codec).
 
 ## NAMES
@@ -128,7 +128,7 @@ functions, with `<Name>` the table's own name:
 | fixed form | `<Name>FixedMeasure`, `<Name>FixedSave`, `<Name>FixedLoad` |
 | message batch | `<Name>MeasureMessages`, `<Name>SaveMessages`, `<Name>LoadMessages` |
 | variable wire | runtime save and load over `<Name>Descriptor` |
-| text (JSON) | `<Name>ToJson`, `<Name>FromJson` |
+| text (JSON) | `<Name>FromJson` |
 
 A refusal answers `false` or `-1`, with the reason in the report the caller
 passed, never only in the return; a refused read never answers a partly read
