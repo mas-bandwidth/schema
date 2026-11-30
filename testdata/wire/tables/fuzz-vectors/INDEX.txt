@@ -1,0 +1,427 @@
+# THE PINNED FUZZ VECTORS (docs/SPEC-TABLES.md §4.2). A mutant the wire fuzzer
+# found once is a mutant it must never have to find again. The random pass is a
+# search, and a search that has to rediscover a known red is a search that can
+# miss it. Every vector here is seeded into every wire-fuzz run by its own name
+# and fed to the leg and the oracle EXACTLY as it is, before the random pass
+# starts, so the red it pins is a SEEK.
+#
+# A vector earns its place by having been a red. It stays as the regression
+# gate for the fix that closed it, and its negative control is that fix
+# reverted: the run must go red on this vector's name.
+#
+#   <name> <unit> <root> <file> [message]
+#
+# The file is a path from the repository root, so a vector may live beside the
+# corpus it was mutated from. The trailing `message` marks a vector that is a
+# MESSAGE and not a file (docs/SPEC-TABLES.md §3.3): its references resolve
+# against the unit's announced table, so the FORM is part of what the index has
+# to say about it.
+
+# THE COUNT WHOSE OWN SPELLING RUNS PAST THE BODY IT IS FRAMED BY (§3, §4). An
+# array body's `L` of 2 is the shortest that carries a header at all, being the
+# element kind byte and one count byte, but a canonical LEB128 count is up to
+# ten bytes and the header is read against the PARENT buffer rather than
+# against the body's own L. A count spelled wide therefore leaves the cursor
+# past the end it was framed by, and the span from the cursor to that end is
+# NEGATIVE. The reference reads no elements out of it. The oracle sliced with
+# it and panicked. Found by the random pass at mutant 99100 of seed
+# 24845619678, on Certify run 33887252419.
+stream_count_past_body streamdemo Feed testdata/wire/tables/fuzz-vectors/stream_count_past_body.bin
+
+# THE FORGED POINTER CYCLE (§3.1, §4; schema#535, filed on #521 as G-19). One
+# flipped bit in a three-node ListNode chain turns the middle node's `next`
+# index from 3 into 2, which is that node's own index.
+#
+# A CYCLIC WIRE IS DAMAGE (Glenn, 2026-10-31: "It's perhaps the MOST OBVIOUS
+# attack somebody would do on this protocol!"), so the whole load is refused as
+# `malformed`. The vector's job here is the REFERENCE AND THE ORACLE AGREEING
+# on that refusal. internal/tablewire's TestForgedPointerCycleIsDamage holds the
+# engine's half.
+pointer_self_cycle graphdemo Scene    testdata/wire/tables/fuzz-vectors/pointer_self_cycle.bin
+
+# A CYCLE THE ROOT NEVER REACHES IS STILL A CYCLIC WIRE (§3.1, §4). The root's
+# head is null, so ListNode 2 and ListNode 3 are orphans, and ListNode 2's
+# `next` names ListNode 2 itself. The vertices of the cycle check are the root
+# and EVERY record the load placed, reached or not, so the whole load is
+# refused as `malformed`: Go's decodeState.cyclic, and the C++ reference's and
+# the C and Go legs' Kahn pass over the node directory. Its twin, the same wire
+# with that pointer back at ListNode 3, holds the same two orphans and loads.
+# Found as graphdemo.Scene graph_deep on the Squirrel builder arm: Lua and
+# Squirrel checked only the graph the root reaches, and loaded it.
+pointer_orphan_cycle graphdemo Scene  testdata/wire/tables/fuzz-vectors/pointer_orphan_cycle.bin
+
+# ILL-FORMED TEXT ON A MESSAGE BODY (§3, §3.3; schema#620). §3's one content
+# rule holds over a form-`2` body unchanged in what it rejects, and §3.3 says
+# so: a kind `12` payload that is not well-formed UTF-8 is DAMAGE, terminal for
+# the batch here because a bit stream has no place to resume. NEITHER ENGINE
+# CARRIED IT. The C++ reference's emitted message reader copied the bytes a
+# byte at a time with no check, and the oracle's `text` clamped at the raw
+# bound, so a body no reader should accept loaded silently into both, agreeing,
+# and agreeing wrongly, which is the one shape a differential fuzzer cannot see
+# on its own. It became a red the moment one engine was repaired, and this
+# vector is what holds the two together from here.
+#
+# The bytes are `store_full_message` with one byte of `sku`'s payload replaced
+# by 0xFF, which is a lead byte UTF-8 never spells. Nothing else moves: the
+# length, the align and every field after it are the golden's own, so what the
+# two readers answer differently is the content rule and nothing else. Its
+# controls are the four in `make tables-message-form-negative-control`, two per
+# engine, each of which parts the leg from the oracle on this vector's name.
+message_ill_formed_text backenddemo StorePurchase testdata/wire/tables/fuzz-vectors/message_ill_formed_text.bin message
+
+# A mutated list element kind leaves bytes past its element count. The strict
+# reader refuses this damaged frame; separate clean controls exercise widening.
+list_scalar_widen listdemo Save testdata/wire/tables/fuzz-vectors/list_scalar_widen.bin
+
+# placements count 2147483648: both storage paths refuse without a malformed event.
+list_count_cap listdemo Save testdata/wire/tables/fuzz-vectors/list_count_cap.bin
+
+# One key changes width; its map, rather than both map and entry, counts the event (#716).
+map_key_widen mapdemo Chunks testdata/wire/tables/fuzz-vectors/map_key_widen.bin
+
+# A scalar's truncated widened payload never lands, so it contributes no Widened event.
+list_map_truncated_widen listdemo Army testdata/wire/tables/fuzz-vectors/list_map_truncated_widen.bin
+
+# A skipped incompatible map repeat preserves the earlier decoded occurrence.
+map_repeat_mismatch mapdemo Crews testdata/wire/tables/fuzz-vectors/map_repeat_mismatch.bin
+
+# The enclosing count crosses L: the extent is 40 bytes, and the region load
+# empties photos and marks damage. The builder path refuses its partial value.
+list_count_cross_length listdemo Album testdata/wire/tables/fuzz-vectors/list_count_cross_length.bin
+
+# The mutated flags-array element kind leaves trailing payload bytes and is
+# refused as damage; clean flags widening is a separate control.
+list_flags_widen listdemo Mixed testdata/wire/tables/fuzz-vectors/list_flags_widen.bin
+
+# A truncated message bytes payload fails before any length clamp is counted.
+message_bytes_truncated backenddemo LoginRequest testdata/wire/tables/fuzz-vectors/message_bytes_truncated.bin message
+# Isolated 33-byte count, truncated payload: framing damage wins before bound refusal.
+message_bytes_truncated_isolated backenddemo LoginRequest testdata/wire/tables/fuzz-vectors/message_bytes_truncated_isolated.bin message
+
+# The map entry repeats a field ID; the strict read refuses wire_damaged.
+map_key_repeat_kind mapdemo Slots testdata/wire/tables/fuzz-vectors/map_key_repeat_kind.bin
+
+# A damaged framed pointer arm cannot produce a pointee-kind mismatch.
+pointer_arm_trailing streamdemo Feed testdata/wire/tables/fuzz-vectors/pointer_arm_trailing.bin
+
+# This mutated map wire contains ill-formed text; the strict read refuses it.
+map_retained_replaced mapdemo Text testdata/wire/tables/fuzz-vectors/map_retained_replaced.bin
+
+# Bytes after a complete inner union within its arm length are damage (§3),
+# as are bytes after the root terminator. The exact-length twin reads.
+# All three use the variable ToolEnvelope root and declaration-ordered fields.
+nested_arm_trailing     messagedemo ToolEnvelope testdata/wire/tables/nested_arm_trailing.bin
+nested_arm_trailing_top messagedemo ToolEnvelope testdata/wire/tables/nested_arm_trailing_top.bin
+nested_arm_exact messagedemo ToolEnvelope testdata/wire/tables/nested_arm_exact.bin
+
+# A REGION READ WHOSE LIST COUNT THE FRAMED STORAGE CANNOT HOLD reports damage
+# and RESUMES after the array's L (§3, §6.5; the oracle's collectionCap): the
+# next field is still read. Here it is an unknown id under a kind outside the
+# closed set, so the oracle counts one unknown before that field stops the
+# read. The C# region reader stopped the whole body at the cap and counted
+# nothing. Found by the random pass at mutant 193624 of seed 24845619678
+# (corpus seed list_shared), on the region fuzz of PR #2163.
+region_list_cap_resumes listdemo Album testdata/wire/tables/fuzz-vectors/region_list_cap_resumes.bin
+
+# A VALUE THE SKIP CANNOT HONOUR ENDS THE RECORD (§3, §4). The C# region
+# measure's ExtentField ignored the result of skipping a framed scalar, so a
+# map entry whose string key claimed more bytes than the entry holds left the
+# reader just past the length and ExtentBody resumed inside the broken payload,
+# read it as the entry's value (an inner map) and measured storage the framing
+# never placed: "LoadMeasure asks for 528 region bytes; the framing commands
+# exactly 512". The reference scan (internal/tablewire/extent.go) ends the
+# record. Found by the region fuzz at mutant 215837 of seed 24845619678
+# (corpus seed map_full, mapdemo.Fleet), on the CI of PR #2237.
+region_map_skip_past_value mapdemo Fleet testdata/wire/tables/fuzz-vectors/region_map_skip_past_value.bin
+
+# THE NODE SCAN OF A VARIABLE ROOT REFUSES NOTHING (§3.1, §4). A deletion inside
+# Mixed's id table leaves eleven entries over 80 trailing bytes, so the table
+# starts inside the body: three fields name ids nobody declares, and the last
+# field's L falls past the body's end. The oracle's node-table scan stops at
+# the damage and the body read counts it: three unknown, malformed, the value
+# read. The Rust gathering scan refused the whole file on the unskippable
+# field, so the load returned no root after LoadMeasure sized its region.
+# Found by the random pass of the retention arm at mutant 720704 of seed
+# 68719476731 (corpus seed list_mixed), on tables-rust-release run on vision;
+# the plain arm refuses it the same way.
+root_scan_passes_damage_to_body listdemo Mixed testdata/wire/tables/fuzz-vectors/root_scan_passes_damage_to_body.bin
+
+# A PLAIN FLOAT'S -0 UNDER A +0 DEFAULT RIDES (§3.3). A Placement
+# array element stores x = -0; the reader and writer preserve its bit pattern.
+# This clean frame preserves the signed-zero elision premise of the fuzz finding.
+list_float_minus_zero_default listdemo Save testdata/wire/tables/fuzz-vectors/list_float_minus_zero_default.bin
+
+# A keyed slot mutation has a length beyond its enclosing body. The strict
+# read refuses wire_damaged before any replacement semantics.
+keyed_slot_rewrite_discards_retained mapdemo Depth testdata/wire/tables/fuzz-vectors/keyed_slot_rewrite_discards_retained.bin
+
+# A BOOL PAYLOAD BYTE THAT IS NEITHER 0 NOR 1 (§3, §6.5): the value reads true
+# and one malformed counts, naming the field. profile_elide with has_loadout's
+# byte set to 0x11. The JavaScript variable reader read it true and counted
+# nothing. Found by the random pass at mutant 18630 of seed 24845619678
+# (corpus seed profile_elide), on tables-js-wire-fuzz-all; its emitter-lane
+# gate is internal/codegen/jstable's TestBoolByteAboveOneIsMalformedJavaScript.
+bool_byte_above_one tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/bool_byte_above_one.bin
+
+# A RETAINING SAVE ELIDES A FIELD AT ITS DECLARED DEFAULT, not at zero (§4.2,
+# §6.6). graph_tree with its root `name` reference moved to an id Scene does not
+# declare: the load retains that one field, and the retaining save then wrote
+# `meta { build = 1 }`, the declared default the engine elides, because the Java
+# retaining writer tested scalar leaves against zero. Found by the Java leg's
+# retention arm at enumerated pass reference #1 of graph_tree, run seed 1.
+retain_declared_default graphdemo Scene testdata/wire/tables/fuzz-vectors/retain_declared_default.bin
+
+# A MAP HEADER WITH A FOREIGN ELEMENT KIND COUNTS THE MISMATCH even when its
+# count is spelled past the map's own L (§2.8, §4). list_of_maps with a squad's
+# map cut to L = 2 over element kind 14 and a count byte that continues: the
+# engine reads the count against the enclosing body, as for every bounded
+# collection, and counts one kind_mismatch; the Java leg read it inside L, failed
+# the spelling, and counted none. Found by the Java leg's random pass #5292 of
+# list_of_maps, run seed 24845619678.
+map_foreign_kind_count_past_body listdemo Army testdata/wire/tables/fuzz-vectors/map_foreign_kind_count_past_body.bin
+
+# A map's header with a foreign element kind whose count LEB128 spills past L
+# in an otherwise clean frame (#2400): the header is read against the parent,
+# so the oracle counts one kind_mismatch and no damage.
+map_header_count_past_length mapdemo Slots testdata/wire/tables/fuzz-vectors/map_header_count_past_length.bin
+
+# AN ARM'S ARRAY HEADER IS READ INSIDE THE ARM'S L (§3, the arm payload table).
+# ToolMessage's body arrives as the spans arm with L = 4: element kind 2 (an i8,
+# which widens into the declared i32) and a count whose LEB128 runs past the
+# L. The oracle reads an arm out of a reader framed by its L, so the count is
+# truncated, the arm is that arm's own framing damage, the union reads None,
+# and only malformed counts. The Rust arm reader took the count from the whole
+# wire and counted a widen and a clamp first. Found by the random pass at
+# mutant 487423 of seed 68719476731 (corpus seed message_arms), on Certify run
+# 41188400968, tables-rust-release.
+arm_array_count_past_arm_length messagedemo ToolMessage testdata/wire/tables/fuzz-vectors/arm_array_count_past_arm_length.bin
+
+# A BLOB TWO SLOTS NAME IS REFUSED BY THE RETAINING SAVE TOO (§2.5, §6.6). One
+# byte of blob_small moves the `brick` Asset's `data` index from its own blob
+# (node 3) to node 6, the blob Catalog's `thumb` names. The load keeps both
+# slots on the one blob; every writer
+# refuses that graph as blob_shared, and the oracle refuses to encode it. The C#
+# retaining save numbered the region without the refusal and wrote 186 bytes.
+# Found by the index pass (#33, corpus seed blob_small) of the retention arm at
+# seed 24845619678, on tables-cs-release on hetzner1.
+retain_blob_shared_refused blobdemo Catalog testdata/wire/tables/fuzz-vectors/retain_blob_shared_refused.bin
+
+# Retained unknown unions carry an explicit arm frame, even for fixed scalars.
+# Dart previously consumed the frame length as payload and lost the field.
+retain_union_arm_frame streamdemo Feed testdata/wire/tables/fuzz-vectors/retain_union_arm_frame.bin
+
+# Retaining readers must recognize every reachable byte-blob type like plain readers.
+# Dart omitted bytesBlob initialization and dropped valid nodes as unknown.
+retain_byte_blob_reachability blobdemo Catalog testdata/wire/tables/fuzz-vectors/retain_byte_blob_reachability.bin
+
+# Two empty string records have distinct incoming identity despite canonical String values.
+# Dart formerly merged them and refused the valid graph as blob_shared.
+distinct_empty_string_blobs blobdemo Catalog testdata/wire/tables/fuzz-vectors/distinct_empty_string_blobs.bin
+
+# An unknown enum in a counted list is an excluded retained class.
+# Dart counted unknown but omitted retain_lost for this list element.
+retain_enum_list_unknown listdemo Mixed testdata/wire/tables/fuzz-vectors/retain_enum_list_unknown.bin
+
+# Retained records in nodes no longer reached by the save count retain_lost.
+# Dart saved the right bytes but omitted the unvisited retained-record count.
+retain_unreachable_record mapdemo Trails testdata/wire/tables/fuzz-vectors/retain_unreachable_record.bin
+
+# This retained map mutant shares a blob across slots and refuses blob_shared.
+retain_map_entry_replaced mapdemo Docs testdata/wire/tables/fuzz-vectors/retain_map_entry_replaced.bin
+# The map entry repeats a field ID; the strict read refuses wire_damaged.
+map_repeated_key_widen mapdemo Pairs testdata/wire/tables/fuzz-vectors/map_repeated_key_widen.bin
+# A duplicate ID in a table-array child refuses wire_damaged; an independent
+# later valid sibling is framed in the same array. The paired NaN child uses
+# a valid earlier sibling and refuses non_finite_float.
+list_damaged_child_reads_on listdemo Save testdata/wire/tables/fuzz-vectors/list_damaged_child_reads_on.bin
+list_nan_child listdemo Save testdata/wire/tables/fuzz-vectors/list_nan_child.bin
+
+# Reserved node-table transport has exactly kind12; a different kind is damage.
+node_table_wrong_kind featurewitnesses ArrayRoot testdata/wire/tables/fuzz-vectors/node_table_wrong_kind.bin
+
+# A shortened union table body must not decode its truncated float payload.
+arm_length_empty_float tabledemo RootConfig testdata/wire/tables/fuzz-vectors/arm_length_empty_float.bin
+
+# Length bounds are checked before cursor addition; huge signed lengths cannot wrap.
+wire_length_overflow graphdemo Scene testdata/wire/tables/fuzz-vectors/wire_length_overflow.bin
+node_table_length_overflow graphdemo Scene testdata/wire/tables/fuzz-vectors/node_table_length_overflow.bin
+node_table_negative_length graphdemo Scene testdata/wire/tables/fuzz-vectors/node_table_negative_length.bin
+
+# An enum array reference above the trailing id-table count is framing damage.
+enum_array_ref_outside tabledemo RootConfig testdata/wire/tables/fuzz-vectors/enum_array_ref_outside.bin
+
+# An unknown enum variant in a known array slot is excluded retention loss.
+enum_array_foreign_variant tabledemo RootConfig testdata/wire/tables/fuzz-vectors/enum_array_foreign_variant.bin
+
+# A nested union arm retains unknown fields in its selected inner table body.
+retain_nested_union_arm messagedemo ToolMessage testdata/wire/tables/fuzz-vectors/retain_nested_union_arm.bin
+
+# A known numeric union arm widens identically in plain and retaining reads.
+retain_union_arm_widen messagedemo ToolMessage testdata/wire/tables/fuzz-vectors/retain_union_arm_widen.bin
+
+# This keyed element mutation leaves bytes inside a framed payload and is
+# refused as damage; clean keyed widening is a separate control.
+keyed_element_widen tabledemo KeyedConfig testdata/wire/tables/fuzz-vectors/keyed_element_widen.bin
+inert_byte_array_header streamdemo Feed testdata/wire/tables/fuzz-vectors/inert_byte_array_header.bin
+blob_field_replaced blobdemo Catalog testdata/wire/tables/fuzz-vectors/blob_field_replaced.bin
+# Repeated pointer field IDs refuse the whole load; the values are non-null.
+blob_table_owner_replaced blobdemo Catalog testdata/wire/tables/fuzz-vectors/blob_table_owner_replaced.bin
+union_array_element_kind messagedemo ToolMessage testdata/wire/tables/fuzz-vectors/union_array_element_kind.bin
+
+# A repeated array field refuses wire_damaged; its unique-field twin retains
+# the future field in the array element and round-trips it.
+retain_array_replaced mapdemo Depth testdata/wire/tables/fuzz-vectors/retain_array_replaced.bin
+retain_array_unique mapdemo Depth testdata/wire/tables/fuzz-vectors/retain_array_unique.bin
+retain_list_replaced listdemo Save testdata/wire/tables/fuzz-vectors/retain_list_replaced.bin
+retain_list_maps_replaced listdemo Army testdata/wire/tables/fuzz-vectors/retain_list_maps_replaced.bin
+
+# A map key with an unknown kind is a clean whole-map mismatch, not malformed
+# input. Discovered by the Elixir wire pass; TestPinnedMapKeyKindElixir fails
+# against the pre-admission-scan emitter and passes with the repaired scanner.
+map_key_kind_unknown mapdemo Docs testdata/wire/tables/fuzz-vectors/map_key_kind_unknown.bin
+
+# Unknown key fields leave two equal default keys: last wins and duplicate counts.
+map_key_default_duplicate mapdemo Docs testdata/wire/tables/fuzz-vectors/map_key_default_duplicate.bin
+
+# UTF-16 NUL is malformed even though the host Unicode converter accepts it.
+
+# A bounded byte count clamps before payload extent checks.
+bytes_count_clamped_prefix backenddemo LoginRequest testdata/wire/tables/fuzz-vectors/bytes_count_clamped_prefix.bin
+
+# A POINTER CYCLE THROUGH NODES THE ROOT REACHES (§3.1, §4). Each is its seed
+# with one pointer's node index lowered to 2 (stream_chain, blob_small,
+# graph_tree), which closes a cycle in the stored pointer graph. A cyclic
+# wire is damage on every read, the builder and retaining reads included: the
+# oracle discards the load as malformed. The Goose load stored the edges and
+# returned the root; its save then refused the data cycle.
+stream_chain_link_cycle streamdemo Feed testdata/wire/tables/fuzz-vectors/stream_chain_link_cycle.bin
+blob_catalog_cycle blobdemo Catalog testdata/wire/tables/fuzz-vectors/blob_catalog_cycle.bin
+graph_tree_cycle graphdemo Scene testdata/wire/tables/fuzz-vectors/graph_tree_cycle.bin
+
+# A CRC-32C TRAILER THAT DOES NOT MATCH A ONE-BYTE BODY (§2.14). Five bytes as
+# a root that declares integrity = "crc32c": the form byte 1 is the whole
+# body, and its CRC-32C is 0xA016D052, not the trailer's 0x00070401. The read
+# is malformed with integrity_mismatch, nothing decoded and nothing saved. The
+# Goose load never answered: GCC 15 -O2 compiled its bitwise CRC loop into an
+# endless one. Found by the retaining arm at seed 1, pass truncate #5 of
+# feature_full.
+integrity_short_body_mismatch featurewitnesses Root testdata/wire/tables/fuzz-vectors/integrity_short_body_mismatch.bin
+
+# A framed node record with an impossible collection count refuses region sizing.
+node_record_list_count_refusal listdemo Sheet testdata/wire/tables/fuzz-vectors/node_record_list_count_refusal.bin
+
+# An unknown enum-keyed array slot in variable form skips its length-framed element without decoding inside it (§3.2, §6.6).
+unknown_keyed_slot_length_skip tblv2 Cfg testdata/wire/tables/fuzz-vectors/unknown_keyed_slot_length_skip.bin
+
+# THE ID TABLE'S MAXIMUM (§3, THE DISTINCTNESS CHECK IS BOUNDED WORK; F6 of
+# docs/LAYERS/1-framing.md): an empty root under an id table of 4096 distinct
+# entries the reader cannot name, which resolves and counts nothing, and the
+# same with one entry more, which is malformed whatever the buffer holds. The
+# entries are splitmix64 of 1..n, spread as hashed ids are. The Goose load read
+# any count the buffer allowed and proved the entries distinct pairwise, and
+# C#'s LoadMeasure and builder open loaded the variable-root 4097 table. Each
+# pair rides a variable root and a value-only root, so every arm meets it.
+id_table_4096       graphdemo Scene testdata/wire/tables/fuzz-vectors/id_table_4096.bin
+id_table_4097       graphdemo Scene testdata/wire/tables/fuzz-vectors/id_table_4097.bin
+id_table_4096_value tblr1     Cfg   testdata/wire/tables/fuzz-vectors/id_table_4096_value.bin
+id_table_4097_value tblr1     Cfg   testdata/wire/tables/fuzz-vectors/id_table_4097_value.bin
+
+# A POINTER INDEX PAST THE NODE TABLE IS DAMAGE WHERE IT IS READ (§3.1, §4),
+# even in a map entry a later DUPLICATE key replaces whole (§2.8). The first
+# entry of mapdemo.Chunks names node 126 of two; the second repeats its key.
+# The engine resolves each slot while it reads the entry (decodenodes.go
+# resolveCell), so the load is refused as `malformed`. The Lua load queued the
+# slot for later and took the replaced entry's slots out of the queue, so it
+# never met the index and loaded. From mapdemo.Chunks, random #20608 of seed 2.
+map_duplicate_pointer_past_table mapdemo Chunks testdata/wire/tables/fuzz-vectors/map_duplicate_pointer_past_table.bin
+
+
+# AN ARM THIS READER CANNOT NAME IS STILL HELD TO ITS FRAMING (§6.5, the strict
+# read's rules are decidable from the wire alone and apply to every byte, in
+# fields and records a reader declares and in those it does not). streamdemo.Feed's
+# known union field `frame` carries an arm whose id Feed cannot name, of the text
+# kind, and its text holds a NUL: ill-formed text, so the whole read refuses.
+# The Elixir read skipped an unknown arm's payload by its L without walking it,
+# counted two unknowns and loaded. From streamdemo.Feed (stream_header),
+# random #3851 of seed 24845619678.
+unknown_arm_text_nul streamdemo Feed testdata/wire/tables/fuzz-vectors/unknown_arm_text_nul.bin
+
+# Known uint32 union arm under foreign kinds or a short fixed-width frame.
+stream_tag_enum_mismatch streamdemo Feed testdata/wire/tables/stream_tag_enum_mismatch.bin
+stream_tag_pointer_mismatch streamdemo Feed testdata/wire/tables/stream_tag_pointer_mismatch.bin
+stream_tag_bytes_mismatch streamdemo Feed testdata/wire/tables/stream_tag_bytes_mismatch.bin
+stream_tag_short_width streamdemo Feed testdata/wire/tables/stream_tag_short_width.bin
+
+# THE EMPTY WIRE (§3, §6.5). Zero bytes carry no form byte, so every leg refuses
+# the read and its report names the refusal. A region root's load measures the
+# wire first; when the measure refuses, the report still carries the refused
+# verdict. The first truncation of featurewitnesses.Root.
+region_empty_wire_refused featurewitnesses Root testdata/wire/tables/fuzz-vectors/region_empty_wire_refused.bin
+
+# Multi-message Form-2 batch (M = 3 StorePurchase records) round-tripped in one stream frame (§3.3).
+store_batch3_message backenddemo StorePurchase testdata/wire/tables/fuzz-vectors/store_batch3_message.bin message
+# 3-body Form-2 message batch on tblvarevo3 EvoMsg ([beat, alert, telemetry])
+varevo_msg_batch_v3 tblvarevo3 EvoMsg testdata/wire/tables/fuzz-vectors/varevo_msg_batch_v3.bin message
+# Pointer cycles hiding through unknown-type nodes (Track C Part 1.2):
+varevo_cycle_root_via_unknown  tblvarevo1 EvoDoc testdata/wire/tables/framing/varevo_cycle_root_via_unknown.bin
+varevo_cycle_known_via_unknown tblvarevo1 EvoDoc testdata/wire/tables/framing/varevo_cycle_known_via_unknown.bin
+varevo_cycle_unknown_self      tblvarevo1 EvoDoc testdata/wire/tables/framing/varevo_cycle_unknown_self.bin
+varevo_cycle_two_unknowns      tblvarevo1 EvoDoc testdata/wire/tables/framing/varevo_cycle_two_unknowns.bin
+
+# VECTORS RESTORED TO THE INDEX (the reader now refuses a vector on disk that this file does not name). The reach_* family, map_count_cap and region_align_extent_uint128 were dropped by 5c97db3045; the rest were never listed.
+map_count_cap mapdemo Docs testdata/wire/tables/fuzz-vectors/map_count_cap.bin
+reach_bool tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_bool.bin
+reach_bool_then_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_bool_then_damage.bin
+reach_bool_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_bool_then_nan.bin
+reach_clamp tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_clamp.bin
+reach_clamp_then_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_clamp_then_damage.bin
+reach_clamp_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_clamp_then_nan.bin
+reach_clean tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_clean.bin
+reach_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage.bin
+reach_damage_then_bool tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage_then_bool.bin
+reach_damage_then_clamp tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage_then_clamp.bin
+reach_damage_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage_then_nan.bin
+reach_damage_then_nan_same_body tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage_then_nan_same_body.bin
+reach_damage_then_nested_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_damage_then_nested_nan.bin
+reach_deep_damage_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_deep_damage_then_nan.bin
+reach_deep_damage_then_sibling_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_deep_damage_then_sibling_nan.bin
+reach_element_damage_then_element_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_element_damage_then_element_nan.bin
+reach_element_damage_then_later_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_element_damage_then_later_nan.bin
+reach_element_damage_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_element_damage_then_nan.bin
+reach_element_nan_then_element_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_element_nan_then_element_damage.bin
+reach_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan.bin
+reach_nan_then_bool tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_bool.bin
+reach_nan_then_clamp tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_clamp.bin
+reach_nan_then_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_damage.bin
+reach_nan_then_damage_same_body tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_damage_same_body.bin
+reach_nan_then_nested_bool tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_nested_bool.bin
+reach_nan_then_nested_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nan_then_nested_damage.bin
+reach_nested_bool_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_bool_then_nan.bin
+reach_nested_clamp_then_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_clamp_then_damage.bin
+reach_nested_clamp_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_clamp_then_nan.bin
+reach_nested_damage_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_damage_then_nan.bin
+reach_nested_nan_then_damage tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_nan_then_damage.bin
+reach_nested_tail_damage_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_nested_tail_damage_then_nan.bin
+reach_overlong_body_then_nan tabledemo ProfileConfig testdata/wire/tables/fuzz-vectors/reach_overlong_body_then_nan.bin
+region_align_extent_uint128 widelist Wide testdata/wire/tables/fuzz-vectors/region_align_extent_uint128.bin
+bits_width_clamp_archive_r83429 tabledemo ArchiveConfig testdata/wire/tables/fuzz-vectors/bits_width_clamp_archive_r83429.bin
+graph_widened_default_canonical graphdemo Scene testdata/wire/tables/fuzz-vectors/graph_widened_default_canonical.bin
+keyed_count_crosses_l mapdemo Depth testdata/wire/tables/fuzz-vectors/keyed_count_crosses_l.bin
+keyed_header_count_past_length tabledemo KeyedConfig testdata/wire/tables/fuzz-vectors/keyed_header_count_past_length.bin
+map_count_crosses_l mapdemo Slots testdata/wire/tables/fuzz-vectors/map_count_crosses_l.bin
+map_depth_root_kind mapdemo Depth testdata/wire/tables/fuzz-vectors/map_depth_root_kind.bin
+map_key_ill_formed_text mapdemo Cells testdata/wire/tables/fuzz-vectors/map_key_ill_formed_text.bin
+map_key_past_entry_body mapdemo Cells testdata/wire/tables/fuzz-vectors/map_key_past_entry_body.bin
+message_skip_depth_at_limit backenddemo LoginRequest testdata/wire/tables/fuzz-vectors/message_skip_depth_at_limit.bin message
+message_skip_depth_over_limit backenddemo LoginRequest testdata/wire/tables/fuzz-vectors/message_skip_depth_over_limit.bin message
+node_reference_above_int64 graphdemo Scene testdata/wire/tables/fuzz-vectors/node_reference_above_int64.bin
+node_reference_kind_judged_as_read blobdemo Catalog testdata/wire/tables/fuzz-vectors/node_reference_kind_judged_as_read.bin
+pointer_index_past_numbering streamdemo Feed testdata/wire/tables/fuzz-vectors/pointer_index_past_numbering.bin
+pointer_index_past_table graphdemo Scene testdata/wire/tables/fuzz-vectors/pointer_index_past_table.bin
+pointer_tail_unreadable_clean streamdemo Feed testdata/wire/tables/fuzz-vectors/pointer_tail_unreadable_clean.bin
+retain_count_over_length_refused listdemo Mixed testdata/wire/tables/fuzz-vectors/retain_count_over_length_refused.bin
+retain_map_emptied_unplaced listdemo Army testdata/wire/tables/fuzz-vectors/retain_map_emptied_unplaced.bin
+retain_node_flags tblw1 Fleet testdata/wire/tables/fuzz-vectors/retain_node_flags.bin
+retain_node_record_unknown graphdemo Scene testdata/wire/tables/fuzz-vectors/retain_node_record_unknown.bin
+retain_scalar_array_default mapdemo Cells testdata/wire/tables/fuzz-vectors/retain_scalar_array_default.bin
+text_ill_formed_repeat_reads_default backenddemo StorePurchase testdata/wire/tables/fuzz-vectors/text_ill_formed_repeat_reads_default.bin
