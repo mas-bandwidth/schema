@@ -16,7 +16,7 @@ THE TASK (t04-table-strings-bytes: table strings bytes).
 - Length outside bound refuses before payload.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t04-table-strings-bytes.go`: `emitTableStringsBytes(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t04-table-strings-bytes.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_t04-table-strings-bytes.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t04-table-strings-bytes_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/stream, tables/blobs instances.
   - Refusal cases:

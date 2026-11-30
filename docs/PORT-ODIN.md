@@ -15,7 +15,7 @@ an unresolved pin, in the shape of the other legs' gates, is owed.
 - `compiler/target_odin.go` (behind `//go:build schema_leg_odin`) and
   `compiler/carries_odin.go` — the generator target and its carries list.
 - `internal/codegen/odin/` — the emitter package (packet stub today),
-  the `<lang>run` helper (`run.go`), and `runtime/` (package
+  the `Run` helper (`run.go`), and `runtime/` (package
   `schema_runtime`): `packet.odin` (the packet codec), `root.odin`
   (dispatch surface), and one `slot_<slot>.odin` per feature slot,
   each returning `.Refused` at base. Beside each runtime slot:

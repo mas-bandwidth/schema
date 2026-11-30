@@ -18,7 +18,7 @@ THE TASK (p05-int128-fixed: int128 fixed).
 - Reader refuses offset above raw span; raw=(min<<F)+offset; exact round trip, never clamped.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p05-int128-fixed.go`: `emitInt128Fixed(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p05-int128-fixed.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_p05-int128-fixed.odin`: the pre-wired entry point (`pub fn run` for zig, `run_p05` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_p05-int128-fixed_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples128/Ludicrous.schema; testdata/wire/ludicrous_state.bin/.bits; §6.4 fixed.txt/int128.txt/uint128.txt.
   - Refusal cases:

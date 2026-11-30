@@ -29,7 +29,7 @@ NegativeControl: Present an unrecorded layout id in temp copy; refused.
 
 ## f03-block-form
 
-Spec: docs/FIXED-FORM-ALGORITHM.md block form; tables/block.
+Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md frame identity.
 - Rows in blocks; block/<name>.dump is the canonical row-dump oracle.
 - Row pitch/count checks refuse before any row reads. NEEDS: f01-fixed-form-core.
 
@@ -41,7 +41,7 @@ NegativeControl: Change one byte inside a block row in temp copy; dump compariso
 
 ## f04-cook-form
 
-Spec: docs/FIXED-FORM-ALGORITHM.md cook form; tables/pack.
+Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md frame identity.
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
 - Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
 
@@ -53,7 +53,7 @@ NegativeControl: Swap two input bytes in temp copy; dump must differ.
 
 ## f05-reflection-descriptors
 
-Spec: docs/FIXED-FORM-ALGORITHM.md reflection/descriptors.
+Spec: docs/SPEC-TABLES.md §8 reflection/descriptors; docs/FIXED-FORM-ALGORITHM.md.
 - Descriptors (name, kind, offset, range) must agree with generated code exactly.
 - Unknown constructs refuse by name, never skip. NEEDS: f01-fixed-form-core.
 
@@ -106,7 +106,7 @@ NegativeControl: Truncate probebits by one byte in temp copy; reads past the end
 
 ## p03-ranged-int
 
-Spec: docs/SPEC.md §4.6; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
+Spec: docs/SPEC.md §4.3; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
 - bits_required = 0 iff min==max else bitlen(max-min), in the range's own width.
 - Write offset = unsigned(value)-unsigned(min) via PUT_GROUPS32, low group first.
 - Read refuses iff offset > unsigned(max)-unsigned(min); reject, never clamp.
@@ -310,7 +310,7 @@ NegativeControl: Duplicate a key in temp copy where refused; read refuses.
 
 ## t11-table-maps
 
-Spec: docs/SPEC-TABLES.md §3 maps.
+Spec: docs/SPEC-TABLES.md §2.8 maps (wire in §3).
 - Count then key/value pairs; count bounded before iteration.
 - Repeated keys are damage (duplicate retired): refuse, never last-wins.
 - Success fully initializes the map; refusal leaves output unspecified.

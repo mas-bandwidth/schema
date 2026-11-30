@@ -16,7 +16,7 @@ THE TASK (t13-table-unions-table-arms: table unions table arms).
 - Selected arm built with declared defaults on every selection.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t13-table-unions-table-arms.go`: `emitTableUnionsTableArms(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t13-table-unions-table-arms.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_t13-table-unions-table-arms.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t13` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t13-table-unions-table-arms_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/arms; examples/ArmDefaults.schema.
   - Refusal cases:

@@ -1,6 +1,6 @@
 tier: pro
 PATHS: internal/codegen/odin/slot_f04-cook-form.go, internal/codegen/odin/runtime/slot_f04-cook-form.odin, internal/codegen/odin/slot_f04-cook-form_test.go
-NEEDS: f04: f01-fixed-form-core
+NEEDS: odin-f01-fixed-form-core
 TEST: internal/codegen/odin/slot_f04-cook-form_test.go: TestSlot_Odin_F04CookForm and TestSlot_Odin_F04CookFormNegativeControl fail at base and pass at head under odin's test runner
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F04CookForm(|NegativeControl)$" ./internal/codegen/odin/'
 
@@ -11,12 +11,12 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed a
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f04-cook-form: cook form).
-- Spec: docs/FIXED-FORM-ALGORITHM.md cook form; tables/pack.
+- Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md frame identity.
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
 - Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f04-cook-form.go`: `emitCookForm(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_f04-cook-form.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_f04-cook-form.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_f04-cook-form_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): conformance cook/<case>.dump, cook-write/<name>.
   - Refusal cases:

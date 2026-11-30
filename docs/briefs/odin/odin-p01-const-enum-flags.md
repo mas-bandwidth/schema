@@ -19,7 +19,7 @@ THE TASK (p01-const-enum-flags: const enum flags).
 - Field-order items in the bit stream: no ids, no padding unless schema writes align.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p01-const-enum-flags.go`: `emitConstEnumFlags(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p01-const-enum-flags.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_p01-const-enum-flags.odin`: the pre-wired entry point (`pub fn run` for zig, `run_p01` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_p01-const-enum-flags_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples/Wire.schema; testdata/wire/probe_header.bin/.bits; probearray.bin (Weapon enum); shipcreate_flags.bin.
   - Refusal cases:

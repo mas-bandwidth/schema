@@ -16,7 +16,7 @@ THE TASK (t17-table-defaults-renames: table defaults renames).
 - Renames read under current name with the spec's lineage.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t17-table-defaults-renames.go`: `emitTableDefaultsRenames(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_t17-table-defaults-renames.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/odin/runtime/slot_t17-table-defaults-renames.odin`: the pre-wired entry point (`pub fn run` for zig, `run_t17` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t17-table-defaults-renames_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
   - Refusal cases:
