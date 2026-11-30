@@ -53,3 +53,10 @@ test {
     _ = packet;
     _ = slots;
 }
+
+test "all 36 slots refuse at base" {
+    const testing = @import("std").testing;
+    inline for (@typeInfo(slots).@"struct".decls) |decl| {
+        try testing.expectError(error.UnimplementedSlot, @field(slots, decl.name).run());
+    }
+}
