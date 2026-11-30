@@ -11,3 +11,9 @@ For table features, use [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md) and [
 ## Reproducing the foundation checks
 
 The verified toolchain is Scala CLI with Scala 3.3.7 and JDK 21. `make test-scala` runs the Go emitter fixture. `make test-scala-corpus` runs the JVM suite on the repository's actual C++ ProbeBits byte and bit-count pins, checks the exact, trailing-byte and nonzero-padding packet-end vectors, and exercises canonical LEB128 and terminal refusal. Feature-only testing, file ownership and driver registration are described in the [runner README](../experiments/spec-port-scala/README.md). The [porting register](PORTING.md) tracks the broader techniques required of a complete port.
+
+## Sprint feature slots
+
+One pre-existing directory under `internal/codegen/scala/slots/` belongs to each canonical sprint card. The card's PATHS entry is that directory alone. Run `test/conformance/scala/slot-gate <slot>` from the repository. The gate invokes the tagged Go tests without cached results and requires both `TestConformance` and `TestNegativeControl` to run and pass. The former exercises native code against shared positive and refusal vectors; the latter must detect a deliberate incorrect result. A slot with no tests, only skipped tests, or a failing JVM command cannot qualify. These slots start empty of feature implementations.
+
+Each slot is already called by the tagged compiler. Its `Emit(*ir.Unit)` returns `feature.Output` with uniquely named native source files; `Complete` identifies input declarations for which it supplies a complete implementation. A partial helper leaves that list empty. The compiler refuses unhandled declarations and duplicate output names. Slot-specific helpers and tests belong in the same directory. `Carries()` lists a centrally gated construct only when implemented and witnessed.

@@ -19,26 +19,10 @@ type scalaTarget struct{}
 func (scalaTarget) Names() []string { return []string{"scala"} }
 
 func (scalaTarget) Generate(u *ir.Unit, _ Options) (map[string][]byte, error) {
-	if err := ir.RefuseWideTableKinds(u, "scala"); err != nil {
-		return nil, err
-	}
-	if err := refuseUnported(u, "scala"); err != nil {
-		return nil, err
-	}
-	if err := refuseOptionalArrays(u, "scala"); err != nil {
-		return nil, err
-	}
-	if err := refuseMaps(u, "scala"); err != nil {
-		return nil, err
-	}
-	if err := refuseLists(u, "scala"); err != nil {
-		return nil, err
-	}
-	if err := refuseTables(u, "scala"); err != nil {
-		return nil, err
-	}
 	return scala.Generate(u)
 }
+
+func (scalaTarget) Carries() []string { return scala.Carries() }
 
 func init() {
 	registerBuiltin(scalaTarget{}, false, false, false, false)

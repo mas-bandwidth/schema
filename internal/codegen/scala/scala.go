@@ -17,7 +17,21 @@ var runtimeSource string
 
 func Generate(u *ir.Unit) (map[string][]byte, error) {
 	out := map[string][]byte{"SchemaWireRuntime.scala": []byte(runtimeSource)}
+	complete, err := emitSlots(u, out)
+	if err != nil {
+		return nil, err
+	}
 	for _, f := range u.Files {
+		for _, t := range f.Tables {
+			if !complete[t] {
+				return nil, fmt.Errorf("scala: unsupported table %s", t.Name)
+			}
+		}
+		for _, union := range f.TableUnions {
+			if !complete[union] {
+				return nil, fmt.Errorf("scala: unsupported table union %s", union.Name)
+			}
+		}
 		name := f.Base + "." + ext
 		if _, exists := out[name]; exists {
 			return nil, fmt.Errorf("scala: generated filename collision: %s", name)
@@ -31,6 +45,9 @@ func Generate(u *ir.Unit) (map[string][]byte, error) {
 			fmt.Fprintf(&b, "package `%s`\n\n", strings.Join(parts, "`.`"))
 		}
 		for _, decl := range f.Decls {
+			if complete[decl] {
+				continue
+			}
 			switch d := decl.(type) {
 			case *ir.Enum:
 				names := append([]string{"None"}, d.Variants...)

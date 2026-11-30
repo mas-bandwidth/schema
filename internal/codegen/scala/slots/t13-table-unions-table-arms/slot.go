@@ -1,0 +1,13 @@
+// Package slot owns the scala generator feature t13-table-unions-table-arms.
+package slot
+
+import (
+	"github.com/mas-bandwidth/schema/v3/internal/codegen/scala/feature"
+	"github.com/mas-bandwidth/schema/v3/ir"
+)
+
+// Emit returns no contribution for a unit outside this feature's coverage.
+func Emit(u *ir.Unit) (feature.Output, error) { return feature.Output{}, nil }
+
+// Carries names centrally gated compiler constructs implemented by this slot.
+func Carries() []string { return nil }
