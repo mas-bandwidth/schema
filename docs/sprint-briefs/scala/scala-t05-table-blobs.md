@@ -1,0 +1,27 @@
+tier: pro
+PATHS: internal/codegen/scala/slot_T05TableBlobs.go, internal/codegen/scala/runtime/slot_T05TableBlobs.scala, internal/codegen/scala/slot_T05TableBlobs_test.go
+NEEDS: none
+TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T05TableBlobs(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T05TableBlobs(|NegativeControl)$" ./internal/codegen/scala/'
+
+TAGS: lang=scala slot=t05-table-blobs surface=table wave=1
+
+THE REPOSITORY
+mas-bandwidth/schema, port/scala at the sprint stream's pinned base. The tagged compiler already calls emitT05TableBlobs with checked ir.Unit. Return uniquely named emitted sources and include nativeT05TableBlobs when used. Claim Complete only for a fully implemented declaration. For a field-level operation, exercise the emitted helper independently. Use the shipped wire runtime and the JDK. No sibling slot is required or available.
+
+THE STANDARD
+Read docs/PORT-SCALA.md, docs/PACKET-WIRE-ALGORITHM.md and docs/FIXED-FORM-ALGORITHM.md. This card follows SPEC-TABLES §§2.5,3.1. For wire cases, testdata/conformance/tables/MANIFEST.txt maps case IDs to schemas. Keep compiler-computed layout and digest values from IR. Read docs/PORTING.md for applicable techniques. Follow docs/SPEC-CONFORMANCE.md and docs/SPEC-TESTS.md, including docs/SPEC-TESTS-UNIT.md, docs/SPEC-TESTS-FUNCTIONAL.md and docs/SPEC-TESTS-NIGHTLY.md. This native gate is functional. Use the worker checkout and sourced SDK; Inky inference can run on a separate host.
+
+THE TASK
+Generate the blob-buffer lookup and identity operations. Demonstrate the distinction between two references to the same blob and two blobs with equal contents using the named graphs.
+Shared inputs: testdata/wire/tables/blob_empty.bin testdata/wire/tables/blob_shared.bin testdata/wire/tables/blob_equal_bytes.bin.
+Positive: compare native decoded field values and canonical re-encoding with the independent oracle. For text, dumps, or descriptors compare the corresponding canonical output.
+Refusal: Reject an out-of-range blob reference.
+NegativeControl: Deduplicate by byte content and detect the lost identity in the equal-bytes fixture.
+Replace both failing witnesses in the owned Go test file. Call runSlotNative with emitted sources (include the foundation runtime) and a suite named sprint.SlotSuite. Run Scala 3.10.1, scala-cli test --server=false and MUnit on JDK 21. Assert actual behavior on both accepted and refused input. Read fixtures from the repo, keeping expected bytes separate from the implementation. Returning a fixture unchanged cannot establish a round-trip.
+
+PUBLIC TEXT
+Keep committed names and comments about the declared format and its observable behavior. Keep bench paths and sprint correspondence out of generated code.
+
+REPORT
+List the three owned paths changed, actual gate exit, positive and refusal case IDs, and discrepancy detected by NegativeControl.
