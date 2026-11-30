@@ -95,6 +95,9 @@ func Generate(u *ir.Unit) (map[string][]byte, error) {
 		"c2_runtime.h": []byte(runtimeHeader),
 		"c2_runtime.c": []byte(runtimeSource),
 	}
+	for _, s := range slots {
+		out["slot_"+s.id+".h"] = runtimeStub(s.id)
+	}
 	out[u.Package+".h"] = []byte(renderHeader(u, scalars))
 	out[u.Package+".c"] = []byte(renderSource(u, scalars))
 	return out, nil
@@ -162,7 +165,11 @@ func renderHeader(u *ir.Unit, scalars map[string]*resolved) string {
 	b.WriteString("\n")
 	guard := strings.ToUpper(u.Package) + "_H"
 	fmt.Fprintf(&b, "#ifndef %s\n#define %s\n\n", guard, guard)
-	b.WriteString("#include <stdint.h>\n#include \"c2_runtime.h\"\n\n")
+	b.WriteString("#include <stdint.h>\n#include \"c2_runtime.h\"\n")
+	for _, s := range slots {
+		fmt.Fprintf(&b, "#include \"slot_%s.h\"\n", s.id)
+	}
+	b.WriteString("\n")
 	fmt.Fprintf(&b, "#define %s_PROTOCOL_ID UINT64_C(0x%016x)\n\n", strings.ToUpper(u.Package), u.ProtocolId)
 
 	types := sortedKeys(u.Structs)
