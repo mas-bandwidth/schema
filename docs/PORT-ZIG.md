@@ -15,7 +15,7 @@ pin, in the shape of the other legs' gates, is owed.
 - `compiler/target_zig.go` (behind `//go:build schema_leg_zig`) and
   `compiler/carries_zig.go` — the generator target and its carries list.
 - `internal/codegen/zig/` — the emitter package (packet stub today),
-  the `<lang>run` helper (`run.go`), and `runtime/`: `packet.zig` (the
+  the `Run` helper (`run.go`), and `runtime/`: `packet.zig` (the
   packet codec), `root.zig` (dispatch over the 36 pre-wired slots),
   and one `slot_<slot>.zig` per feature slot, each refusing at base.
   Beside each runtime slot: `slot_<slot>.go` (emitter hook, refuses via
