@@ -20,7 +20,7 @@ THE TASK (t17-table-defaults-renames: table defaults renames).
 - Shared corpus vectors to execute via `gdscriptrun (headless Godot 4.7.2)` in `slot_t17-table-defaults-renames_test.go`:
   - Positive round-trip (`TestSlot_GDScript_T17TableDefaultsRenames` — decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
   - Refusal cases (`TestSlot_GDScript_T17TableDefaultsRenames`): present field zeroed must shift later decodes (no elision);renamed field at old position.
-  - NegativeControl (`TestSlot_GDScript_T17TableDefaultsRenamesNegativeControl`): Zero a present field in temp copy; later fields must not decode as if elided. Run in a `t.TempDir()` copy and require failure.
+  - NegativeControl (`TestSlot_GDScript_T17TableDefaultsRenamesNegativeControl`): Corrupt one present field's kind byte in a temp copy; the verdict becomes a refusal and no later field decodes at a shifted offset. Run in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools.
 
