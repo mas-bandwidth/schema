@@ -1,0 +1,6 @@
+package base64test
+
+fixed table Blob
+{
+    payload bytes(16384)
+}
