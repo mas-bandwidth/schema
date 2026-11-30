@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_P03RangedInt.go, internal/codegen/scala/runtime/slot_P03RangedInt.scala, internal/codegen/scala/slot_P03RangedInt_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P03RangedInt(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P03RangedInt(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P03RangedInt(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P03RangedInt(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=p03-ranged-int surface=packet wave=1
 

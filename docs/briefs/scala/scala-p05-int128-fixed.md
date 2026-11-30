@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_P05Int128Fixed.go, internal/codegen/scala/runtime/slot_P05Int128Fixed.scala, internal/codegen/scala/slot_P05Int128Fixed_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=p05-int128-fixed surface=packet wave=1
 

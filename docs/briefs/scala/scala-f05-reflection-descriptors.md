@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_F05ReflectionDescriptors.go, internal/codegen/scala/runtime/slot_F05ReflectionDescriptors.scala, internal/codegen/scala/slot_F05ReflectionDescriptors_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=f05-reflection-descriptors surface=fixed wave=1
 

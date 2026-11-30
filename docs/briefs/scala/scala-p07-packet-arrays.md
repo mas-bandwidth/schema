@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_P07PacketArrays.go, internal/codegen/scala/runtime/slot_P07PacketArrays.scala, internal/codegen/scala/slot_P07PacketArrays_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P07PacketArrays(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P07PacketArrays(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P07PacketArrays(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_P07PacketArrays(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=p07-packet-arrays surface=packet wave=1
 

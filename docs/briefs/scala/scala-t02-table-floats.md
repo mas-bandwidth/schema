@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_T02TableFloats.go, internal/codegen/scala/runtime/slot_T02TableFloats.scala, internal/codegen/scala/slot_T02TableFloats_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T02TableFloats(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T02TableFloats(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T02TableFloats(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T02TableFloats(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=t02-table-floats surface=table wave=1
 

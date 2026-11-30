@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_F03BlockForm.go, internal/codegen/scala/runtime/slot_F03BlockForm.scala, internal/codegen/scala/slot_F03BlockForm_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F03BlockForm(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F03BlockForm(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F03BlockForm(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F03BlockForm(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=f03-block-form surface=fixed wave=1
 

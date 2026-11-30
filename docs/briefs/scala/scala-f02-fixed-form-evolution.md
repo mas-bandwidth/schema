@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_F02FixedFormEvolution.go, internal/codegen/scala/runtime/slot_F02FixedFormEvolution.scala, internal/codegen/scala/slot_F02FixedFormEvolution_test.go
 NEEDS: scala-f01-fixed-form-core
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=f02-fixed-form-evolution surface=fixed wave=1
 

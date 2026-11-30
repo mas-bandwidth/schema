@@ -22,7 +22,7 @@ During Wave 1 the conformance entry point is `test/conformance/scala/harness-dri
 
 ## Wave 1 JVM gate
 
-Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Scala CLI 3.10.1 tests with MUnit on JDK 21, using `--server=false` and `--require-tests`. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
+Source `"$HOME/sdk/env.sh"` to set up the JDK and language tools before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Scala CLI 3.10.1 tests with MUnit on JDK 21, using `--server=false` and `--require-tests`. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
 
 ## Verification sources for Wave 1
 

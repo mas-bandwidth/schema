@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_T03TableInt128Fixed.go, internal/codegen/scala/runtime/slot_T03TableInt128Fixed.scala, internal/codegen/scala/slot_T03TableInt128Fixed_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=t03-table-int128-fixed surface=table wave=1
 

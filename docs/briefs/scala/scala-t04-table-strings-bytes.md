@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_T04TableStringsBytes.go, internal/codegen/scala/runtime/slot_T04TableStringsBytes.scala, internal/codegen/scala/slot_T04TableStringsBytes_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=t04-table-strings-bytes surface=table wave=1
 

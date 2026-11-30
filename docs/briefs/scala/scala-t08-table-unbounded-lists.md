@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/scala/slot_T08TableUnboundedLists.go, internal/codegen/scala/runtime/slot_T08TableUnboundedLists.scala, internal/codegen/scala/slot_T08TableUnboundedLists_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/scala/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/scala/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/scala/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_scala -v -count=1 -run "^TestSlot_Scala_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/scala/'
 
 TAGS: lang=scala slot=t08-table-unbounded-lists surface=table wave=1
 
