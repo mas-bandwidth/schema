@@ -158,6 +158,7 @@ var catalog = []Entry{
 	e("internal/codegen/gotable", "Go table emitter", "go test ./internal/codegen/gotable", "go test ./internal/codegen/gotable"),
 	e("internal/codegen/goose", "Goose type emitter (docs/PORT-GOOSE.md)", "go test ./internal/codegen/goose", "go test ./internal/codegen/goose/..."),
 	e("internal/codegen/goosetable", "Goose table emitter (docs/PORT-GOOSE.md)", "go test ./internal/codegen/goosetable", "go test ./internal/codegen/goosetable"),
+	e("internal/codegen/haxe", "Haxe emitter and runtime (docs/PORT-HAXE.md)", "make test-haxe", "make test-haxe"),
 	e("internal/codegen/java", "Java packet emitter", "go test ./internal/codegen/java", "go test ./internal/codegen/java"),
 	e("internal/codegen/javatable", "Java table emitter", "go test ./internal/codegen/javatable", "go test ./internal/codegen/javatable"),
 	e("internal/codegen/js", "JS packet emitter", "go test ./internal/codegen/js", "go test ./internal/codegen/js"),

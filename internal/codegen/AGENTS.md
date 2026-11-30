@@ -22,6 +22,7 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../../AGENTS.md
 | `goose/` | Goose type emitter (docs/PORT-GOOSE.md) | `go test ./internal/codegen/goose` | `go test ./internal/codegen/goose/...` |
 | `goosetable/` | Goose table emitter (docs/PORT-GOOSE.md) | `go test ./internal/codegen/goosetable` | `go test ./internal/codegen/goosetable` |
 | `gotable/` | Go table emitter | `go test ./internal/codegen/gotable` | `go test ./internal/codegen/gotable` |
+| `haxe/` | Haxe emitter and runtime (docs/PORT-HAXE.md) | `make test-haxe` | `make test-haxe` |
 | `java/` | Java packet emitter | `go test ./internal/codegen/java` | `go test ./internal/codegen/java` |
 | `javatable/` | Java table emitter | `go test ./internal/codegen/javatable` | `go test ./internal/codegen/javatable` |
 | `js/` | JS packet emitter | `go test ./internal/codegen/js` | `go test ./internal/codegen/js` |
