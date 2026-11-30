@@ -42,5 +42,6 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../../AGENTS.md
 | `rusttable/` | Rust table emitter | `go test ./internal/codegen/rusttable` | `go test ./internal/codegen/rusttable` |
 | `squirrel/` | Squirrel packet emitter | `go test ./internal/codegen/squirrel` | `go test ./internal/codegen/squirrel` |
 | `squirreltable/` | Squirrel table emitter | `go test ./internal/codegen/squirreltable` | `go test ./internal/codegen/squirreltable` |
+| `swift/` | Swift emitter and runtime (docs/PORT-SWIFT.md) | `go test -tags schema_leg_swift ./internal/codegen/swift/...` | `go test -tags schema_leg_swift ./internal/codegen/swift/...` |
 | `unity/` | Unity C# packet emitter (docs/UNITY.md) | `go test ./internal/codegen/unity` | `go test ./internal/codegen/unity` |
 | `unitytable/` | Unity C# table emitter (docs/UNITY.md) | `go test ./compiler -run TestUnityTable` | `make unity-tables` |

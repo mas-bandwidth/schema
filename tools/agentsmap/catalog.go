@@ -176,6 +176,7 @@ var catalog = []Entry{
 	e("internal/codegen/rusttable", "Rust table emitter", "go test ./internal/codegen/rusttable", "go test ./internal/codegen/rusttable"),
 	e("internal/codegen/squirrel", "Squirrel packet emitter", "go test ./internal/codegen/squirrel", "go test ./internal/codegen/squirrel"),
 	e("internal/codegen/squirreltable", "Squirrel table emitter", "go test ./internal/codegen/squirreltable", "go test ./internal/codegen/squirreltable"),
+	e("internal/codegen/swift", "Swift emitter and runtime (docs/PORT-SWIFT.md)", "go test -tags schema_leg_swift ./internal/codegen/swift/...", "go test -tags schema_leg_swift ./internal/codegen/swift/..."),
 	e("internal/codegen/unity", "Unity C# packet emitter (docs/UNITY.md)", "go test ./internal/codegen/unity", "go test ./internal/codegen/unity"),
 	e("internal/codegen/unitytable", "Unity C# table emitter (docs/UNITY.md)", "go test ./compiler -run TestUnityTable", "make unity-tables"),
 
