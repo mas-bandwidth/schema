@@ -113,6 +113,8 @@ func newLegRecipe(lang string) (ext, comment string) {
 		return "py", "#"
 	case "ruby":
 		return "rb", "#"
+	case "rust2":
+		return "rs", "//"
 	}
 	return lang, "#"
 }

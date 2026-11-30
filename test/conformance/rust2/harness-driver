@@ -1,0 +1,20 @@
+#!/bin/sh
+# THE RUST2 LEG's harness driver (test/conformance/README.md).
+#
+# Named harness-driver (not driver) so the tables conformance harness, which
+# discovers test/conformance/<lang>/driver, does not yet register the rust2
+# leg: the foundation card answers no surface, and the registry gate
+# (compiler/porting_test.go) stays green.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+set -euo pipefail
+case "$2" in
+list)
+	# no surfaces yet — the matrix stays empty until Generate answers one
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac
