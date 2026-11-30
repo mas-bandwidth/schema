@@ -1,0 +1,81 @@
+// V2.schema — the NEW side of the evolution test: relative to V1, `a`
+// changed kind (int32 -> float32), `c` was added, `b` was removed, `name`
+// was renamed to `title` (was = "name" keeps the wire id), Inner gained a
+// field, Grade gained Silver BETWEEN Bronze and Gold, and Effect gained a
+// hex arm BETWEEN boost and ward. Any reader x any data, both directions
+// (docs/SPEC-TABLES.md).
+package tblv2
+
+const MaxSlots = 3
+
+// tally is a POSITIONAL array in a table body, so its bound folds from no
+// enum: a bound that folds from one is refused there on the bound's
+// PROVENANCE (docs/SPEC-TABLES.md §2.4, §11). It is 4 here against V1's 3,
+// which is the growing bound the generations exercise.
+const TallySlots = 4
+
+enum Mode { Alpha, Beta }
+
+enum Grade { Bronze, Silver, Gold }
+
+// Gamma REMOVED, Omega INSERTED in the middle, Sigma appended: Alpha holds
+// ordinal 1, Beta slides from 2 to 3, Delta keeps 4, and Sigma is a slot V1
+// has no name for at all.
+enum Slot { Alpha, Omega, Beta, Delta, Sigma }
+
+type Inner
+{
+    factor float32 = 2.5
+    gain   float32 = 1.0
+}
+
+type Boost
+{
+    power int32 = 0
+}
+
+type Hex
+{
+    level int32 = 0
+}
+
+type Ward
+{
+    charge float32 = 0.0
+}
+
+union Effect
+{
+    boost Boost
+    hex   Hex
+    ward  Ward
+}
+
+fixed table Cell
+{
+    power int32 = 0 | min = 0, max = 1000
+    label string(8)
+}
+
+fixed table Cfg
+{
+    a      float32 = 5.0
+    c      bool = true
+    mode   Mode = Beta
+    title  string(32)        | was = "name"
+    inner  Inner
+    items  [..8]int32        | min = 0, max = 255
+    grade  Grade
+    grades [..4]Grade
+    podium [3]Grade
+    slots  [..MaxSlots]int32
+    tally  [TallySlots]int32
+    effect Effect
+    bank   [Slot]Cell
+    tokens [Slot]int32
+    ranks  [Slot]Grade
+    ledger [Grade]int32
+    extra  ?Inner
+    tier   ?int32
+    mark   ?Grade
+}

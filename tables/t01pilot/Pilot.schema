@@ -1,0 +1,11 @@
+// Pilot.schema — t01 pilot public input: a small variable (Form 1) table
+// with signed multi-byte scalar fields and nonzero defaults.
+package t01pilot
+
+table Pilot
+{
+    alpha int16 = -7    | min = -1000, max = 1000
+    beta  int32 = 12345 | min = -100000, max = 100000
+    gamma int64         | min = -10000000000, max = 10000000000
+    delta uint16 = 400  | min = 0, max = 60000
+}
