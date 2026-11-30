@@ -13,7 +13,7 @@ THE STANDARD. Never skip when the toolchain is present, weaken an assertion, cla
 THE TASK (t02-table-floats: table floats).
 - Spec: docs/SPEC-TABLES.md §3 floats, §4; PORTING.md float row.
 - Table float encoding with the non-finite rule: NaN, signalling NaN, each infinity refused; -0/subnormals bit-exact.
-- Defaults initialize storage, never elide fields.
+- Defaults initialize storage. Elision is per the §22.2 table: a plain float whose bit pattern equals its default is elided (-0 against a +0 default rides, bit pattern as held); a compressed float elides when its value equals the default (-0 counts as +0 there).
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t02-table-floats.go`: `emitTableFloats(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_t02-table-floats.odin`: the pre-wired entry point (`run_t02`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.

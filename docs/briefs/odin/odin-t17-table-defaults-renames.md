@@ -12,7 +12,7 @@ THE STANDARD. Never skip when the toolchain is present, weaken an assertion, cla
 
 THE TASK (t17-table-defaults-renames: table defaults renames).
 - Spec: docs/SPEC-TABLES.md defaults/renames; packet-defaults corpus.
-- Defaults initialize storage and never elide wire fields; present values always win.
+- Defaults initialize storage. A field is elided exactly per the §22.2 elision table (equal to its default, empty body, absent optional, null pointer, zero count, None union, as the row for its kind states); anything written rides in full, and present values win over defaults.
 - Renames read under current name with the spec's lineage.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t17-table-defaults-renames.go`: `emitTableDefaultsRenames(u *ir.Unit) error` — emit this construct for the generated Odin surface.
