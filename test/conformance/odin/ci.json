@@ -1,0 +1,4 @@
+{
+  "driver": "odin run . -- <file>",
+  "note": "foundation only: wire primitives + framing driver; tables driver contract lands with the feature cards"
+}
