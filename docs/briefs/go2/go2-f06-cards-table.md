@@ -50,7 +50,7 @@ The exact hook is `internal/codegen/go2/slot_f06-cards-table.go` (registered slo
 `TestSlot_Go2_F06CardsTable` plus `TestSlot_Go2_F06CardsTableNegativeControl`.
 
 - Cards compose the table form for Card.schema; cards testdata is the oracle.
-- Order: fixed identity (f01), then the table constructs Card.schema uses. NEEDS: zig-f01-fixed-form-core, zig-t01-table-scalars, zig-t06-table-by-value-pointers, zig-t07-table-fixed-counted-arrays, zig-t15-table-packet-types.
+- Order: fixed identity (f01), then the table constructs Card.schema uses.
 
 Corpus: tables/cards, tables/cards/testdata.
 

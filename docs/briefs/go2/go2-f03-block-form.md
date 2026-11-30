@@ -50,7 +50,7 @@ The exact hook is `internal/codegen/go2/slot_f03-block-form.go` (registered slot
 `TestSlot_Go2_F03BlockForm` plus `TestSlot_Go2_F03BlockFormNegativeControl`.
 
 - Rows in blocks; block/<name>.dump is the canonical row-dump oracle.
-- Row pitch/count checks refuse before any row reads. NEEDS: zig-f01-fixed-form-core.
+- Row pitch/count checks refuse before any row reads.
 
 Corpus: tables/block; testdata/conformance/tables block/*.dump.
 

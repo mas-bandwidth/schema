@@ -50,7 +50,7 @@ The exact hook is `internal/codegen/go2/slot_f04-cook-form.go` (registered slot 
 `TestSlot_Go2_F04CookForm` plus `TestSlot_Go2_F04CookFormNegativeControl`.
 
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
-- Cook-write endian files reproduced byte-exactly per order. NEEDS: zig-f01-fixed-form-core.
+- Cook-write endian files reproduced byte-exactly per order.
 
 Corpus: conformance cook/<case>.dump, cook-write/<name>.
 

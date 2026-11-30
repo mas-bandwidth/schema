@@ -50,7 +50,7 @@ The exact hook is `internal/codegen/go2/slot_f02-fixed-form-evolution.go` (regis
 `TestSlot_Go2_F02FixedFormEvolution` plus `TestSlot_Go2_F02FixedFormEvolutionNegativeControl`.
 
 - Reads layouts recorded in the lineage lock, including retired ones, under writer-range rules.
-- Invented layouts refuse. NEEDS: zig-f01-fixed-form-core.
+- Invented layouts refuse.
 
 Corpus: internal/fixedvector evolution vectors; retired-layout cases.
 

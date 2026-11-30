@@ -50,7 +50,7 @@ The exact hook is `internal/codegen/go2/slot_f05-reflection-descriptors.go` (reg
 `TestSlot_Go2_F05ReflectionDescriptors` plus `TestSlot_Go2_F05ReflectionDescriptorsNegativeControl`.
 
 - Descriptors (name, kind, offset, range) must agree with generated code exactly.
-- Unknown constructs refuse by name, never skip. NEEDS: zig-f01-fixed-form-core.
+- Unknown constructs refuse by name, never skip.
 
 Corpus: tables/cards descriptor cases; compiler descriptor goldens.
 
