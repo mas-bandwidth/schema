@@ -204,7 +204,7 @@ NegativeControl: Flip one byte of a scalars wire in temp copy; verdict becomes r
 
 Spec: docs/SPEC-TABLES.md §3 floats, §4; PORTING.md float row.
 - Table float encoding with the non-finite rule: NaN, signalling NaN, each infinity refused; -0/subnormals bit-exact.
-- Defaults initialize storage, never elide fields.
+- Defaults initialize storage. Elision is per the §22.2 table: a plain float whose bit pattern equals its default is elided (-0 against a +0 default rides, bit pattern as held); a compressed float elides when its value equals the default (-0 counts as +0 there).
 
 Corpus: tables/scalars float instances; conformance float report rows.
 
@@ -384,7 +384,7 @@ NegativeControl: Use a nonexistent id sharing a valid low half; refused.
 ## t17-table-defaults-renames
 
 Spec: docs/SPEC-TABLES.md defaults/renames; packet-defaults corpus.
-- Defaults initialize storage and never elide wire fields; present values always win.
+- Defaults initialize storage. A field is elided exactly per the §22.2 elision table (equal to its default, empty body, absent optional, null pointer, zero count, None union, as the row for its kind states); anything written rides in full, and present values win over defaults.
 - Renames read under current name with the spec's lineage.
 
 Corpus: testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
