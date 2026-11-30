@@ -3,6 +3,7 @@
 package go2
 
 import (
+	"context"
 	_ "embed"
 	"fmt"
 	"math/big"
@@ -12,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mas-bandwidth/schema/v3/ir"
 )
@@ -34,7 +36,9 @@ func go2run(t *testing.T, pkg string, generated map[string][]byte, testSrc strin
 	}
 	writeFile(t, filepath.Join(dir, "oracle_test.go"), testSrc)
 
-	cmd := exec.Command("go", "test", "-count=1", "./...")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "go", "test", "-count=1", "./...")
 	cmd.Dir = dir
 	cmd.Env = os.Environ()
 	out, err := cmd.CombinedOutput()
@@ -66,6 +70,14 @@ func fixtureBytes(t *testing.T, rel string) []byte {
 		t.Fatalf("read fixture %s: %v", rel, err)
 	}
 	return b
+}
+
+// fixtureText returns a .bits companion file trimmed of its trailing newline,
+// so the matching logical bit count can be asserted against the reader rather
+// than hardcoded in the oracle.
+func fixtureText(t *testing.T, rel string) string {
+	t.Helper()
+	return strings.TrimSpace(string(fixtureBytes(t, rel)))
 }
 
 func byteLiteral(b []byte) string {
@@ -146,6 +158,7 @@ func TestPacketEndFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	exact := byteLiteral(fixtureBytes(t, "packet-end/exact.bin"))
+	exactBits := fixtureText(t, "packet-end/exact.bits")
 	testSrc := `package foundation
 
 import "testing"
@@ -158,6 +171,16 @@ func TestPacketEndOracle(t *testing.T) {
 	}
 	if v.Value != 3 {
 		t.Fatalf("exact.bin value = %d, want 3", v.Value)
+	}
+	// exact.bits names the packet's logical bit count: a reader must consume
+	// exactly that many bits, not a wider value that decodes the same byte.
+	r := NewBitReader(exact)
+	raw, ok := r.GetValue(3)
+	if !ok || raw != 3 {
+		t.Fatalf("raw read = %d ok=%v, want 3", raw, ok)
+	}
+	if r.BitsRead() != ` + exactBits + ` {
+		t.Fatalf("reader consumed %d bits, want ` + exactBits + `", r.BitsRead())
 	}
 	// padding.bin: the final byte's five unused bits are set
 	if _, err := ReadEnd([]byte{0xfb}); err == nil {
@@ -254,6 +277,7 @@ func TestEmptyPacket(t *testing.T) {
 
 func TestProbebits(t *testing.T) {
 	data := byteLiteral(fixtureBytes(t, "probebits.bin"))
+	bits := fixtureText(t, "probebits.bits")
 	testSrc := `package foundation
 
 import (
@@ -287,8 +311,8 @@ func TestProbebitsOracle(t *testing.T) {
 	if !r.Finish() {
 		t.Fatalf("probebits.bin refused at the end")
 	}
-	if r.BitsRead() != 202 {
-		t.Fatalf("bits read = %d, want 202", r.BitsRead())
+	if r.BitsRead() != ` + bits + ` {
+		t.Fatalf("bits read = %d, want ` + bits + `", r.BitsRead())
 	}
 	w := NewBitWriter(make([]byte, 32))
 	w.PutValue(small, 9)
