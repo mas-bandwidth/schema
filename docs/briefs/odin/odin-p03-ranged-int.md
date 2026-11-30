@@ -29,3 +29,5 @@ THE TASK (p03-ranged-int: ranged int).
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools.
 
 REPORT. Red line at base, full `DONE-WHEN` output + exit code at head, and list the edited files in PATHS.
+
+TRUSTED-DRIVER ABI (p03). The referee-owned driver starts a fresh candidate process per observation: stdin is one UTF-8 JSON object + LF, stdout must be exactly one JSON object + LF, exit zero for both success and refusal. Decode: `{"v":1,"slot":"p03-ranged-int","op":"decode","params":{"min":"0","max":"5"},"input":{"bytes":"03"}}` -> `{"ok":true,"value":{"integer":"3","bits":3}}` via `decode_p03(min, max, bytes)`. Encode: `"op":"encode","input":{"integer":"3"}` -> `{"ok":true,"value":{"bytes":"03","bits":3}}` via `encode_p03(min, max, value)`. Decimal strings for values/bounds, lowercase hex bytes, bits are the logical bit count before final padding. Refusals: `{"ok":false,"reason":"wire"}` (decode) and `{"ok":false,"reason":"range"}` (encode). A singleton range consumes zero bits.
