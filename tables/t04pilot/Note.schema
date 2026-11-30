@@ -1,0 +1,10 @@
+// Note.schema — t04 pilot public input: a small variable (Form 1) table
+// with a bounded string and a bounded bytes field.
+package t04pilot
+
+table Note
+{
+    title   string(24)
+    payload bytes(24)
+    seq     int32 = 7 | min = 0, max = 1000
+}

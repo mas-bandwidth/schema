@@ -1,0 +1,10 @@
+// Basket.schema — t07 pilot public input: a small variable (Form 1) table
+// with a counted array carrying a nonzero minimum and a fixed array.
+package t07pilot
+
+table Basket
+{
+    items [2..4]int32
+    slots [3]int16
+    label int32 = 1
+}
