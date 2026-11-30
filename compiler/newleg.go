@@ -107,6 +107,8 @@ func identNewLeg(lang string) error {
 // (docs/PORT-RUBY.md, THE RUNTIME LAYOUT).
 func newLegRecipe(lang string) (ext, comment string) {
 	switch lang {
+	case "c2":
+		return "h", "//"
 	case "goose":
 		return "goose", "//"
 	case "python":
