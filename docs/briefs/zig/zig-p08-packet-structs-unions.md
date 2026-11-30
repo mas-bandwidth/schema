@@ -18,8 +18,8 @@ THE TASK (p08-packet-structs-unions: packet structs unions).
 - Read: tag above count refuses; selected arm constructed with declared defaults on EVERY selection; unselected arms not rewritten.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_p08-packet-structs-unions.go`: `emitPacketStructsUnions(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_p08-packet-structs-unions.zig`: the pre-wired entry point (`pub fn run` for zig, `run_p08` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_p08-packet-structs-unions_test.go`:
+  2. `internal/codegen/zig/runtime/slot_p08-packet-structs-unions.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_p08-packet-structs-unions_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples/Wire.schema; testdata/wire/probecollider.bin; examples/ArmDefaults.schema (byte 0x51); rigidbody_at_rest/moving if present.
   - Refusal cases:
   - union tag variant_count+1

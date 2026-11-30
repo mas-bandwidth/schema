@@ -16,8 +16,8 @@ THE TASK (t14-table-unions-any-arm: table unions any arm).
 - Unknown arms follow the case's report class (unknown retained vs refused), never a guess.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t14-table-unions-any-arm.go`: `emitTableUnionsAnyArm(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t14-table-unions-any-arm.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t14` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t14-table-unions-any-arm_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t14-table-unions-any-arm.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t14-table-unions-any-arm_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/arms; conformance union report rows.
   - Refusal cases:
   - unknown tag where report says refused

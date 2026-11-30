@@ -16,8 +16,8 @@ THE TASK (t04-table-strings-bytes: table strings bytes).
 - Length outside bound refuses before payload.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t04-table-strings-bytes.go`: `emitTableStringsBytes(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t04-table-strings-bytes.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t04-table-strings-bytes_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t04-table-strings-bytes.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t04-table-strings-bytes_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/stream, tables/blobs instances.
   - Refusal cases:
   - interior 0x00

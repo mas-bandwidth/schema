@@ -16,8 +16,8 @@ THE TASK (t18-table-widening-evolution: table widening evolution).
 - Unwidenable layouts refuse with the named report class.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t18-table-widening-evolution.go`: `emitTableWideningEvolution(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t18-table-widening-evolution.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t18` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t18-table-widening-evolution_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t18-table-widening-evolution.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t18-table-widening-evolution_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): conformance report-values/<case>.json + message-prior cases.
   - Refusal cases:
   - report-refused case accepted

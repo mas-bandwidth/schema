@@ -17,8 +17,8 @@ THE TASK (f01-fixed-form-core: fixed form core).
 - This slot is the base the other fixed slots NEED.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f01-fixed-form-core.go`: `emitFixedFormCore(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_f01-fixed-form-core.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f01` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_f01-fixed-form-core_test.go`:
+  2. `internal/codegen/zig/runtime/slot_f01-fixed-form-core.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_f01-fixed-form-core_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): internal/fixedvector vectors; tables/block fixed instances.
   - Refusal cases:
   - layout identity not in lock

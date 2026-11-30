@@ -16,8 +16,8 @@ THE TASK (f03-block-form: block form).
 - Row pitch/count checks refuse before any row reads. NEEDS: zig-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f03-block-form.go`: `emitBlockForm(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_f03-block-form.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f03` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_f03-block-form_test.go`:
+  2. `internal/codegen/zig/runtime/slot_f03-block-form.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_f03-block-form_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/block; testdata/conformance/tables block/*.dump.
   - Refusal cases:
   - row count above capacity

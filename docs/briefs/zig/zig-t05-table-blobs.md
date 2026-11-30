@@ -16,8 +16,8 @@ THE TASK (t05-table-blobs: table blobs).
 - Length above bound refuses before payload.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t05-table-blobs.go`: `emitTableBlobs(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t05-table-blobs.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t05` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t05-table-blobs_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t05-table-blobs.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t05-table-blobs_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/blobs; MANIFEST blob instances.
   - Refusal cases:
   - length above bound

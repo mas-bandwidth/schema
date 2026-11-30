@@ -16,8 +16,8 @@ THE TASK (t19-table-retain-unknown: table retain unknown).
 - Refused second read leaves the first value alone (before/after saves are the oracle).
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t19-table-retain-unknown.go`: `emitTableRetainUnknown(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t19-table-retain-unknown.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t19` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t19-table-retain-unknown_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t19-table-retain-unknown.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t19-table-retain-unknown_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables retain/, retain-refusal/*.before.bin/.after.bin, retain-refusal-owed.txt.
   - Refusal cases:
   - refused second read moves retained bytes

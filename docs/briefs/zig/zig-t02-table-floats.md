@@ -16,8 +16,8 @@ THE TASK (t02-table-floats: table floats).
 - Defaults initialize storage, never elide fields.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t02-table-floats.go`: `emitTableFloats(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t02-table-floats.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t02` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t02-table-floats_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t02-table-floats.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t02-table-floats_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/scalars float instances; conformance float report rows.
   - Refusal cases:
   - NaN payload bits

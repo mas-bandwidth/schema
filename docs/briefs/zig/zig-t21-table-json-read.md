@@ -16,8 +16,8 @@ THE TASK (t21-table-json-read: table json read).
 - Repeated members are damage where stated; unknown members per spec, never guessed.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t21-table-json-read.go`: `emitTableJsonRead(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t21-table-json-read.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t21` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
-- Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t21-table-json-read_test.go`:
+  2. `internal/codegen/zig/runtime/slot_t21-table-json-read.zig`: the pre-wired entry point (`pub fn run`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
+- Shared corpus vectors to execute via `Run` (zig test) in `slot_t21-table-json-read_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables json/<instance>.json, json-hostile/<case>/ + verdicts.
   - Refusal cases:
   - hostile case with refused verdict
