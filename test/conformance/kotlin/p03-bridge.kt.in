@@ -1,0 +1,39 @@
+package trial
+
+import java.util.HexFormat
+import schema.kotlin.*
+
+object P03RangedInt {
+    @JvmStatic fun main(args: Array<String>) {
+        val (op, schema, input) = args.toList()
+        val hex = HexFormat.of()
+        if (op == "decode") {
+            val reader = BitReader(hex.parseHex(input))
+            try {
+                val value = when (schema) {
+@READ@
+                    else -> error("unknown range")
+                }
+                val bits = reader.position
+                reader.finish()
+                println("""{"ok":true,"value":{"integer":"$value","bits":$bits}}""")
+            } catch (e: WireRefusal) {
+                println("""{"ok":false,"reason":"wire"}""")
+            }
+        } else {
+            require(op == "encode")
+            val value = input.toLong()
+            val writer = BitWriter(8)
+            try {
+                when (schema) {
+@WRITE@
+                    else -> error("unknown range")
+                }
+                val bytes = hex.formatHex(checkNotNull(writer.packet()))
+                println("""{"ok":true,"value":{"bytes":"$bytes","bits":${writer.position}}}""")
+            } catch (e: IllegalArgumentException) {
+                println("""{"ok":false,"reason":"range"}""")
+            }
+        }
+    }
+}
