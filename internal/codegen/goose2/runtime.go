@@ -397,7 +397,8 @@ fn fixed_hash(layout: u8[:]) -> u64 {
 `
 
 // Runtime returns the goose2 runtime source: the contents of the goose2.goose
-// file the emitted sources import.
+// file the emitted sources import, the wire core followed by the 36 pre-wired
+// slot runtime stubs (runtime/slot_<slot>.goose).
 func Runtime() string {
-	return runtimeSource
+	return runtimeSource + runtimeSlotSource()
 }
