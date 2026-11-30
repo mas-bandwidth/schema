@@ -1,1 +1,1 @@
-{"targets": "build/conformance-harness build/conformance-odin"}
+{"targets": "build/conformance-harness", "note": "harness-driver until parity; runtime lives in internal/codegen/odin/runtime"}
