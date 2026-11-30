@@ -1,0 +1,12 @@
+// The foundation's table probe (docs/PORT-GDSCRIPT.md, THE HARNESS): only the
+// shapes the foundation carries itself on the table wire — bool and the bare
+// unsigned integers.
+package tprobe
+
+table Gauge
+{
+    on     bool
+    level  uint8
+    count  uint32
+    serial uint64
+}
