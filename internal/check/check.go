@@ -3564,11 +3564,13 @@ func describeTableJsonField(f *ir.Field) string {
 // reads its language's words from here (ReservedIn), never from a copy. A
 // port is added by adding its row; one cannot register without it
 // (ReservedLanguageOf, read by the compiler's registration).
-var reservedLanguages = []struct {
+type reservedLanguage struct {
 	lang    string   // the display name the diagnostics print
 	targets []string // the --lang spellings that generate it
 	words   string
-}{
+}
+
+var reservedLanguages = []reservedLanguage{
 	{"C", []string{"c"}, `auto break case char const continue default do double else enum extern float for
 		goto if inline int long register restrict return short signed sizeof static struct switch
 		typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Complex _Generic

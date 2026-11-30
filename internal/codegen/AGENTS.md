@@ -40,6 +40,7 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../../AGENTS.md
 | `rubytable/` | Ruby table emitter and runtime (docs/PORT-RUBY.md) | `go test ./internal/codegen/rubytable` | `make test-ruby` |
 | `rust/` | Rust packet emitter | `go test ./internal/codegen/rust` | `go test ./internal/codegen/rust` |
 | `rusttable/` | Rust table emitter | `go test ./internal/codegen/rusttable` | `go test ./internal/codegen/rusttable` |
+| `scala/` | Scala compiler emitter and runtime | `make test-scala` | `make test-scala` |
 | `squirrel/` | Squirrel packet emitter | `go test ./internal/codegen/squirrel` | `go test ./internal/codegen/squirrel` |
 | `squirreltable/` | Squirrel table emitter | `go test ./internal/codegen/squirreltable` | `go test ./internal/codegen/squirreltable` |
 | `unity/` | Unity C# packet emitter (docs/UNITY.md) | `go test ./internal/codegen/unity` | `go test ./internal/codegen/unity` |
