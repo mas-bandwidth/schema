@@ -1,0 +1,19 @@
+//go:build schema_leg_java2
+
+package java2
+
+import "testing"
+
+// TestSlot_Java2_T09TablePointerLists is the base claim for the t09-table-pointer-lists slot: unimplemented
+// until the slot lands its generator, runtime and negative control.
+func TestSlot_Java2_T09TablePointerLists(t *testing.T) {
+	t.Parallel()
+	t.Fatalf("unimplemented: java2-t09-table-pointer-lists")
+}
+
+// TestSlot_Java2_T09TablePointerListsNegativeControl is the t09-table-pointer-lists slot's one named refusal:
+// unimplemented until the slot lands the oracle it must make fail.
+func TestSlot_Java2_T09TablePointerListsNegativeControl(t *testing.T) {
+	t.Parallel()
+	t.Fatalf("unimplemented: java2-t09-table-pointer-lists")
+}
