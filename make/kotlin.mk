@@ -23,3 +23,12 @@ TEST_LEGS         += test-kotlin
 CONFORMANCE_LEGS  += $(call unless_skipped,kotlin,build/conformance-kotlin)
 BENCH_TABLES_LEGS += generated/bench/tables/kotlin/.stamp
 GOLDENS_LEGS      += update-goldens-kotlin
+
+.PHONY: kotlin-packet-oracle
+kotlin-packet-oracle:
+	test/kotlin-packet/gate
+test-kotlin-corpus: kotlin-packet-oracle
+
+.PHONY: kotlin-paired-packet-oracle
+kotlin-paired-packet-oracle:
+	test/kotlin-packet/gate mixed

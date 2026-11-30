@@ -49,6 +49,10 @@ func Generate(u *ir.Unit) (map[string][]byte, error) {
 				continue
 			}
 			switch d := decl.(type) {
+			case *ir.Struct:
+				if !emitBitPacket(&b, d) {
+					return nil, fmt.Errorf("kotlin: unsupported packet %s in %s.schema", d.Name, f.Base)
+				}
 			case *ir.Enum:
 				names := append([]string{"None"}, d.Variants...)
 				fmt.Fprintf(&b, "enum class `%s` { `%s` }\n", d.Name, strings.Join(names, "`, `"))

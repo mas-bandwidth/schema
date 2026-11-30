@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+mkdir -p build
+tmp=$(mktemp -d "$PWD/build/kotlin-packet.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+mkdir "$tmp/unit"
+case ${1:-bits} in
+bits)
+    # Isolate the unchanged declaration; coverage is measured per feature.
+    awk '/^package / { print } /^type BenchBits$/ { in_type=1 } in_type { print } in_type && /^}/ { exit }' \
+        bench/corpus/Bench.schema > "$tmp/unit/Bench.schema"
+    oracle=BenchBitsOracle
+    ;;
+mixed)
+    cp bench/corpus/Bench.schema "$tmp/unit/Bench.schema"
+    oracle=BenchMixedOracle
+    ;;
+*) exit 2 ;;
+esac
+go build -tags schema_leg_kotlin -o "$tmp/schema" ./cmd/schema
+"$tmp/schema" generate --lang kotlin --out "$tmp/generated" "$tmp/unit"
+"${KOTLINC:-kotlinc}" -jvm-target 21 "$tmp"/generated/*.kt "test/kotlin-packet/$oracle.kt" \
+    -include-runtime -d "$tmp/oracle.jar"
+"${JAVA_HOME:+$JAVA_HOME/bin/}java" -ea -jar "$tmp/oracle.jar"
