@@ -6,19 +6,23 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count
 
 TAGS: lang=zig slot=t17-table-defaults-renames surface=table wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (t17-table-defaults-renames: table defaults renames).
-- Spec: docs/SPEC-TABLES.md and testdata/conformance/tables/FORMAT.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/SPEC-TABLES.md defaults/renames; packet-defaults corpus.
+- Defaults initialize storage and never elide wire fields; present values always win.
+- Renames read under current name with the spec's lineage.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t17-table-defaults-renames.go`: `emitTableDefaultsRenames(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_t17-table-defaults-renames.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t17-table-defaults-renames_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Zig_T17TableDefaultsRenamesNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
+  - Refusal cases:
+  - present field zeroed must shift later decodes (no elision)
+  - renamed field at old position
+  - NegativeControl (`TestSlot_Zig_T17TableDefaultsRenamesNegativeControl`): Zero a present field in temp copy; later fields must not decode as if elided. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 

@@ -6,19 +6,23 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count
 
 TAGS: lang=zig slot=t22-table-json-write surface=table wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (t22-table-json-write: table json write).
-- Spec: docs/SPEC-TABLES.md and testdata/conformance/tables/FORMAT.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/SPEC-TABLES.md §16 JSON write.
+- Canonical §16 text: member order, number spelling, escaping byte-exact vs pinned json/ files.
+- Unrepresentable values refuse (InvalidValue), never approximate.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t22-table-json-write.go`: `emitTableJsonWrite(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_t22-table-json-write.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t22-table-json-write_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Zig_T22TableJsonWriteNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables json/<instance>.json (write byte-compare).
+  - Refusal cases:
+  - one-byte text difference
+  - non-finite float on write
+  - NegativeControl (`TestSlot_Zig_T22TableJsonWriteNegativeControl`): Change one field and require the written text to differ (writer is live), then byte-compare a clean write. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 

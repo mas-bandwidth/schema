@@ -1,24 +1,28 @@
 tier: pro
 PATHS: internal/codegen/zig/slot_f04-cook-form.go, internal/codegen/zig/runtime/slot_f04-cook-form.zig, internal/codegen/zig/slot_f04-cook-form_test.go
-NEEDS: none
+NEEDS: f04: f01-fixed-form-core
 TEST: internal/codegen/zig/slot_f04-cook-form_test.go: TestSlot_Zig_F04CookForm and TestSlot_Zig_F04CookFormNegativeControl fail at base and pass at head under zig's test runner
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F04CookForm(|NegativeControl)$" ./internal/codegen/zig/'
 
 TAGS: lang=zig slot=f04-cook-form surface=fixed wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f04-cook-form: cook form).
-- Spec: docs/FIXED-FORM-ALGORITHM.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/FIXED-FORM-ALGORITHM.md cook form; tables/pack.
+- Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
+- Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f04-cook-form.go`: `emitCookForm(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_f04-cook-form.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_f04-cook-form_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Zig_F04CookFormNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): conformance cook/<case>.dump, cook-write/<name>.
+  - Refusal cases:
+  - dump differs by one node
+  - endian swap must not match LE file
+  - NegativeControl (`TestSlot_Zig_F04CookFormNegativeControl`): Swap two input bytes in temp copy; dump must differ. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 

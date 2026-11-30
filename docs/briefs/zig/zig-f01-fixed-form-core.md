@@ -6,19 +6,24 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count
 
 TAGS: lang=zig slot=f01-fixed-form-core surface=fixed wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f01-fixed-form-core: fixed form core).
-- Spec: docs/FIXED-FORM-ALGORITHM.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/FIXED-FORM-ALGORITHM.md form-3 core; internal/fixedvector.
+- Fixed layout: fields at settled offsets in layout order through the fixed frame skeleton.
+- Layout identity from the unit's lock/lineage, never from wire bytes; unheld layouts refuse.
+- This slot is the base the other fixed slots NEED.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f01-fixed-form-core.go`: `emitFixedFormCore(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_f01-fixed-form-core.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_f01-fixed-form-core_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Zig_F01FixedFormCoreNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): internal/fixedvector vectors; tables/block fixed instances.
+  - Refusal cases:
+  - layout identity not in lock
+  - frame truncated one byte
+  - NegativeControl (`TestSlot_Zig_F01FixedFormCoreNegativeControl`): Truncate a fixed frame in temp copy; refused, never zero-filled. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 
