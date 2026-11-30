@@ -1,0 +1,125 @@
+/bin/
+/build/
+# scratch gate-output files from a previous run — never repo content
+/tmp/
+/generated/rust/target/
+/generated/rust/Cargo.lock
+/generated/rust-ludicrous/target/
+/generated/rust-ludicrous/Cargo.lock
+/generated/bench/rust/target/
+/generated/bench/rust/Cargo.lock
+/generated/bench/rust-realworld/target/
+/generated/bench/rust-realworld/Cargo.lock
+/test/rust/target/
+/test/rust/Cargo.lock
+/test/rust-ludicrous/target/
+/test/rust-ludicrous/Cargo.lock
+/test/cs/bin/
+/test/cs/obj/
+/test/cs-ludicrous/bin/
+/test/cs-ludicrous/obj/
+/test/cs-tables/bin/
+/test/cs-tables/obj/
+/test/cs-block/bin/
+/test/cs-block/obj/
+/test/cs-cook/bin/
+/test/cs-cook/obj/
+/test/conformance/cs/bin/
+/test/conformance/cs/obj/
+/test/conformance/cs/rows/*/bin/
+/test/conformance/cs/rows/*/obj/
+/test/conformance/rust/target/
+/test/conformance/rust/Cargo.lock
+/test/conformance/rust/writebounds/target/
+/test/conformance/rust/writebounds/Cargo.lock
+/test/rust-fuzz/target/
+/test/rust-fuzz/Cargo.lock
+/test/rust-agree/target/
+/test/rust-cookmap/target/
+/test/rust-agree/Cargo.lock
+/test/rust-fixedform/target/
+/test/rust-fixedform/Cargo.lock
+/bench/tools/cs-union-form/bin/
+/bench/tools/cs-union-form/obj/
+# every build stamp under generated/ — stamps order the build and are not
+# generator output
+generated/**/.stamp
+/bench/rust/target/
+/bench/rust/Cargo.lock
+/bench/cs/bin/
+/bench/cs/obj/
+/bench/tables/cs/bin/
+/bench/tables/cs/obj/
+# a `go build` in bench/go drops the leg's binary beside its source
+/bench/go/benchgo
+
+# bench-local scratch/verification debris — never repo content
+tending/
+
+# CI clones the five serialize runtimes here (see .github/workflows/ci.yml)
+/runtimes/
+
+# a `go build ./bench/tools/...` run from the repository root drops its binary
+# at ./tools, and one reached main once already (#32). The ignore is for THAT
+# FILE. The negation re-includes the DIRECTORY of the same name, which carries
+# tracked tool sources the build runs (tools/sabotage, the wide-text negative
+# controls): a trailing slash matches only a directory, so the stray binary
+# stays ignored and the sources stay committable.
+/tools
+!/tools/
+
+# test-leg build artifact
+/test/go/schematest
+
+# pinned toolchains unpacked locally (Dart SDK, JDK — see the Makefile DART and JAVA variables)
+/dist
+
+# a crashed BEAM run drops its dump wherever it ran
+erl_crash.dump
+/schema
+
+# the Go table gates leave a test binary behind when `go test` is run with a
+# profile flag; it is a build artifact and never a source
+/test/go-tables/schematables.test
+
+# `go build ./test/conformance/harness` run from the repository root drops the
+# binary here rather than in build/ — the Makefile always names `-o` and never
+# wants this file. It reached main once already (#345).
+/harness
+
+# Table JSON Base64 test driver
+/test/table-base64/cs/bin/
+/test/table-base64/cs/obj/
+
+# Matched packet/table benchmark build products.
+/bench/paired/cs/bin/
+/bench/paired/cs/obj/
+/bench/tables/rust/target/
+/bench/tables/rust/Cargo.lock
+/generated/bench/paired/rust/target/
+/generated/bench/paired/rust/Cargo.lock
+/test/cs-hostile/bin/
+/test/cs-hostile/obj/
+
+# Unity test/cards dotnet build directories
+/test/unity/**/bin/
+/test/unity/**/obj/
+/test/packet-defaults/unity/**/bin/
+/test/packet-defaults/unity/**/obj/
+/test/packet-text/unity/**/bin/
+/test/packet-text/unity/**/obj/
+/test/unity-hostile/**/bin/
+/test/unity-hostile/**/obj/
+/tables/cards/unity/**/bin/
+/tables/cards/unity/**/obj/
+
+/test/packet-write-text/cs/bin/
+/test/packet-write-text/cs/obj/
+/test/packet-write-text/unity/**/bin/
+/test/packet-write-text/unity/**/obj/
+
+# a local build of the VS Code extension (editors/vscode/README.md)
+/editors/vscode/*.vsix
+
+__pycache__/
+*.pyc
