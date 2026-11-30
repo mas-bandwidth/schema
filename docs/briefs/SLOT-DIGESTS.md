@@ -204,7 +204,7 @@ NegativeControl: Flip one byte of a scalars wire in temp copy; verdict becomes r
 
 Spec: docs/SPEC-TABLES.md §3 floats, §4; PORTING.md float row.
 - Table float encoding with the non-finite rule: NaN, signalling NaN, each infinity refused; -0/subnormals bit-exact.
-- Defaults initialize storage, never elide fields.
+- Defaults initialize storage. Elision is per the §22.2 table: a plain float whose bit pattern equals its default is elided (-0 against a +0 default rides, bit pattern as held); a compressed float elides when its value equals the default (-0 counts as +0 there).
 
 Corpus: tables/scalars float instances; conformance float report rows.
 
@@ -298,13 +298,14 @@ NegativeControl: Corrupt the second reference in temp copy; whole read refuses.
 
 ## t10-table-keyed-arrays
 
-Spec: docs/SPEC-TABLES.md §3 keyed arrays.
-- Key+element pairs in declared order; keys are ranged values.
-- Duplicate handling exactly as spec states, never silent overwrite unless stated.
+Spec: docs/SPEC-TABLES.md §3.2.
+- Kind 16. N is the number of slots present. Each present slot is a triple: key reference (the variant's fnv1a64 name hash), L, then L bytes of element.
+- Placed by that key. Wire order is not compared to the reader's enum ordinal. An unknown key is skipped by its L. A slot the writer did not send keeps its default.
+- A repeated key refuses the load (wire_damaged). A key reference of 0 refuses the load (wire_damaged). Kind 14 read as kind 16, or the reverse, is kind_mismatch.
 
 Corpus: tables/maps, tables/stream.
 
-Refusals: key above range;duplicate key where refused.
+Refusals: key reference 0; repeated key; kind 14 where kind 16 is declared.
 
 NegativeControl: Duplicate a key in temp copy where refused; read refuses.
 
@@ -384,14 +385,14 @@ NegativeControl: Use a nonexistent id sharing a valid low half; refused.
 ## t17-table-defaults-renames
 
 Spec: docs/SPEC-TABLES.md defaults/renames; packet-defaults corpus.
-- Defaults initialize storage and never elide wire fields; present values always win.
+- Defaults initialize storage. A field is elided exactly per the §22.2 elision table (equal to its default, empty body, absent optional, null pointer, zero count, None union, as the row for its kind states); anything written rides in full, and present values win over defaults.
 - Renames read under current name with the spec's lineage.
 
 Corpus: testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
 
 Refusals: present field zeroed must shift later decodes (no elision);renamed field at old position.
 
-NegativeControl: Zero a present field in temp copy; later fields must not decode as if elided.
+NegativeControl: Corrupt one present field's kind byte in a temp copy; the verdict becomes a refusal and no later field decodes at a shifted offset.
 
 ## t18-table-widening-evolution
 
