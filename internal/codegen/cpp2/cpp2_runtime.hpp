@@ -472,3 +472,43 @@ private:
 };
 
 } // namespace cpp2rt
+
+// ---- per-slot runtime headers (docs/PORT-CPP2.md, "THE SLOTS") ----
+// One header per slot, pre-wired and empty at foundation; every emitted unit
+// includes them so a slot's runtime half lands beside its emitter half.
+#include "slot_f01-fixed-form-core.hpp"
+#include "slot_f02-fixed-form-evolution.hpp"
+#include "slot_f03-block-form.hpp"
+#include "slot_f04-cook-form.hpp"
+#include "slot_f05-reflection-descriptors.hpp"
+#include "slot_f06-cards-table.hpp"
+#include "slot_p01-const-enum-flags.hpp"
+#include "slot_p02-int-bits.hpp"
+#include "slot_p03-ranged-int.hpp"
+#include "slot_p04-floats-compressed.hpp"
+#include "slot_p05-int128-fixed.hpp"
+#include "slot_p06-strings-bytes.hpp"
+#include "slot_p07-packet-arrays.hpp"
+#include "slot_p08-packet-structs-unions.hpp"
+#include "slot_t01-table-scalars.hpp"
+#include "slot_t02-table-floats.hpp"
+#include "slot_t03-table-int128-fixed.hpp"
+#include "slot_t04-table-strings-bytes.hpp"
+#include "slot_t05-table-blobs.hpp"
+#include "slot_t06-table-by-value-pointers.hpp"
+#include "slot_t07-table-fixed-counted-arrays.hpp"
+#include "slot_t08-table-unbounded-lists.hpp"
+#include "slot_t09-table-pointer-lists.hpp"
+#include "slot_t10-table-keyed-arrays.hpp"
+#include "slot_t11-table-maps.hpp"
+#include "slot_t12-table-optionals.hpp"
+#include "slot_t13-table-unions-table-arms.hpp"
+#include "slot_t14-table-unions-any-arm.hpp"
+#include "slot_t15-table-packet-types.hpp"
+#include "slot_t16-table-64bit-id-vocab.hpp"
+#include "slot_t17-table-defaults-renames.hpp"
+#include "slot_t18-table-widening-evolution.hpp"
+#include "slot_t19-table-retain-unknown.hpp"
+#include "slot_t20-table-message-form.hpp"
+#include "slot_t21-table-json-read.hpp"
+#include "slot_t22-table-json-write.hpp"

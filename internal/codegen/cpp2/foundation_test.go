@@ -4,7 +4,7 @@ package cpp2
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +18,9 @@ import (
 
 //go:embed cpp2_runtime.hpp
 var runtimeHeader string
+
+//go:embed runtime/*.hpp
+var runtimeSlotHeaders embed.FS
 
 // foundationSchema is the one unit the foundation oracle drives: the packet
 // scalars (bool, bare uint8..uint64, bits(N), a ranged uint8) and the two
@@ -100,6 +103,9 @@ func TestFoundationOracle(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "cpp2_runtime.hpp"), []byte(runtimeHeader), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := stageRuntimeSlots(t, dir); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "main.cpp"), []byte(oracleMain), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -121,6 +127,29 @@ func TestFoundationOracle(t *testing.T) {
 		packetEndDir,
 		negPath,
 	)
+}
+
+// stageRuntimeSlots writes every per-slot runtime header into dir, flat beside
+// cpp2_runtime.hpp, so cpp2run compiles all 36 pre-wired runtime stubs.
+func stageRuntimeSlots(t *testing.T, dir string) error {
+	t.Helper()
+	entries, err := runtimeSlotHeaders.ReadDir("runtime")
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		data, err := runtimeSlotHeaders.ReadFile("runtime/" + e.Name())
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, e.Name()), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // cpp2run compiles the emitted headers/sources plus the runtime with c++ and
