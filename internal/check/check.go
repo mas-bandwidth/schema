@@ -3674,6 +3674,15 @@ var reservedLanguages = []struct {
 	{"Ruby", []string{"ruby"}, `and begin break case class def do else elsif end ensure false for if in
 		module nil not or redo rescue retry return self super then true undef unless until when while
 		yield __FILE__ __LINE__ __ENCODING__ BEGIN END`},
+	// Zig's keywords (0.17, the pinned MacBook toolchain). test, packed and
+	// undefined are contextual in Zig: generated fields are member names,
+	// which Zig spells in those positions, and the shared corpus names
+	// fields test and packed.
+	{"Zig", []string{"zig"}, `addrspace align allowzero and anyframe anytype asm async await break
+		callconv catch comptime const continue defer else enum errdefer error export extern
+		false fn for if inline linksection noalias noinline nosuspend null opaque or orelse
+		promise pub resume return struct suspend switch threadlocal true try
+		union unreachable usingnamespace var volatile while`},
 }
 
 // targetReserved maps each reserved word of the supported languages to the
