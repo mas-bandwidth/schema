@@ -391,7 +391,7 @@ Corpus: testdata/conformance/tables packet-defaults (sample-defaults, sample-emp
 
 Refusals: present field zeroed must shift later decodes (no elision);renamed field at old position.
 
-NegativeControl: Zero a present field in temp copy; later fields must not decode as if elided.
+NegativeControl: Corrupt one present field's kind byte in a temp copy; the verdict becomes a refusal and no later field decodes at a shifted offset.
 
 ## t18-table-widening-evolution
 
