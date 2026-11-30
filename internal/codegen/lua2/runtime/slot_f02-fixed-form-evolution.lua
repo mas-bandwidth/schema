@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: f02-fixed-form-evolution — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the f02-fixed-form-evolution
+-- construct needs. Nothing here runs until that card lands.

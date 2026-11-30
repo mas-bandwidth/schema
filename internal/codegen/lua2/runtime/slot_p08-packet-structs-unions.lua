@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: p08-packet-structs-unions — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the p08-packet-structs-unions
+-- construct needs. Nothing here runs until that card lands.

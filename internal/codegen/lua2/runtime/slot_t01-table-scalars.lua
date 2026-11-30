@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t01-table-scalars — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t01-table-scalars
+-- construct needs. Nothing here runs until that card lands.

@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: f01-fixed-form-core — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the f01-fixed-form-core
+-- construct needs. Nothing here runs until that card lands.

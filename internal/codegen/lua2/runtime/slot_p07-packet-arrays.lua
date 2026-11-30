@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: p07-packet-arrays — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the p07-packet-arrays
+-- construct needs. Nothing here runs until that card lands.

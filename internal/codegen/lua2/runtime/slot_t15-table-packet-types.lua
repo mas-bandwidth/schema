@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t15-table-packet-types — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t15-table-packet-types
+-- construct needs. Nothing here runs until that card lands.
