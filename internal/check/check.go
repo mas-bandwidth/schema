@@ -3674,6 +3674,12 @@ var reservedLanguages = []struct {
 	{"Ruby", []string{"ruby"}, `and begin break case class def do else elsif end ensure false for if in
 		module nil not or redo rescue retry return self super then true undef unless until when while
 		yield __FILE__ __LINE__ __ENCODING__ BEGIN END`},
+	// Odin's keywords (dev-2026-11, the pinned MacBook toolchain). distinct
+	// and context are contextual: the shared corpus names fields both.
+	{"Odin", []string{"odin"}, `import package proc struct enum union map dynamic
+		if else for switch case do in not_in return defer or_else or_return or_break or_continue
+		foreign const var nil true false iota asm auto_cast bit_set bit_field matrix
+		soa aos using inline no_inline transmute cast fallthrough break continue where when`},
 }
 
 // targetReserved maps each reserved word of the supported languages to the

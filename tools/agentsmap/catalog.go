@@ -165,6 +165,7 @@ var catalog = []Entry{
 	e("internal/codegen/lua", "Lua packet emitter (docs/PORT-LUA.md)", "make test-lua", "go test ./internal/codegen/lua"),
 	e("internal/codegen/luatable", "Lua table emitter (docs/PORT-LUA.md)", "make test-lua", "go test ./internal/codegen/luatable"),
 	e("internal/codegen/luau", "Luau type emitter (docs/PORT-LUAU.md)", "go test ./internal/codegen/luau", "go test ./internal/codegen/luau/..."),
+	e("internal/codegen/odin", "Odin packet emitter (docs/PORT-ODIN.md)", "go test -tags schema_leg_odin ./internal/codegen/odin/...", "go test -tags schema_leg_odin ./internal/codegen/odin/..."),
 	e("internal/codegen/luautable", "Luau table emitter (docs/PORT-LUAU.md)", "go test ./internal/codegen/luautable", "go test ./internal/codegen/luautable"),
 	e("internal/codegen/moo", "moo packet emitter", "make test-moo", "make test-moo"),
 	e("internal/codegen/python", "Python emitter and runtime (docs/PORT-PYTHON.md)", "make test-python", "make test-python"),

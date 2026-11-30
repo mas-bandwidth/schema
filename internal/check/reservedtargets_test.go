@@ -160,7 +160,7 @@ func TestEveryReservedWordAsEveryNameKindIsRefused(t *testing.T) {
 // seventeen supported languages are all there.
 func TestEveryLanguageHasItsWords(t *testing.T) {
 	t.Parallel()
-	want := []string{"C", "C++", "C#", "Go", "Rust", "Java", "JavaScript", "Dart", "Elixir", "Lua", "Luau", "moo", "Squirrel", "Goose", "Lobster", "Python", "Ruby"}
+	want := []string{"C", "C++", "C#", "Go", "Rust", "Java", "JavaScript", "Dart", "Elixir", "Lua", "Luau", "moo", "Squirrel", "Goose", "Lobster", "Python", "Ruby", "Odin"}
 	if got := ReservedLanguages(); !slices.Equal(got, want) {
 		t.Fatalf("ReservedLanguages() = %v, want %v", got, want)
 	}
