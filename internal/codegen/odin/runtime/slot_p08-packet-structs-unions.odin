@@ -3,8 +3,7 @@ package schema_runtime
 // Runtime slot p08-packet-structs-unions: the packet struct/union wire
 // (SPEC §4.8; PACKET-WIRE-ALGORITHM §2.2, §2.6, §3.1, §3.5) over the
 // foundation codec. run_p08 round-trips a tagged union with a nested struct,
-// a void arm and an empty union, refuses a tag above the count, and confirms
-// a branch's untaken side reads back zero.
+// a void arm and an empty union, and refuses a tag above the count.
 
 _p08_shape_type :: enum u8 {
 	None = 0,
