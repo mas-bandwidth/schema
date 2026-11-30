@@ -1,0 +1,23 @@
+// The foundation's packet probe (docs/PORT-GDSCRIPT.md, THE HARNESS): only
+// what the foundation carries itself — a const group, bool, the bare
+// unsigned integers, a reserved group, an if/else, an align.
+package probe
+
+type Header
+{
+    const(0xAB, 8)
+    live bool
+    a    uint8
+    reserved(3)
+    b    uint16
+    if live
+    {
+        c uint32
+    }
+    else
+    {
+        d uint64
+    }
+    align
+    e uint64
+}

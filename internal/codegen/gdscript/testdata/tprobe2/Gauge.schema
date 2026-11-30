@@ -1,0 +1,12 @@
+// The table probe's NEWER writer: Gauge with a field the foundation's reader
+// does not declare, which that reader steps over and counts unknown.
+package tprobe
+
+table Gauge
+{
+    on     bool
+    level  uint8
+    extra  uint16
+    count  uint32
+    serial uint64
+}
