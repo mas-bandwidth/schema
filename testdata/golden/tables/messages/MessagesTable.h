@@ -46841,6 +46841,13 @@ inline const ToolEnvelope * ToolEnvelopeLoadRetain( uint8_t * region, int64_t re
         TableRetainReset( retain, nodes, region );
         return NULL;
     } // damage discards the whole load (§4)
+    if ( out->missing_required )
+    {
+        memset( region, 0, (size_t) region_bytes );
+        TableRetainReset( retain, nodes, region );
+        out->refuse_reason = missing_required;
+        return NULL;
+    } // a missing required field refuses (§6.5)
     out->damaged = damaged_before;
     return root;
 }
