@@ -11,9 +11,9 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed a
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f03-block-form: block form).
-- Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md frame identity.
+- Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md §2 framings.
 - Rows in blocks; block/<name>.dump is the canonical row-dump oracle.
-- Row pitch/count checks refuse before any row reads. NEEDS: f01-fixed-form-core.
+- Row pitch/count checks refuse before any row reads. NEEDS: odin-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f03-block-form.go`: `emitBlockForm(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_f03-block-form.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f03` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.

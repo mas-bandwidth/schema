@@ -11,9 +11,9 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed a
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f05-reflection-descriptors: reflection descriptors).
-- Spec: docs/SPEC-TABLES.md §8 reflection/descriptors; docs/FIXED-FORM-ALGORITHM.md.
+- Spec: docs/SPEC-TABLES.md §8 reflection/descriptors.
 - Descriptors (name, kind, offset, range) must agree with generated code exactly.
-- Unknown constructs refuse by name, never skip. NEEDS: f01-fixed-form-core.
+- Unknown constructs refuse by name, never skip. NEEDS: odin-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_f05-reflection-descriptors.go`: `emitReflectionDescriptors(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_f05-reflection-descriptors.odin`: the pre-wired entry point (`pub fn run` for zig, `run_f05` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
