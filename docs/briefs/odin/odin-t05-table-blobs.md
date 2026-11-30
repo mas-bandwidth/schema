@@ -1,0 +1,29 @@
+tier: pro
+PATHS: internal/codegen/odin/slot_t05-table-blobs.go, internal/codegen/odin/runtime/slot_t05-table-blobs.odin, internal/codegen/odin/slot_t05-table-blobs_test.go
+NEEDS: none
+TEST: internal/codegen/odin/slot_t05-table-blobs_test.go: TestSlot_Odin_T05TableBlobs and TestSlot_Odin_T05TableBlobsNegativeControl fail at base and pass at head under odin's test runner
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T05TableBlobs(|NegativeControl)$" ./internal/codegen/odin/'
+
+TAGS: lang=odin slot=t05-table-blobs surface=table wave=1
+
+THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
+
+THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
+
+THE TASK (t05-table-blobs: table blobs).
+- Spec: docs/SPEC-TABLES.md §3 blobs.
+- Blob = counted byte content under the table blob encoding (not the packet BYTES primitive).
+- Length above bound refuses before payload.
+- Hooks to fill in:
+  1. `internal/codegen/odin/slot_t05-table-blobs.go`: `emitTableBlobs(u *ir.Unit) error` — emit this construct for the generated Odin surface.
+  2. `internal/codegen/odin/runtime/slot_t05-table-blobs.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+- Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t05-table-blobs_test.go`:
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/blobs; MANIFEST blob instances.
+  - Refusal cases:
+  - length above bound
+  - truncated payload
+  - NegativeControl (`TestSlot_Odin_T05TableBlobsNegativeControl`): Truncate blob payload one byte in temp copy; refused. Do it in a `t.TempDir()` copy and require failure.
+
+PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
+
+REPORT. Red line at base, full `DONE-WHEN` output + exit code at head, and `git diff --stat`.
