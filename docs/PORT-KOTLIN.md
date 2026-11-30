@@ -14,9 +14,9 @@ The verified toolchain is Kotlin 2.2.21 and JDK 21. `make test-kotlin` runs the 
 
 ## Sprint feature slots
 
-One pre-existing directory under `internal/codegen/kotlin/slots/` belongs to each canonical sprint card. The card's PATHS entry is that directory alone. Run `test/conformance/kotlin/slot-gate <slot>` from the repository. The gate invokes the tagged Go tests without cached results and requires both `TestConformance` and `TestNegativeControl` to run and pass. The former exercises native code against shared positive and refusal vectors; the latter must detect a deliberate incorrect result. A slot with no tests, only skipped tests, or a failing JVM command cannot qualify. These slots start empty of feature implementations.
+A slot owns three pre-existing files in `internal/codegen/kotlin`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the canonical ID in PascalCase. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Include the embedded native fragment in the slot output when the generated code uses it.
 
-Each slot is already called by the tagged compiler. Its `Emit(*ir.Unit)` returns `feature.Output` with uniquely named native source files; `Complete` identifies input declarations for which it supplies a complete implementation. A partial helper leaves that list empty. The compiler refuses unhandled declarations and duplicate output names. Slot-specific helpers and tests belong in the same directory. `Carries()` lists a centrally gated construct only when implemented and witnessed.
+During Wave 1 the conformance entry point is `test/conformance/kotlin/harness-driver`. Test names follow `TestSlot_Kotlin_<SlotPascal>` and its `NegativeControl` twin. Their initial failures reserve the unimplemented surfaces; the named tests must run native positive, refusal and negative controls on the checked corpus to pass.
 
 ## Type mapping and packet proof
 
@@ -32,4 +32,8 @@ A generated bits field is a Kotlin `ULong` initialized to zero. Generated `read<
 | 6–7. Packet checks and refusal controls | Terminal padding and trailing bytes on packet-end; generated bits truncation and writer overflow. Remaining named checks open. |
 | 8–9. Differential bit-flip sweeps and examples | Open. The single-bit BenchBits control demonstrates a changed decoded field. |
 
-The Kotlin column of [PORTING.md](PORTING.md) records the status of each table technique. No table method has been certified at foundation stage. The outstanding proofs are tracked in [issue 5083](https://github.com/mas-bandwidth/schema/issues/5083).
+Wave 1 defers adding the Kotlin column to [PORTING.md](PORTING.md) until driver registration. All 44 techniques remain tracked for carry-across. No table method has been certified at foundation stage. The outstanding proofs are tracked in [issue 5083](https://github.com/mas-bandwidth/schema/issues/5083).
+
+## Wave 1 JVM gate
+
+Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Kotlin tests with kotlin-test and JUnit Console (`JUNIT_CONSOLE`) on JDK 21; the MacBook compiler is Kotlin 2.4.21. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.

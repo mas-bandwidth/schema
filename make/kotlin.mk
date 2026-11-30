@@ -20,7 +20,6 @@ build/conformance-kotlin:
 generated/bench/tables/kotlin/.stamp: ;
 
 TEST_LEGS         += test-kotlin
-CONFORMANCE_LEGS  += $(call unless_skipped,kotlin,build/conformance-kotlin)
 BENCH_TABLES_LEGS += generated/bench/tables/kotlin/.stamp
 GOLDENS_LEGS      += update-goldens-kotlin
 
