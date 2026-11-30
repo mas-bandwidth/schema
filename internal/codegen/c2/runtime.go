@@ -274,7 +274,7 @@ uint32_t c2_get_bits(c2_reader *r, int n) {
         return 0;
     }
     uint64_t window = c2_load_le64(r->data + (r->bits_read >> 3));
-    uint32_t out = (uint32_t)((window >> (r->bits_read & 7)) & ((uint64_t)1 << n) - 1);
+    uint32_t out = (uint32_t)((window >> (r->bits_read & 7)) & (((uint64_t)1 << n) - 1));
     r->bits_read += (uint64_t)n;
     return out;
 }
