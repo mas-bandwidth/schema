@@ -35,6 +35,16 @@ let main argv =
           Synth = opt "--synth"; Rows = set "--rows"; Sabotage = Array.contains "--sabotage" argv
           Scaffold = set "--scaffold" }
     let only = set "--suites"
+    // A slot gate names the scaffold codecs it stands on (--scaffold); install
+    // the selected ones into the shared Dispatch before any suite runs. A
+    // scaffold is TEST-ONLY (Scaffold/*.fs): the slot that carries the construct
+    // does not need it, and a gate that names none installs none.
+    let scaffolds =
+        Assembly.GetExecutingAssembly().GetTypes()
+        |> Array.filter (fun t -> t.IsDefined(typeof<ScaffoldAttribute>, false))
+        |> Array.map (fun t -> Activator.CreateInstance t :?> Scaffold)
+    for s in scaffolds do
+        if paths.Scaffold.Contains s.Name then s.Install(Schema.Runtime.SchemaDispatch.Table)
     let suites =
         Assembly.GetExecutingAssembly().GetTypes()
         |> Array.filter (fun t -> t.IsDefined(typeof<SuiteAttribute>, false))

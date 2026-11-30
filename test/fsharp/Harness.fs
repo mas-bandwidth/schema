@@ -41,6 +41,36 @@ type Suite() =
 type SuiteAttribute() =
     inherit Attribute()
 
+/// A test-only scaffold a slot gate stands on (Scaffold/*.fs): codecs the
+/// generated code needs that no slot has carried yet — the t01 scalar kinds for
+/// a table slot, nothing for a packet slot (its scalars ride the core). Main
+/// installs the scaffolds the --scaffold selection names into the shared
+/// Dispatch before the suites run.
+[<AbstractClass>]
+type Scaffold() =
+    abstract Name: string
+    abstract Install: Dispatch -> unit
+
+/// Marks a Scaffold subclass for Main to install.
+[<AttributeUsage(AttributeTargets.Class)>]
+type ScaffoldAttribute() =
+    inherit Attribute()
+
+/// One manifest row (testdata/conformance/tables/MANIFEST.txt): its kind (the
+/// first word) and the rest of its words.
+type Row = { Kind: string; Words: string[] }
+
+/// A card's runner for the manifest rows of the kinds it names.
+[<AbstractClass>]
+type TableRowRunner() =
+    abstract Kinds: string list
+    abstract Run: Paths * Row -> Outcome
+
+/// Marks a TableRowRunner subclass for the table-rows suite to run.
+[<AttributeUsage(AttributeTargets.Class)>]
+type TableRowsAttribute() =
+    inherit Attribute()
+
 // ---------------------------------------------------------------------------------
 // THE SERIALIZE FAMILY CORPUS (STANDARD.md, "The vector format"): one operation per
 // step. A step's VALUE crosses the codec as the corpus spells it — decimal integers,

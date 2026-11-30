@@ -11,19 +11,6 @@ open System.IO
 open System.Reflection
 open Schema.FSharp.Harness
 
-/// One manifest row: its kind (the first word) and the rest of its words.
-type Row = { Kind: string; Words: string[] }
-
-/// A card's runner for the manifest rows of the kinds it names.
-[<AbstractClass>]
-type TableRowRunner() =
-    abstract Kinds: string list
-    abstract Run: Paths * Row -> Outcome
-
-[<AttributeUsage(AttributeTargets.Class)>]
-type TableRowsAttribute() =
-    inherit Attribute()
-
 /// Lines that declare rather than ask (a unit, a connection): not rows.
 let private support = set [ "unit"; "connection"; "opt-in" ]
 
@@ -44,13 +31,16 @@ type TableRows() =
             let w = line.Split([| ' '; '\t' |], StringSplitOptions.RemoveEmptyEntries)
             if w.Length > 1 && not (w.[0].StartsWith "#") && not (support.Contains w.[0]) then
                 let row = { Kind = w.[0]; Words = w.[1..] }
-                match runnerFor row.Kind with
-                | Some r ->
-                    let outcome =
-                        try r.Run(p, row) with e -> Fail e.Message
-                    results.Add(row.Kind + "/" + w.[1], outcome)
-                | None ->
-                    pending.[row.Kind] <- (match pending.TryGetValue row.Kind with | true, n -> n + 1 | _ -> 1)
+                // --rows selects the manifest rows by name (the word after the
+                // kind); empty runs every row.
+                if p.Rows.IsEmpty || p.Rows.Contains w.[1] then
+                    match runnerFor row.Kind with
+                    | Some r ->
+                        let outcome =
+                            try r.Run(p, row) with e -> Fail e.Message
+                        results.Add(row.Kind + "/" + w.[1], outcome)
+                    | None ->
+                        pending.[row.Kind] <- (match pending.TryGetValue row.Kind with | true, n -> n + 1 | _ -> 1)
         for KeyValue(kind, n) in pending do
             for i in 1 .. n do
                 results.Add(sprintf "%s/#%d" kind i, Pending(sprintf "table rows of kind %s: no F# table surface carries them yet" kind))

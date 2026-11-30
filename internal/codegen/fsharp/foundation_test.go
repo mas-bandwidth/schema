@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mas-bandwidth/schema/v3/internal/check"
+	"github.com/mas-bandwidth/schema/v3/internal/codegen/fsharp/fsharprun"
 	"github.com/mas-bandwidth/schema/v3/internal/parser"
 	"github.com/mas-bandwidth/schema/v3/ir"
 )
@@ -135,5 +136,63 @@ func TestNamesQuoteKeywordsAndRefuseShellCollisions(t *testing.T) {
 	u := unitOf(t, map[string]string{"Wire": "package demo\ntype T {\n  write bool\n}\n"})
 	if err := CheckNames(u); err == nil || !strings.Contains(err.Error(), "T.write") {
 		t.Errorf("want the shell collision refused by name, got %v", err)
+	}
+}
+
+// emptyUnitFiles generates a unit with one empty type: enough for the harness
+// to compile the runtime, no slot needed. The serialize-vectors suite rides the
+// core runtime alone (docs/PORT-FSHARP.md, THE HARNESS).
+func emptyUnitFiles(t *testing.T) map[string][]byte {
+	t.Helper()
+	u := unitOf(t, map[string]string{"Empty": "package empty\ntype Nothing {\n}\n"})
+	files, err := GenerateWith(u, Options{Partial: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// TestFSharpSerializeVectors runs the serialize family corpus through the F#
+// Reader/Writer (test/fsharp, Suites/SerializeVectors.fs): 198 accepted or
+// refused vectors resolve through the core runtime, and none fails. The rest
+// are PENDING — the operations a card has not carried yet (compressed_float,
+// fixed, int128, string, uint128, the measure stream) — which is a pending
+// count, never a pass and never a failure.
+func TestFSharpSerializeVectors(t *testing.T) {
+	res := fsharprun.Run(t, fsharprun.Request{
+		Generated: emptyUnitFiles(t),
+		Suites:    "serialize-vectors",
+	})
+	if res.Code != 0 {
+		t.Fatalf("serialize-vectors exited %d\n%s", res.Code, res.Output)
+	}
+	pass, fail := fsharprun.PassFail(t, res.Output, "serialize-vectors")
+	if pass != 198 {
+		t.Errorf("serialize-vectors passed %d vectors, want 198\n%s", pass, res.Output)
+	}
+	if fail != 0 {
+		t.Errorf("serialize-vectors failed %d vectors, want 0\n%s", fail, res.Output)
+	}
+}
+
+// TestFSharpSerializeVectorsNegativeControl runs the same suite with every
+// expected byte string mutated (--sabotage) and requires it to go red: a gate
+// that cannot fail proves nothing. It needs the suite to fail some vectors,
+// so the pass count above is known to be able to fail.
+func TestFSharpSerializeVectorsNegativeControl(t *testing.T) {
+	res := fsharprun.Run(t, fsharprun.Request{
+		Generated: emptyUnitFiles(t),
+		Suites:    "serialize-vectors",
+		Sabotage:  true,
+	})
+	if res.Code == 0 {
+		t.Fatalf("the sabotaged serialize-vectors stayed green\n%s", res.Output)
+	}
+	pass, fail := fsharprun.PassFail(t, res.Output, "serialize-vectors")
+	if fail == 0 {
+		t.Fatalf("the sabotaged serialize-vectors reported no failure\n%s", res.Output)
+	}
+	if pass >= 198 {
+		t.Errorf("the sabotaged serialize-vectors still passed %d vectors (the sabotage did not reach every case)\n%s", pass, res.Output)
 	}
 }

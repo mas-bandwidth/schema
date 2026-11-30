@@ -320,6 +320,54 @@ and [<Sealed>] Dispatch() =
         | true, c -> c
         | _ -> raise (Refused("unimplemented: " + Kind.slot k))
 
+/// THE HOOKS (docs/PORT-FSHARP.md, REMAINING 1(c)): the named seams a slot's
+/// install registers into d.Hooks (a string key) or d.Forms (a form byte). The
+/// key, the form byte and the value's exact signature are FIXED HERE, so a slot
+/// whose seam is neither a kind nor a form owns only its three files: it
+/// registers into a seam the frame already names, and never edits the frame.
+/// The seams are the surfaces t18..t22 and f03..f05 ride:
+///   - retain (t19): the form-1 node table, read and written around the root body;
+///   - report (t18): the form-1 report counters, observed while a body is read;
+///   - message (t20): the form-2 codec (a FormCodec under Forms[2uy]);
+///   - json-read (t21) / json-write (t22): the JSON text form, one hook each;
+///   - block (f03) / cook (f04): the two accelerators, one hook each.
+module Hooks =
+    [<Literal>]
+    let AfterRoot = "form1.after-root"
+    [<Literal>]
+    let SaveAfterRoot = "form1.save-after-root"
+    [<Literal>]
+    let Report = "form1.report"
+    [<Literal>]
+    let JsonRead = "json.read"
+    [<Literal>]
+    let JsonWrite = "json.write"
+    [<Literal>]
+    let Block = "block.form"
+    [<Literal>]
+    let Cook = "cook.form"
+    /// The form byte the message form (t20) registers under.
+    [<Literal>]
+    let MessageForm = 2uy
+
+/// The node-table hooks' signatures (t19): the reader names the nodes after the
+/// root body, the writer after it, both on the variable form.
+type NodeReadHook = Dispatch -> TableReader -> TableDesc -> obj -> LoadReport -> unit
+type NodeWriteHook = Dispatch -> TableWriter -> TableDesc -> obj -> unit
+
+/// The report hook's signature (t18): a widening the frame met — declared kind
+/// and wire kind — so the hook can count it on the LoadReport.
+type ReportHook = Dispatch -> TableDesc -> FieldDesc -> int -> int -> LoadReport -> unit
+
+/// The JSON text hooks' signatures (t21 read, t22 write): whole-file text forms.
+type JsonReadHook = Dispatch -> TableDesc -> string -> obj
+type JsonWriteHook = Dispatch -> TableDesc -> obj -> string
+
+/// The accelerator hooks' signatures (f03 block, f04 cook): a whole-file image
+/// loaded and saved at a root.
+type BlockHook = Dispatch -> TableDesc -> byte[] -> obj
+type CookHook = Dispatch -> TableDesc -> byte[] -> obj
+
 /// THE FORM-1 FRAME and THE FIRST BYTE.
 module Tables =
     /// The id table's maximum entry count (§3, kTableProbeBound).
@@ -380,8 +428,8 @@ module Tables =
         if (HashSet<uint64>(ids)).Count <> ids.Length then raise (Refused "wire_damaged: an id twice in the table")
         let r = TableReader(data, 1, entriesAt, ids)
         let root = readBody d r desc report
-        match d.Hooks.TryGetValue "form1.after-root" with
-        | true, (:? (Dispatch -> TableReader -> TableDesc -> obj -> LoadReport -> unit) as nodes) -> nodes d r desc root report
+        match d.Hooks.TryGetValue Hooks.AfterRoot with
+        | true, (:? NodeReadHook as nodes) -> nodes d r desc root report
         | _ -> ()
         if r.Pos <> entriesAt then raise (Refused "wire_damaged: bytes between the body and the id table")
         if r.Used <> ids.Length then raise (Refused "wire_damaged: an id-table entry no reference names")
@@ -391,8 +439,8 @@ module Tables =
         let w = TableWriter()
         w.U8 1uy
         writeBody d w desc value
-        match d.Hooks.TryGetValue "form1.save-after-root" with
-        | true, (:? (Dispatch -> TableWriter -> TableDesc -> obj -> unit) as nodes) -> nodes d w desc value
+        match d.Hooks.TryGetValue Hooks.SaveAfterRoot with
+        | true, (:? NodeWriteHook as nodes) -> nodes d w desc value
         | _ -> ()
         for id in List.ofSeq w.Ids do
             w.LE(id, 8)

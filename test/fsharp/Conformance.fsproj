@@ -32,6 +32,7 @@
     <Compile Include="Harness.fs" />
     <Compile Include="Ops/*.fs" />
     <Compile Include="Suites/*.fs" />
+    <Compile Include="Scaffold/*.fs" />
     <Compile Include="Main.fs" />
   </ItemGroup>
 

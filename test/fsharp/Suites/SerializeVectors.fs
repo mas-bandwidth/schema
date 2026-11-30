@@ -145,7 +145,7 @@ let private codecs () =
                 found.[op] <- Activator.CreateInstance t :?> StepCodec
     found
 
-let private runVector (codec: Collections.Generic.Dictionary<string, StepCodec>) (v: Vector) : Outcome =
+let private runVector (codec: Collections.Generic.Dictionary<string, StepCodec>) (p: Paths) (v: Vector) : Outcome =
     match steps v with
     | Error why -> Fail why
     | Ok steps ->
@@ -158,7 +158,11 @@ let private runVector (codec: Collections.Generic.Dictionary<string, StepCodec>)
             Pending(sprintf "operation %s (%s)" s.Op card)
         | None when v.Unknown <> "" -> Fail(sprintf "the vector carries the key '%s', which this runner does not read" v.Unknown)
         | None ->
-            let r = Reader(v.Bytes)
+            // The negative control (--sabotage) mutates the expected bytes, so
+            // every accepted case reads a wrong value, a wrong bit count or a
+            // wrong canonical rewrite, and a refused case's reason moves.
+            let data = if p.Sabotage then sabotage v.Bytes else v.Bytes
+            let r = Reader(data)
             let got = ResizeArray<string>()
             let mutable failedAt = -1
             let mutable bitsAtFail = 0L
@@ -205,12 +209,12 @@ let private runVector (codec: Collections.Generic.Dictionary<string, StepCodec>)
                     match v.Consumed with
                     | Some c when c <> r.BitsRead -> Fail(sprintf "consumed %d bits, the corpus states %d" r.BitsRead c)
                     | _ when v.Canonical ->
-                        let w = Writer(v.Bytes.Length + 8)
+                        let w = Writer(data.Length + 8)
                         try
                             steps |> List.iteri (fun i s -> codec.[s.Op].Write(w, s, got.[i]))
                             let out = w.Finish()
-                            if out = v.Bytes then Pass
-                            else Fail(sprintf "the writer emitted %s, the corpus states %s" (hexSpaced out) (hexSpaced v.Bytes))
+                            if out = data then Pass
+                            else Fail(sprintf "the writer emitted %s, the corpus states %s" (hexSpaced out) (hexSpaced data))
                         with InvalidValue why -> Fail("the writer refused: " + why)
                     | _ -> Pass
 
@@ -228,7 +232,7 @@ type SerializeVectors() =
             for v in parseFile f do
                 if v.Measure then measured <- measured + 1
                 let outcome =
-                    try runVector codec v
+                    try runVector codec p v
                     with e -> Fail(e.GetType().Name + ": " + e.Message)
                 results.Add(Path.GetFileNameWithoutExtension f + "/" + v.Name, outcome)
         if measured > 0 then
