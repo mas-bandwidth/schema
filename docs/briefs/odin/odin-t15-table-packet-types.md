@@ -6,19 +6,23 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -coun
 
 TAGS: lang=odin slot=t15-table-packet-types surface=table wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (t15-table-packet-types: table packet types).
-- Spec: docs/SPEC-TABLES.md and testdata/conformance/tables/FORMAT.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/SPEC-TABLES.md §3 packet-typed fields; PACKET-WIRE-ALGORITHM inside.
+- Embedded packet value is bit-packed LSB-first with packet refusals unchanged.
+- Following table fields resume at the table position after the packet value, never a guessed boundary.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t15-table-packet-types.go`: `emitTablePacketTypes(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_t15-table-packet-types.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t15-table-packet-types_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Odin_T15TablePacketTypesNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/messages; testdata/wire goldens of the embedded type.
+  - Refusal cases:
+  - NaN inside embedded packet
+  - packet truncated mid-value
+  - NegativeControl (`TestSlot_Odin_T15TablePacketTypesNegativeControl`): Flip a float to NaN inside the embedded packet copy; table read refuses. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 

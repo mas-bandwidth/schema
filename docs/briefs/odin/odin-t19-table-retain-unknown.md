@@ -6,19 +6,23 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -coun
 
 TAGS: lang=odin slot=t19-table-retain-unknown surface=table wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (t19-table-retain-unknown: table retain unknown).
-- Spec: docs/SPEC-TABLES.md and testdata/conformance/tables/FORMAT.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/SPEC-TABLES.md retain-unknown; conformance retain rows.
+- Unknown content retained byte-exact for rewrite where the case says retain; LoadReport states retained/retain_lost honestly.
+- Refused second read leaves the first value alone (before/after saves are the oracle).
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t19-table-retain-unknown.go`: `emitTableRetainUnknown(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_t19-table-retain-unknown.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t19-table-retain-unknown_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Odin_T19TableRetainUnknownNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables retain/, retain-refusal/*.before.bin/.after.bin, retain-refusal-owed.txt.
+  - Refusal cases:
+  - refused second read moves retained bytes
+  - unknown bytes dropped on rewrite
+  - NegativeControl (`TestSlot_Odin_T19TableRetainUnknownNegativeControl`): Apply retain-refusal and diff the save against .after.bin. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 

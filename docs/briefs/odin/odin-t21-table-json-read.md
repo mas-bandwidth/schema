@@ -6,19 +6,23 @@ DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -coun
 
 TAGS: lang=odin slot=t21-table-json-read surface=table wave=1
 
-THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files.
+THE REPOSITORY. mas-bandwidth/schema on branch port/odin. Foundation is landed at base. Edit ONLY the pre-wired slot files in PATHS; touch NO shared files. Slot spec digest: docs/briefs/SLOT-DIGESTS.md (shared across languages).
 
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (t21-table-json-read: table json read).
-- Spec: docs/SPEC-TABLES.md and testdata/conformance/tables/FORMAT.md — implement this slot's construct on the packet/table/fixed wire exactly as the spec states it, with every refusal the spec names.
+- Spec: docs/SPEC-TABLES.md §16 JSON read.
+- Member names match fields; number/text rules per §16; json-hostile verdicts are law.
+- Repeated members are damage where stated; unknown members per spec, never guessed.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_t21-table-json-read.go`: `emitTableJsonRead(u *ir.Unit) error` — emit this construct for the generated Odin surface.
   2. `internal/codegen/odin/runtime/slot_t21-table-json-read.odin`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
 - Shared corpus vectors to execute via `odinrun` (odin test) in `slot_t21-table-json-read_test.go`:
-  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): the corpus instances for this construct under examples/, examples128/, tables/, testdata/golden/ and testdata/conformance/ as the spec for this slot names them.
-  - Refusal cases: truncated wire, out-of-range counts/lengths/offsets, and this construct's named refusals.
-  - NegativeControl (`TestSlot_Odin_T21TableJsonReadNegativeControl`): plant one concrete mutation in a `t.TempDir()` copy and require failure.
+  - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/conformance/tables json/<instance>.json, json-hostile/<case>/ + verdicts.
+  - Refusal cases:
+  - hostile case with refused verdict
+  - repeated member where refused
+  - NegativeControl (`TestSlot_Odin_T21TableJsonReadNegativeControl`): Duplicate a member in temp JSON where refused; read refuses. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools. Open no PR; never rebase or force-push.
 
