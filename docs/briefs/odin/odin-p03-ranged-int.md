@@ -18,7 +18,7 @@ THE TASK (p03-ranged-int: ranged int).
 - Unsigned domain end to end (ranges crossing zero, spans > 2^31). Degenerate range: zero bits, failed stream still refuses.
 - Hooks to fill in:
   1. `internal/codegen/odin/slot_p03-ranged-int.go`: `emitRangedInt(u *ir.Unit) error` — emit this construct for the generated Odin surface.
-  2. `internal/codegen/odin/runtime/slot_p03-ranged-int.odin`: the pre-wired entry point (`run_p03`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime.
+  2. `internal/codegen/odin/runtime/slot_p03-ranged-int.odin`: the pre-wired entry point (`run_p03`, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/odin/runtime. The trusted referee driver calls the typed entrypoints the stub declares — `decode_p03(min, max, bytes)` and `encode_p03(min, max, value)` — with parameters from its private cases; keep those signatures.
 - Shared corpus vectors to execute via `Run` (odin test) in `slot_p03-ranged-int_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/wire/bench_ints.bin/.bits; examples/Types.schema; examples/Degenerate.schema.
   - Refusal cases:
