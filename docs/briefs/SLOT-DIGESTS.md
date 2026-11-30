@@ -19,7 +19,7 @@ NegativeControl: Truncate a fixed frame in temp copy; refused, never zero-filled
 
 Spec: docs/FIXED-FORM-ALGORITHM.md evolution.
 - Reads layouts recorded in the lineage lock, including retired ones, under writer-range rules.
-- Invented layouts refuse. NEEDS: f01-fixed-form-core.
+- Invented layouts refuse. NEEDS: zig-f01-fixed-form-core.
 
 Corpus: internal/fixedvector evolution vectors; retired-layout cases.
 
@@ -29,9 +29,9 @@ NegativeControl: Present an unrecorded layout id in temp copy; refused.
 
 ## f03-block-form
 
-Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md frame identity.
+Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md §2 framings.
 - Rows in blocks; block/<name>.dump is the canonical row-dump oracle.
-- Row pitch/count checks refuse before any row reads. NEEDS: f01-fixed-form-core.
+- Row pitch/count checks refuse before any row reads. NEEDS: zig-f01-fixed-form-core.
 
 Corpus: tables/block; testdata/conformance/tables block/*.dump.
 
@@ -41,9 +41,9 @@ NegativeControl: Change one byte inside a block row in temp copy; dump compariso
 
 ## f04-cook-form
 
-Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md frame identity.
+Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md §2 framings.
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
-- Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
+- Cook-write endian files reproduced byte-exactly per order. NEEDS: zig-f01-fixed-form-core.
 
 Corpus: conformance cook/<case>.dump, cook-write/<name>.
 
@@ -53,9 +53,9 @@ NegativeControl: Swap two input bytes in temp copy; dump must differ.
 
 ## f05-reflection-descriptors
 
-Spec: docs/SPEC-TABLES.md §8 reflection/descriptors; docs/FIXED-FORM-ALGORITHM.md.
+Spec: docs/SPEC-TABLES.md §8 reflection/descriptors.
 - Descriptors (name, kind, offset, range) must agree with generated code exactly.
-- Unknown constructs refuse by name, never skip. NEEDS: f01-fixed-form-core.
+- Unknown constructs refuse by name, never skip. NEEDS: zig-f01-fixed-form-core.
 
 Corpus: tables/cards descriptor cases; compiler descriptor goldens.
 
@@ -65,9 +65,9 @@ NegativeControl: Shift one descriptor offset in temp copy; comparison goes red.
 
 ## f06-cards-table
 
-Spec: docs/FIXED-FORM-ALGORITHM.md cards; tables/cards.
+Spec: docs/FIXED-FORM-ALGORITHM.md §1–§4 fixed-form core; tables/cards.
 - Cards compose the table form for Card.schema; cards testdata is the oracle.
-- Order: fixed identity (f01), then the table constructs Card.schema uses. NEEDS: f01 + t01, t06, t07, t15 as the unit names.
+- Order: fixed identity (f01), then the table constructs Card.schema uses. NEEDS: zig-f01-fixed-form-core, zig-t01-table-scalars, zig-t06-table-by-value-pointers, zig-t07-table-fixed-counted-arrays, zig-t15-table-packet-types.
 
 Corpus: tables/cards, tables/cards/testdata.
 

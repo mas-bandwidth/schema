@@ -11,9 +11,9 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f04-cook-form: cook form).
-- Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md frame identity.
+- Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md §2 framings.
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
-- Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
+- Cook-write endian files reproduced byte-exactly per order. NEEDS: zig-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f04-cook-form.go`: `emitCookForm(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_f04-cook-form.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f04` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.

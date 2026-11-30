@@ -13,7 +13,7 @@ THE STANDARD. Never skip when the toolchain is present, weaken an assertion, cla
 THE TASK (f02-fixed-form-evolution: fixed form evolution).
 - Spec: docs/FIXED-FORM-ALGORITHM.md evolution.
 - Reads layouts recorded in the lineage lock, including retired ones, under writer-range rules.
-- Invented layouts refuse. NEEDS: f01-fixed-form-core.
+- Invented layouts refuse. NEEDS: zig-f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f02-fixed-form-evolution.go`: `emitFixedFormEvolution(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_f02-fixed-form-evolution.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f02` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.

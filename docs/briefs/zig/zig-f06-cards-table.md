@@ -11,9 +11,9 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (f06-cards-table: cards table).
-- Spec: docs/FIXED-FORM-ALGORITHM.md cards; tables/cards.
+- Spec: docs/FIXED-FORM-ALGORITHM.md §1–§4 fixed-form core; tables/cards.
 - Cards compose the table form for Card.schema; cards testdata is the oracle.
-- Order: fixed identity (f01), then the table constructs Card.schema uses. NEEDS: f01 + t01, t06, t07, t15 as the unit names.
+- Order: fixed identity (f01), then the table constructs Card.schema uses. NEEDS: zig-f01-fixed-form-core, zig-t01-table-scalars, zig-t06-table-by-value-pointers, zig-t07-table-fixed-counted-arrays, zig-t15-table-packet-types.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f06-cards-table.go`: `emitCardsTable(u *ir.Unit) error` — emit this construct for the generated Zig surface.
   2. `internal/codegen/zig/runtime/slot_f06-cards-table.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f06` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
