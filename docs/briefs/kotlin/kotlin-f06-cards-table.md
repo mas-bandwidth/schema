@@ -1,6 +1,6 @@
 tier: pro
 PATHS: internal/codegen/kotlin/slot_f06-cards-table.go, internal/codegen/kotlin/runtime/slot_f06-cards-table.kt, internal/codegen/kotlin/slot_f06-cards-table_test.go
-NEEDS: kotlin-t05-table-blobs
+NEEDS: kotlin-f01-fixed-form-core, kotlin-t04-table-strings-bytes, kotlin-t05-table-blobs, kotlin-t12-table-optionals
 TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F06CardsTable(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F06CardsTable(|NegativeControl)$" ./internal/codegen/kotlin/'
 
