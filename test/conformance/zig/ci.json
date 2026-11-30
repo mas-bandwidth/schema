@@ -1,4 +1,4 @@
 {
   "driver": "zig build run -Doptimize=ReleaseSafe -- <file>",
-  "note": "foundation only: wire primitives + framing driver; tables driver contract lands with the feature cards"
+  "note": "packet wire foundation (docs/PACKET-WIRE-ALGORITHM.md): bit streams, ranged/groups, align, bytes/string, floats, compressed float; driver checks golden .bin/.bits END pairs"
 }

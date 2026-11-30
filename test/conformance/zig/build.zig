@@ -4,8 +4,8 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const wire = b.addModule("wire", .{
-        .root_source_file = b.path("src/wire.zig"),
+    const packet = b.addModule("packet", .{
+        .root_source_file = b.path("src/packet.zig"),
         .target = target,
         .optimize = optimize,
     });
@@ -16,13 +16,13 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
-            .imports = &.{.{ .name = "wire", .module = wire }},
+            .imports = &.{.{ .name = "packet", .module = packet }},
         }),
     });
     b.installArtifact(exe);
 
-    const tests = b.addTest(.{ .root_module = wire });
+    const tests = b.addTest(.{ .root_module = packet });
     const run_tests = b.addRunArtifact(tests);
-    const test_step = b.step("test", "Run wire primitive unit tests");
+    const test_step = b.step("test", "Run packet wire unit tests");
     test_step.dependOn(&run_tests.step);
 }
