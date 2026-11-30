@@ -58,6 +58,6 @@ test "all 36 slots refuse at base" {
     const testing = @import("std").testing;
     const decls = comptime @import("std").meta.declarations(slots);
     inline for (decls) |decl| {
-        try testing.expectError(error.UnimplementedSlot, @field(slots, decl.name).run());
+        try testing.expectError(error.UnimplementedSlot, @field(slots, decl).run());
     }
 }
