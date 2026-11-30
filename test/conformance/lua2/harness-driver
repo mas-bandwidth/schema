@@ -1,0 +1,21 @@
+#!/bin/sh
+# THE LUA2 LEG's driver (test/conformance/README.md).
+#
+# A driver is a command, not a binary: list the surfaces this backend
+# implements, one per line; a surface this slot does not yet answer is
+# exit 2 (ABSENT). The foundation slot carries the packet + variable + fixed
+# table wire core and no conformance surfaces yet, so `list` is empty.
+#
+# The working directory is the repository root.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+set -euo pipefail
+case "${2:-}" in
+list)
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac
