@@ -1,0 +1,32 @@
+package trial
+
+import java.util.HexFormat
+import schema.scalaport.*
+
+object P03RangedInt:
+  def main(args: Array[String]): Unit =
+    val Array(op, schema, input) = args: @unchecked
+    val hex = HexFormat.of()
+    if op == "decode" then
+      val reader = new BitReader(hex.parseHex(input))
+      try
+        val value = schema match
+@READ@
+          case _ => throw new IllegalStateException("unknown range")
+        val bits = reader.position
+        reader.finish()
+        println(s"""{"ok":true,"value":{"integer":"$value","bits":$bits}}""")
+      catch
+        case _: WireRefusal => println("""{"ok":false,"reason":"wire"}""")
+    else
+      require(op == "encode")
+      val value = input.toLong
+      val writer = new BitWriter(8)
+      try
+        schema match
+@WRITE@
+          case _ => throw new IllegalStateException("unknown range")
+        val bytes = hex.formatHex(writer.packet().get)
+        println(s"""{"ok":true,"value":{"bytes":"$bytes","bits":${writer.position}}}""")
+      catch
+        case _: IllegalArgumentException => println("""{"ok":false,"reason":"range"}""")
