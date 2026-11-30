@@ -1,0 +1,22 @@
+#!/bin/sh
+# THE C2 LEG's driver (test/conformance/README.md).
+#
+# The c2 foundation carries no conformance surface yet, so `list` prints
+# nothing and every surface run is exit 2 (ABSENT). The harness discovers this
+# script by name; it is harness-driver, not driver, so compiler/porting_test.go
+# keeps the registry shape it asserts.
+set -euo pipefail
+
+# The working directory is the repository root.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+case "$2" in
+list)
+	# no surfaces yet — the matrix stays empty until Generate answers one
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac
