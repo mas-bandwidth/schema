@@ -56,8 +56,7 @@ test {
 
 test "all 36 slots refuse at base" {
     const testing = @import("std").testing;
-    const files = .{ "slot_p01-const-enum-flags.zig", "slot_p02-int-bits.zig", "slot_p03-ranged-int.zig", "slot_p04-floats-compressed.zig", "slot_p05-int128-fixed.zig", "slot_p06-strings-bytes.zig", "slot_p07-packet-arrays.zig", "slot_p08-packet-structs-unions.zig", "slot_t01-table-scalars.zig", "slot_t02-table-floats.zig", "slot_t03-table-int128-fixed.zig", "slot_t04-table-strings-bytes.zig", "slot_t05-table-blobs.zig", "slot_t06-table-by-value-pointers.zig", "slot_t07-table-fixed-counted-arrays.zig", "slot_t08-table-unbounded-lists.zig", "slot_t09-table-pointer-lists.zig", "slot_t10-table-keyed-arrays.zig", "slot_t11-table-maps.zig", "slot_t12-table-optionals.zig", "slot_t13-table-unions-table-arms.zig", "slot_t14-table-unions-any-arm.zig", "slot_t15-table-packet-types.zig", "slot_t16-table-64bit-id-vocab.zig", "slot_t17-table-defaults-renames.zig", "slot_t18-table-widening-evolution.zig", "slot_t19-table-retain-unknown.zig", "slot_t20-table-message-form.zig", "slot_t21-table-json-read.zig", "slot_t22-table-json-write.zig", "slot_f01-fixed-form-core.zig", "slot_f02-fixed-form-evolution.zig", "slot_f03-block-form.zig", "slot_f04-cook-form.zig", "slot_f05-reflection-descriptors.zig", "slot_f06-cards-table.zig" };
-    inline for (files) |file| {
-        try testing.expectError(error.UnimplementedSlot, @import(file).run());
+    inline for (@import("std").meta.declarations(slots)) |decl| {
+        try testing.expectError(error.UnimplementedSlot, @field(slots, decl.name).run());
     }
 }
