@@ -11,14 +11,14 @@ THE REPOSITORY. mas-bandwidth/schema on branch port/zig. Foundation is landed at
 THE STANDARD. Never skip when the toolchain is present, weaken an assertion, clamp out-of-range values, or widen PATHS. Corrupt/truncated wire -> Refused; out-of-contract value -> InvalidValue; zero panics, zero network, t.TempDir() + t.Parallel().
 
 THE TASK (p03-ranged-int: ranged int).
-- Spec: docs/SPEC.md §4.6; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
+- Spec: docs/SPEC.md §4.3; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
 - bits_required = 0 iff min==max else bitlen(max-min), in the range's own width.
 - Write offset = unsigned(value)-unsigned(min) via PUT_GROUPS32, low group first.
 - Read refuses iff offset > unsigned(max)-unsigned(min); reject, never clamp.
 - Unsigned domain end to end (ranges crossing zero, spans > 2^31). Degenerate range: zero bits, failed stream still refuses.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_p03-ranged-int.go`: `emitRangedInt(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_p03-ranged-int.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_p03-ranged-int.zig`: the pre-wired entry point (`pub fn run` for zig, `run_p03` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_p03-ranged-int_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): testdata/wire/bench_ints.bin/.bits; examples/Types.schema; examples/Degenerate.schema.
   - Refusal cases:

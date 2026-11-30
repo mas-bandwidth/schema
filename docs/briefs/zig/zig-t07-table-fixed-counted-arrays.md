@@ -16,7 +16,7 @@ THE TASK (t07-table-fixed-counted-arrays: table fixed counted arrays).
 - Tail past used count keeps prior storage.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t07-table-fixed-counted-arrays.go`: `emitTableFixedCountedArrays(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t07-table-fixed-counted-arrays.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_t07-table-fixed-counted-arrays.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t07` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t07-table-fixed-counted-arrays_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/lists, tables/stream.
   - Refusal cases:

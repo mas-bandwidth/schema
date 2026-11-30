@@ -17,7 +17,7 @@ THE TASK (t01-table-scalars: table scalars).
 - A refused case decodes nothing further; no partial value.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t01-table-scalars.go`: `emitTableScalars(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t01-table-scalars.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_t01-table-scalars.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t01` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t01-table-scalars_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/scalars; testdata/conformance/tables MANIFEST instance/report rows for scalar units.
   - Refusal cases:

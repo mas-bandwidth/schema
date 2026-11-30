@@ -16,7 +16,7 @@ THE TASK (t09-table-pointer-lists: table pointer lists).
 - One dangling reference refuses the whole read.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t09-table-pointer-lists.go`: `emitTablePointerLists(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t09-table-pointer-lists.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_t09-table-pointer-lists.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t09` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t09-table-pointer-lists_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/pointers, tables/lists.
   - Refusal cases:

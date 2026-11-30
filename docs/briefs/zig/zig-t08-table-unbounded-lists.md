@@ -16,7 +16,7 @@ THE TASK (t08-table-unbounded-lists: table unbounded lists).
 - Hostile counts refuse, never allocate toward them.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t08-table-unbounded-lists.go`: `emitTableUnboundedLists(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t08-table-unbounded-lists.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_t08-table-unbounded-lists.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t08` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t08-table-unbounded-lists_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/lists, tables/widelist.
   - Refusal cases:

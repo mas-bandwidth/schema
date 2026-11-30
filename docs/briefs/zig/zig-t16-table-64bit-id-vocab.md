@@ -16,7 +16,7 @@ THE TASK (t16-table-64bit-id-vocab: table 64bit id vocab).
 - Never truncate ids to 32 bits anywhere.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_t16-table-64bit-id-vocab.go`: `emitTable64bitIdVocab(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_t16-table-64bit-id-vocab.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_t16-table-64bit-id-vocab.zig`: the pre-wired entry point (`pub fn run` for zig, `run_t16` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_t16-table-64bit-id-vocab_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): tables/vocab, tables/vocab9.
   - Refusal cases:

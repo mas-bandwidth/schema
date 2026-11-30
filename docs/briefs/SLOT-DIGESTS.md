@@ -11,7 +11,7 @@ Spec: docs/FIXED-FORM-ALGORITHM.md form-3 core; internal/fixedvector.
 
 Corpus: internal/fixedvector vectors; tables/block fixed instances.
 
-Refusals: layout identity not in lock; frame truncated one byte.
+Refusals: layout identity not in lock;frame truncated one byte.
 
 NegativeControl: Truncate a fixed frame in temp copy; refused, never zero-filled.
 
@@ -23,43 +23,43 @@ Spec: docs/FIXED-FORM-ALGORITHM.md evolution.
 
 Corpus: internal/fixedvector evolution vectors; retired-layout cases.
 
-Refusals: layout absent from lock; retired layout past writer range.
+Refusals: layout absent from lock;retired layout past writer range.
 
 NegativeControl: Present an unrecorded layout id in temp copy; refused.
 
 ## f03-block-form
 
-Spec: docs/FIXED-FORM-ALGORITHM.md block form; tables/block.
+Spec: docs/SPEC-TABLES.md §19 block form; docs/FIXED-FORM-ALGORITHM.md frame identity.
 - Rows in blocks; block/<name>.dump is the canonical row-dump oracle.
 - Row pitch/count checks refuse before any row reads. NEEDS: f01-fixed-form-core.
 
 Corpus: tables/block; testdata/conformance/tables block/*.dump.
 
-Refusals: row count above capacity; one byte inside a row.
+Refusals: row count above capacity;one byte inside a row.
 
 NegativeControl: Change one byte inside a block row in temp copy; dump comparison goes red.
 
 ## f04-cook-form
 
-Spec: docs/FIXED-FORM-ALGORITHM.md cook form; tables/pack.
+Spec: docs/SPEC-TABLES.md §7 cook form; docs/FIXED-FORM-ALGORITHM.md frame identity.
 - Cook framing (little-endian SCHMCOOK class) and canonical node dump; cook/<case>.dump is the oracle.
 - Cook-write endian files reproduced byte-exactly per order. NEEDS: f01-fixed-form-core.
 
 Corpus: conformance cook/<case>.dump, cook-write/<name>.
 
-Refusals: dump differs by one node; endian swap must not match LE file.
+Refusals: dump differs by one node;endian swap must not match LE file.
 
 NegativeControl: Swap two input bytes in temp copy; dump must differ.
 
 ## f05-reflection-descriptors
 
-Spec: docs/FIXED-FORM-ALGORITHM.md reflection/descriptors.
+Spec: docs/SPEC-TABLES.md §8 reflection/descriptors; docs/FIXED-FORM-ALGORITHM.md.
 - Descriptors (name, kind, offset, range) must agree with generated code exactly.
 - Unknown constructs refuse by name, never skip. NEEDS: f01-fixed-form-core.
 
 Corpus: tables/cards descriptor cases; compiler descriptor goldens.
 
-Refusals: descriptor offset vs code position; unknown construct named.
+Refusals: descriptor offset vs code position;unknown construct named.
 
 NegativeControl: Shift one descriptor offset in temp copy; comparison goes red.
 
@@ -71,7 +71,7 @@ Spec: docs/FIXED-FORM-ALGORITHM.md cards; tables/cards.
 
 Corpus: tables/cards, tables/cards/testdata.
 
-Refusals: composition order wrong (bytes differ); packet-typed field violating packet refusals.
+Refusals: composition order wrong (bytes differ);packet-typed field violating packet refusals.
 
 NegativeControl: Flip a byte in cards wire copy; refuse or rewrite-differ, never silently accept.
 
@@ -86,7 +86,7 @@ Spec: docs/SPEC.md §4.8, §4.10; PACKET-WIRE-ALGORITHM §2.2, §2.4.
 
 Corpus: examples/Wire.schema; testdata/wire/probe_header.bin/.bits; probearray.bin (Weapon enum); shipcreate_flags.bin.
 
-Refusals: const mismatch in probe_header; nonzero reserved bits; enum ordinal above variant count in headroom.
+Refusals: const mismatch in probe_header;nonzero reserved bits;enum ordinal above variant count in headroom.
 
 NegativeControl: Flip one const bit in a probe_header temp copy; the read must refuse.
 
@@ -100,13 +100,13 @@ Spec: docs/SPEC.md §4.3, §4.6; PACKET-WIRE-ALGORITHM §1.1, §1.4, §2.4.
 
 Corpus: examples/Wire.schema (bits 9/33/64); testdata/wire/probebits.bin/.bits; bench_bits.bin/.bits.
 
-Refusals: truncated final byte; write value not fitting declared width.
+Refusals: truncated final byte;write value not fitting declared width.
 
 NegativeControl: Truncate probebits by one byte in temp copy; reads past the end must refuse.
 
 ## p03-ranged-int
 
-Spec: docs/SPEC.md §4.6; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
+Spec: docs/SPEC.md §4.3; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 GET_RANGED.
 - bits_required = 0 iff min==max else bitlen(max-min), in the range's own width.
 - Write offset = unsigned(value)-unsigned(min) via PUT_GROUPS32, low group first.
 - Read refuses iff offset > unsigned(max)-unsigned(min); reject, never clamp.
@@ -114,7 +114,7 @@ Spec: docs/SPEC.md §4.6; PACKET-WIRE-ALGORITHM §2.1, §2.4 PUT_RANGED, §3.2 G
 
 Corpus: testdata/wire/bench_ints.bin/.bits; examples/Types.schema; examples/Degenerate.schema.
 
-Refusals: all-ones offset above the span; ranged count outside [Min,N].
+Refusals: all-ones offset above the span;ranged count outside [Min,N].
 
 NegativeControl: Set every bit of a small ranged field (offset above span) in temp copy; read must refuse.
 
@@ -128,7 +128,7 @@ Spec: docs/SPEC.md §4.3; PACKET-WIRE-ALGORITHM §2.5 write, §3.4 read.
 
 Corpus: testdata/wire/compressed_probe.bin/.bits; bench_packet.bin; §6.4 float.txt/double.txt/compressed_float.txt.
 
-Refusals: NaN bits; +Inf bits; compressed integer steps+1; off-range finite write.
+Refusals: NaN bits;+Inf bits;compressed integer steps+1;off-range finite write.
 
 NegativeControl: Write integer steps+1 into a compressed field copy; read must refuse.
 
@@ -142,7 +142,7 @@ Spec: docs/SPEC.md §4.3; PACKET-WIRE-ALGORITHM §2.4, §3.3 int128/fixed.
 
 Corpus: examples128/Ludicrous.schema; testdata/wire/ludicrous_state.bin/.bits; §6.4 fixed.txt/int128.txt/uint128.txt.
 
-Refusals: fixed offset above raw span; truncation mid 128-bit group.
+Refusals: fixed offset above raw span;truncation mid 128-bit group.
 
 NegativeControl: Raise a fixed offset one above span in temp copy; refused.
 
@@ -156,7 +156,7 @@ Spec: docs/SPEC.md §4.3, §5; PACKET-WIRE-ALGORITHM §1.3, §2.4, §3.3, §3.6.
 
 Corpus: examples/Wire.schema; testdata/wire/chat.bin/.bits; §6.4 string.txt (thirteen refusals) + bytes.txt.
 
-Refusals: interior 0x00 in used bytes; overlong UTF-8 0xC0 0xAF; length one above N.
+Refusals: interior 0x00 in used bytes;overlong UTF-8 0xC0 0xAF;length one above N.
 
 NegativeControl: Insert 0x00 into used string bytes in temp copy; refused as interior null.
 
@@ -169,7 +169,7 @@ Spec: docs/SPEC.md §4.6; PACKET-WIRE-ALGORITHM §2.3, §3.3.
 
 Corpus: examples/Wire.schema counted [1..8]; testdata/wire/probearray.bin/.bits; bench_ints.bin.
 
-Refusals: count below Min and above N; array truncated mid-element.
+Refusals: count below Min and above N;array truncated mid-element.
 
 NegativeControl: Set a counted count to N+1 in temp copy; refuse before iterating.
 
@@ -183,7 +183,7 @@ Spec: docs/SPEC.md §4.8; PACKET-WIRE-ALGORITHM §2.2 if/else, §2.6, §3.1, §3
 
 Corpus: examples/Wire.schema; testdata/wire/probecollider.bin; examples/ArmDefaults.schema (byte 0x51); rigidbody_at_rest/moving if present.
 
-Refusals: union tag variant_count+1; untaken if-side must read zeroes.
+Refusals: union tag variant_count+1;untaken if-side must read zeroes.
 
 NegativeControl: Set a union tag one above the count in temp copy; refused.
 
@@ -196,7 +196,7 @@ Spec: docs/SPEC-TABLES.md §3 table wire, §4 report; FORMAT.md.
 
 Corpus: tables/scalars; testdata/conformance/tables MANIFEST instance/report rows for scalar units.
 
-Refusals: wire-refused instance must stay refused; accepted where report says refused.
+Refusals: wire-refused instance must stay refused;accepted where report says refused.
 
 NegativeControl: Flip one byte of a scalars wire in temp copy; verdict becomes refused, never clamped.
 
@@ -208,7 +208,7 @@ Spec: docs/SPEC-TABLES.md §3 floats, §4; PORTING.md float row.
 
 Corpus: tables/scalars float instances; conformance float report rows.
 
-Refusals: NaN payload bits; infinity bits.
+Refusals: NaN payload bits;infinity bits.
 
 NegativeControl: Write NaN bits into a float field copy; refused as non-finite.
 
@@ -220,7 +220,7 @@ Spec: docs/SPEC-TABLES.md §3 int128/fixed.
 
 Corpus: tables/scalars; examples128/Ludicrous.schema instances.
 
-Refusals: fixed offset above span; truncated 128-bit field.
+Refusals: fixed offset above span;truncated 128-bit field.
 
 NegativeControl: Raise a table fixed offset above span in temp copy; refused.
 
@@ -232,7 +232,7 @@ Spec: docs/SPEC-TABLES.md §3 strings/bytes.
 
 Corpus: tables/stream, tables/blobs instances.
 
-Refusals: interior 0x00; overlong UTF-8.
+Refusals: interior 0x00;overlong UTF-8.
 
 NegativeControl: Insert 0x00 into used string bytes; refused.
 
@@ -244,7 +244,7 @@ Spec: docs/SPEC-TABLES.md §3 blobs.
 
 Corpus: tables/blobs; MANIFEST blob instances.
 
-Refusals: length above bound; truncated payload.
+Refusals: length above bound;truncated payload.
 
 NegativeControl: Truncate blob payload one byte in temp copy; refused.
 
@@ -256,7 +256,7 @@ Spec: docs/SPEC-TABLES.md §3 pointers.
 
 Corpus: tables/pointers.
 
-Refusals: reference past id table end; wrong-kind reference.
+Refusals: reference past id table end;wrong-kind reference.
 
 NegativeControl: Point a reference past the id table in temp copy; refused.
 
@@ -268,7 +268,7 @@ Spec: docs/SPEC-TABLES.md §3 arrays.
 
 Corpus: tables/lists, tables/stream.
 
-Refusals: count max+1; fixed array truncated one element.
+Refusals: count max+1;fixed array truncated one element.
 
 NegativeControl: Set count to max+1 in temp copy; refused before iterating.
 
@@ -280,7 +280,7 @@ Spec: docs/SPEC-TABLES.md §3 lists.
 
 Corpus: tables/lists, tables/widelist.
 
-Refusals: count limit+1; count exceeding remaining bytes.
+Refusals: count limit+1;count exceeding remaining bytes.
 
 NegativeControl: Write count limit+1 in temp copy; refused without allocating.
 
@@ -292,7 +292,7 @@ Spec: docs/SPEC-TABLES.md §3 pointer lists.
 
 Corpus: tables/pointers, tables/lists.
 
-Refusals: second reference dangling; count above limit.
+Refusals: second reference dangling;count above limit.
 
 NegativeControl: Corrupt the second reference in temp copy; whole read refuses.
 
@@ -304,20 +304,20 @@ Spec: docs/SPEC-TABLES.md §3 keyed arrays.
 
 Corpus: tables/maps, tables/stream.
 
-Refusals: key above range; duplicate key where refused.
+Refusals: key above range;duplicate key where refused.
 
 NegativeControl: Duplicate a key in temp copy where refused; read refuses.
 
 ## t11-table-maps
 
-Spec: docs/SPEC-TABLES.md §3 maps.
+Spec: docs/SPEC-TABLES.md §2.8 maps (wire in §3).
 - Count then key/value pairs; count bounded before iteration.
 - Repeated keys are damage (duplicate retired): refuse, never last-wins.
 - Success fully initializes the map; refusal leaves output unspecified.
 
 Corpus: tables/maps; MANIFEST map instances + report rows.
 
-Refusals: repeated map key; count above bound.
+Refusals: repeated map key;count above bound.
 
 NegativeControl: Duplicate a map key in temp copy; refused.
 
@@ -329,7 +329,7 @@ Spec: docs/SPEC-TABLES.md §3 optionals.
 
 Corpus: tables/pointers optional instances.
 
-Refusals: presence set + truncated payload; invalid presence encoding.
+Refusals: presence set + truncated payload;invalid presence encoding.
 
 NegativeControl: Set presence and truncate payload in temp copy; refused.
 
@@ -341,7 +341,7 @@ Spec: docs/SPEC-TABLES.md §3 unions (table arms).
 
 Corpus: tables/arms; examples/ArmDefaults.schema.
 
-Refusals: tag arm_count+1; selected arm truncated.
+Refusals: tag arm_count+1;selected arm truncated.
 
 NegativeControl: Set tag to arm_count+1 in temp copy; refused.
 
@@ -353,7 +353,7 @@ Spec: docs/SPEC-TABLES.md §3 unions (any arm).
 
 Corpus: tables/arms; conformance union report rows.
 
-Refusals: unknown tag where report says refused; wrong arm body under kept tag.
+Refusals: unknown tag where report says refused;wrong arm body under kept tag.
 
 NegativeControl: Swap another arm's body under a kept tag; must not accept as the named arm.
 
@@ -365,7 +365,7 @@ Spec: docs/SPEC-TABLES.md §3 packet-typed fields; PACKET-WIRE-ALGORITHM inside.
 
 Corpus: tables/messages; testdata/wire goldens of the embedded type.
 
-Refusals: NaN inside embedded packet; packet truncated mid-value.
+Refusals: NaN inside embedded packet;packet truncated mid-value.
 
 NegativeControl: Flip a float to NaN inside the embedded packet copy; table read refuses.
 
@@ -377,7 +377,7 @@ Spec: docs/SPEC-TABLES.md §3 64-bit id vocabulary.
 
 Corpus: tables/vocab, tables/vocab9.
 
-Refusals: id past vocabulary end; id colliding only in low 32 bits.
+Refusals: id past vocabulary end;id colliding only in low 32 bits.
 
 NegativeControl: Use a nonexistent id sharing a valid low half; refused.
 
@@ -389,7 +389,7 @@ Spec: docs/SPEC-TABLES.md defaults/renames; packet-defaults corpus.
 
 Corpus: testdata/conformance/tables packet-defaults (sample-defaults, sample-empty, sample-short, zero-count, batch-defaults).
 
-Refusals: present field zeroed must shift later decodes (no elision); renamed field at old position.
+Refusals: present field zeroed must shift later decodes (no elision);renamed field at old position.
 
 NegativeControl: Zero a present field in temp copy; later fields must not decode as if elided.
 
@@ -401,7 +401,7 @@ Spec: docs/SPEC-TABLES.md evolution; §4 LoadReport.
 
 Corpus: conformance report-values/<case>.json + message-prior cases.
 
-Refusals: report-refused case accepted; widened value != report-values JSON.
+Refusals: report-refused case accepted;widened value != report-values JSON.
 
 NegativeControl: Feed a report-refused case; any accepted decode fails.
 
@@ -413,7 +413,7 @@ Spec: docs/SPEC-TABLES.md retain-unknown; conformance retain rows.
 
 Corpus: testdata/conformance/tables retain/, retain-refusal/*.before.bin/.after.bin, retain-refusal-owed.txt.
 
-Refusals: refused second read moves retained bytes; unknown bytes dropped on rewrite.
+Refusals: refused second read moves retained bytes;unknown bytes dropped on rewrite.
 
 NegativeControl: Apply retain-refusal and diff the save against .after.bin.
 
@@ -425,7 +425,7 @@ Spec: docs/SPEC-TABLES.md message form; MANIFEST message rows.
 
 Corpus: testdata/conformance/tables message + message-batch; tables/messages.
 
-Refusals: refused-verdict batch case; resaved bytes differ from pinned resave.
+Refusals: refused-verdict batch case;resaved bytes differ from pinned resave.
 
 NegativeControl: Flip one byte in message wire copy; verdict becomes refused.
 
@@ -437,7 +437,7 @@ Spec: docs/SPEC-TABLES.md §16 JSON read.
 
 Corpus: testdata/conformance/tables json/<instance>.json, json-hostile/<case>/ + verdicts.
 
-Refusals: hostile case with refused verdict; repeated member where refused.
+Refusals: hostile case with refused verdict;repeated member where refused.
 
 NegativeControl: Duplicate a member in temp JSON where refused; read refuses.
 
@@ -449,6 +449,6 @@ Spec: docs/SPEC-TABLES.md §16 JSON write.
 
 Corpus: testdata/conformance/tables json/<instance>.json (write byte-compare).
 
-Refusals: one-byte text difference; non-finite float on write.
+Refusals: one-byte text difference;non-finite float on write.
 
 NegativeControl: Change one field and require the written text to differ (writer is live), then byte-compare a clean write.

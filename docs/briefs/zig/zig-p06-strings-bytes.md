@@ -18,7 +18,7 @@ THE TASK (p06-strings-bytes: strings bytes).
 - Tail past used length never rewritten.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_p06-strings-bytes.go`: `emitStringsBytes(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_p06-strings-bytes.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_p06-strings-bytes.zig`: the pre-wired entry point (`pub fn run` for zig, `run_p06` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_p06-strings-bytes_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): examples/Wire.schema; testdata/wire/chat.bin/.bits; §6.4 string.txt (thirteen refusals) + bytes.txt.
   - Refusal cases:

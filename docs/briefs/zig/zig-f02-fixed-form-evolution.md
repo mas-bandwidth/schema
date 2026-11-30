@@ -1,6 +1,6 @@
 tier: pro
 PATHS: internal/codegen/zig/slot_f02-fixed-form-evolution.go, internal/codegen/zig/runtime/slot_f02-fixed-form-evolution.zig, internal/codegen/zig/slot_f02-fixed-form-evolution_test.go
-NEEDS: f02: f01-fixed-form-core
+NEEDS: zig-f01-fixed-form-core
 TEST: internal/codegen/zig/slot_f02-fixed-form-evolution_test.go: TestSlot_Zig_F02FixedFormEvolution and TestSlot_Zig_F02FixedFormEvolutionNegativeControl fail at base and pass at head under zig's test runner
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/zig/'
 
@@ -16,7 +16,7 @@ THE TASK (f02-fixed-form-evolution: fixed form evolution).
 - Invented layouts refuse. NEEDS: f01-fixed-form-core.
 - Hooks to fill in:
   1. `internal/codegen/zig/slot_f02-fixed-form-evolution.go`: `emitFixedFormEvolution(u *ir.Unit) error` — emit this construct for the generated Zig surface.
-  2. `internal/codegen/zig/runtime/slot_f02-fixed-form-evolution.zig`: the pre-wired `run` entry — implement the runtime surface for this construct over the foundation packet runtime.
+  2. `internal/codegen/zig/runtime/slot_f02-fixed-form-evolution.zig`: the pre-wired entry point (`pub fn run` for zig, `run_f02` for odin, exactly as the stub names it) — implement the runtime surface for this construct over the foundation runtime in internal/codegen/zig/runtime.
 - Shared corpus vectors to execute via `zigrun` (zig test) in `slot_f02-fixed-form-evolution_test.go`:
   - Positive round-trip (decode -> verify fields -> re-encode byte-identical): internal/fixedvector evolution vectors; retired-layout cases.
   - Refusal cases:
