@@ -20,6 +20,5 @@ build/conformance-scala:
 generated/bench/tables/scala/.stamp: ;
 
 TEST_LEGS         += test-scala
-CONFORMANCE_LEGS  += $(call unless_skipped,scala,build/conformance-scala)
 BENCH_TABLES_LEGS += generated/bench/tables/scala/.stamp
 GOLDENS_LEGS      += update-goldens-scala

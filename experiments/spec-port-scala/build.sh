@@ -39,7 +39,7 @@ jvm=(--jvm 21)
 if [[ -n ${JAVA_HOME:-} ]]; then
     jvm=(--java-home "$JAVA_HOME")
 fi
-"${SCALA_CLI:-scala-cli}" --power package --server=false "${jvm[@]}" --scala 3.3.7 \
+"${SCALA_CLI:-scala-cli}" --power package --server=false "${jvm[@]}" --scala 3.10.1 \
     --assembly --preamble=false --workspace "$tmp/work" --resource-dir "$tmp/resources" \
     --main-class schema.scalaport.Driver -o "$tmp/schema.jar" "${sources[@]}"
 if (( testing )); then

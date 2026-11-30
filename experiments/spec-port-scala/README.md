@@ -1,6 +1,6 @@
 # Scala port foundation
 
-Use Scala CLI on JDK 21. Set `JAVA_HOME` to the JDK and put `scala-cli` on PATH, or set `SCALA_CLI` to the executable. The build pins Scala 3.3.7. From this directory run:
+Use Scala CLI on JDK 21. Set `JAVA_HOME` to the JDK and put `scala-cli` on PATH, or set `SCALA_CLI` to the executable. The build pins Scala 3.10.1. From this directory run:
 
     ./build.sh
     ./test.sh
