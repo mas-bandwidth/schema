@@ -1,0 +1,67 @@
+unit featurewitnesses testdata/conformance/feature-witnesses/full/Features.schema
+unit tabledemo tables/examples
+unit tblv1     test/tables/V1.schema
+unit graphdemo tables/pointers
+unit blockdemo tables/block
+unit messagedemo tables/messages
+unit blobdemo  tables/blobs
+unit tbla2     test/tables/A2.schema
+unit scalars     tables/scalars
+unit tblscalars2 test/tables/Scalars2.schema
+unit vocab9demo  tables/vocab9
+unit tblrt1 test/tables/RT1.schema
+unit listdemo tables/lists
+unit mapdemo tables/maps
+unit tblfixedevo test/tables/fixedevo
+unit packetunions test/tables/packetunions/PacketUnions.schema
+instance feature_full featurewitnesses Root testdata/conformance/feature-witnesses/full/Root.bin
+instance keyed_config         tabledemo KeyedConfig   testdata/conformance/tables/wire/keyed_config.bin
+instance keyed_default        tabledemo KeyedConfig   testdata/conformance/tables/wire/keyed_default.bin
+instance graph_shared         graphdemo Scene         testdata/wire/tables/graph_shared.bin
+instance graph_empty          graphdemo Scene         testdata/wire/tables/graph_empty.bin
+instance blob_empty           blobdemo    Catalog     testdata/wire/tables/blob_empty.bin
+instance blob_shared blobdemo Catalog testdata/wire/tables/blob_shared.bin no-text wire-refused
+instance blob_equal_bytes      blobdemo    Catalog     testdata/wire/tables/blob_equal_bytes.bin  no-text
+report message_as_file tblv1 Cfg  testdata/wire/tables/login_full_message.bin
+report nested_arm_trailing messagedemo ToolEnvelope testdata/wire/tables/nested_arm_trailing.bin
+report a2_arm_enum_as_int      tbla2 Root testdata/wire/tables/a2_arm_enum_as_int.bin
+report a2_arm_pointer_as_int   tbla2 Root testdata/wire/tables/a2_arm_pointer_as_int.bin
+report a1_arm_body_as_a2        tbla2 Root testdata/wire/tables/a1_arm_body.bin
+block block_padded blockdemo testdata/wire/tables/block_padded.bin testdata/conformance/tables/block/block_padded.dump
+cook Scene       graphdemo Scene    testdata/conformance/tables/cook/Scene.dump
+instance scalars_uint128_max scalars SimState testdata/conformance/tables/wire/scalars_uint128_max.bin
+report scalars_edges_as_2 tblscalars2 SimState testdata/wire/tables/scalars_edges.bin
+report field_scalar_widen tblscalars2 SimState testdata/wire/tables/field_scalar_widen.bin
+connection vocab9_conn vocab9demo 0x354e211ad4f819ce testdata/wire/tables/vocab9_conn.bin
+message login_full    backend_conn LoginRequest  testdata/conformance/tables/wire/login_full.bin    testdata/wire/tables/login_full_message.bin
+message login_default backend_conn LoginRequest  testdata/conformance/tables/wire/login_default.bin testdata/wire/tables/login_default_message.bin
+retain retain_round_trip   tblrt1 Node testdata/wire/tables/retain_rt2.bin        full  full testdata/wire/tables/retain_rt1_save.bin
+retain-refusal retain_refusal_short tblrt1 Node testdata/wire/tables/retain_rt2.bin testdata/conformance/tables/wire/retain_refusal_short.bin
+instance list_scalars listdemo Save testdata/wire/tables/list_scalars.bin
+instance list_empty listdemo Save testdata/wire/tables/list_empty.bin
+instance list_shared listdemo Album testdata/wire/tables/list_shared.bin
+instance list_before_pointer listdemo Album testdata/wire/tables/list_before_pointer.bin
+instance map_empty mapdemo Fleet testdata/wire/tables/map_empty.bin
+instance fixedevo_v3_min        tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v3_min.bin
+report fixedevo_v1_as_v3        tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v1.bin
+report fixedevo_v2_as_v3        tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v2.bin
+report sp_fixed_reserved_byte_1           tblfixedevo EvoRoot testdata/conformance/tables/wire/sp_fixed_reserved_byte_1.bin
+instance map_key_order             mapdemo           Fleet         testdata/wire/tables/map_key_order.bin
+report previous_form_text_escapes tabledemo ProfileConfig testdata/wire/tables/text_escapes.bin
+report previous_form_scalars_default scalars SimState testdata/wire/tables/scalars_default.bin
+report previous_form_scalars_edges scalars SimState testdata/wire/tables/scalars_edges.bin
+report previous_form_vocab9_wide vocab9demo Wide19 testdata/wire/tables/vocab9_wide.bin
+report previous_form_vocab9_low vocab9demo Wide00 testdata/wire/tables/vocab9_low.bin
+rewrite fixedevo_v1_as_v3 tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v1.bin
+rewrite fixedevo_v2_as_v3 tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v2.bin
+report r14_features_twin                featurewitnesses Root testdata/conformance/feature-witnesses/full/Root.bin
+rewrite r14_features_twin               featurewitnesses Root testdata/conformance/feature-witnesses/full/Root.bin
+report r17_fixed_flags_inside_width tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v3_min.bin
+rewrite r17_fixed_flags_inside_width tblfixedevo EvoRoot testdata/conformance/tables/wire/fixedevo_v3_min.bin
+report  armmin_fix_count_0       tabledemo MinArmFix testdata/conformance/tables/wire/armmin_fix_count_0.bin
+report  armmin_fix_count_1       tabledemo MinArmFix testdata/conformance/tables/wire/armmin_fix_count_1.bin
+write-refusal-cook cref_cycle            graphdemo Scene      testdata/wire/tables/graph_shared.bin                    head.next          point head  refused
+write-refusal-cook cref_shared_ok        graphdemo Scene      testdata/wire/tables/graph_shared.bin                    alias              point head  wrote
+read-into ri_fixed_lineage tblfixedevo EvoRoot   fixed       testdata/conformance/tables/wire/fixedevo_v3_full.bin       testdata/conformance/tables/wire/fixedevo_v1.bin                 1 lawful-second
+instance packetunions_doc_full  packetunions ShapeDoc testdata/conformance/tables/wire/packetunions_doc_full.bin
+instance packetunions_doc_empty packetunions ShapeDoc testdata/conformance/tables/wire/packetunions_doc_empty.bin
