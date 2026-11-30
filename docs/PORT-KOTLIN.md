@@ -14,7 +14,9 @@ The verified toolchain is Kotlin 2.4.21 and JDK 21. `make test-kotlin` runs the 
 
 ## Sprint feature slots
 
-A slot owns three pre-existing files in `internal/codegen/kotlin`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the lowercase, hyphenated slot ID. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Include the embedded native fragment in the slot output when the generated code uses it.
+The [36 feature briefs](briefs/kotlin/) list each slot’s files, dependencies and test command.
+
+A slot owns three pre-existing files in `internal/codegen/kotlin`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the lowercase, hyphenated slot ID. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Each hook sees the whole IR unit. An empty hook claims no declaration, and the generator returns an error for any declaration the slots and foundation cannot emit. Include the embedded native fragment in the slot output when the generated code uses it.
 
 During Wave 1 the conformance entry point is `test/conformance/kotlin/harness-driver`. Test names follow `TestSlot_Kotlin_<SlotPascal>` and its `NegativeControl` twin. Their initial failures reserve the unimplemented surfaces; the named tests must run native positive, refusal and negative controls on the checked corpus to pass.
 
@@ -24,7 +26,7 @@ A generated bits field is a Kotlin `ULong` initialized to zero. Generated `read<
 
 `make kotlin-packet-oracle` extracts the unchanged BenchBits declaration from `bench/corpus/Bench.schema`, runs the tagged compiler, compiles the emitted Kotlin, and checks all eight decoded values against the independent C++ witness. It rewrites the 156 logical bits and all 20 pinned bytes, then checks truncation, a one-bit value mutation, and a writer overflow. `make test-kotlin-corpus` also exercises the separate ProbeBits primitive fixture. These checks have distinct scopes.
 
-| Packet algorithm §6 proof | Foundation coverage |
+| PACKET-WIRE-ALGORITHM.md §6 proof | Foundation coverage |
 | --- | --- |
 | 1. Paired BenchMixed | Open. `make kotlin-paired-packet-oracle` generates from Bench.schema and requires all 64 packet records to round-trip with their exact bit counts. The [packet integration card](sprint-integrations/kotlin/kotlin-bench-mixed.md) runs after p01–p08 land. The paired table conversion is additionally owed. |
 | 2. Packet pins | Generated BenchBits round-trip and logical length; ProbeBits checked at primitive level. Remaining packet shapes open. |
@@ -36,12 +38,12 @@ Wave 1 defers adding the Kotlin column to [PORTING.md](PORTING.md) until driver 
 
 ## Wave 1 JVM gate
 
-Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Kotlin tests with kotlin-test and JUnit Console (`JUNIT_CONSOLE`) on JDK 21; the MacBook compiler is Kotlin 2.4.21. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
+Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Kotlin tests with kotlin-test and JUnit Console (`JUNIT_CONSOLE`) on JDK 21. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
 
 ## Verification sources for Wave 1
 
-For p01–p08, implement the LSB-first packet algorithm in [PACKET-WIRE-ALGORITHM.md](PACKET-WIRE-ALGORITHM.md) and [SPEC.md §4.3](SPEC.md). Follow §6 for independent byte and logical bit-count witnesses, including `testdata/wire/probebits.bin`, `testdata/wire/probebits.bits`, and the exact, trailing and nonzero-padding inputs in `testdata/wire/packet-end/`. The `testdata/golden/` tree pins generated source. Table lengths use their separately specified unsigned LEB128 encoding.
+For p01–p08, implement the LSB-first packet wire in [SPEC.md §4.3](SPEC.md) and verify it against [PACKET-WIRE-ALGORITHM.md §6](PACKET-WIRE-ALGORITHM.md#6-the-oracle-fixtures). The ProbeBits witnesses are `testdata/wire/probebits.bin` and `testdata/wire/probebits.bits`. The [packet-end corpus](../testdata/wire/packet-end/) pins three verdicts. The reader accepts `exact.bin` (value 3 in three bits), refuses the extra byte in `trailing.bin`, and refuses the nonzero padding in `padding.bin`. The `testdata/golden/` tree pins generated source. Table lengths use their separately specified unsigned LEB128 encoding.
 
 For f01–f02, implement [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md). Its §7 identifies the C++ oracle and how to materialize the fixed-form corpus. Use `internal/fixedvector` for the cross-version manifest's expected values and refusal verdicts. Choose a vector that exercises the slot under test and compare it with the native reader or writer.
 
-Read the [techniques register](PORTING.md) before adding a feature. [SPEC-CONFORMANCE.md](SPEC-CONFORMANCE.md) and [SPEC-TESTS.md](SPEC-TESTS.md) define the gates. A gate compiling and executing generated JVM code is [functional](SPEC-TESTS-FUNCTIONAL.md); the [unit](SPEC-TESTS-UNIT.md) and [nightly](SPEC-TESTS-NIGHTLY.md) tiers have separate contracts. Resolve fixtures from the worker's checkout and use the sourced SDK environment for tool paths. The worker running these assertions can be distinct from the MacBook serving Inky.
+Read the [techniques register](PORTING.md) before adding a feature. [SPEC-CONFORMANCE.md](SPEC-CONFORMANCE.md) and [SPEC-TESTS.md](SPEC-TESTS.md) define the gates. A gate compiling and executing generated JVM code is [functional](SPEC-TESTS-FUNCTIONAL.md); the [unit](SPEC-TESTS-UNIT.md) and [nightly](SPEC-TESTS-NIGHTLY.md) tiers have separate contracts. Resolve fixtures from the repository checkout.
