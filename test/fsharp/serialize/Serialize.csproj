@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The F# leg's bit layer: serialize.cs, the .NET member of the serialize family,
+       compiled from the sibling checkout exactly as test/cs/schematest.csproj compiles
+       it (SERIALIZE_CS, make deps stages ../serialize.cs at SERIALIZE_CS_PIN). An F#
+       project cannot compile C# sources itself, so this one-assembly shim does, and the
+       F# projects reference it. Nothing here is F#; nothing here is schema's. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CheckForOverflowUnderflow>false</CheckForOverflowUnderflow>
+    <AssemblyName>Serialize</AssemblyName>
+    <RootNamespace>Serialize</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SerializeCs Condition="'$(SerializeCs)' == ''">$(MSBuildThisFileDirectory)../../../../serialize.cs</SerializeCs>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(SerializeCs)/src/Serialize.cs" />
+    <Compile Include="$(SerializeCs)/src/Int128Pair.cs" />
+  </ItemGroup>
+
+  <Target Name="SchemaFSharpSerializeSibling" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(SerializeCs)/src/Serialize.cs')"
+           Text="the fsharp leg needs the sibling checkout $(SerializeCs) (src/Serialize.cs is missing): run 'make deps', or pass SERIALIZE_CS" />
+  </Target>
+
+</Project>

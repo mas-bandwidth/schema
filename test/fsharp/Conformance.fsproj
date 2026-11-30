@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- THE F# LEG's conformance harness (docs/PORT-FSHARP.md, THE HARNESS): one console
+       program, no test framework, exit code = verdict (the family rule, as
+       test/cs/schematest.csproj). It runs three shared corpora and reports every
+       vector as PASS, FAIL or PENDING; PENDING is a construct no card has carried
+       yet, named with the card that owes it, and never a pass.
+
+       COMPILE ORDER IS THE CONTRACT THAT LETS CARDS LAND IN ANY ORDER. F# compiles
+       files in the order listed, so nothing here lists a card's file by name:
+         1. every generated unit's CompileOrder.props (one unit per subdirectory of GeneratedDir) (the runtime, core first, then each
+            SchemaRuntime.<Construct>.fs, then the schema files in dependency order);
+         2. Harness.fs, the shared protocol;
+         3. Ops/*.fs and Suites/*.fs by glob: a card adds a file, each file depends on
+            1 and 2 alone, and the harness finds its classes by attribute (reflection);
+         4. Main.fs last. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>schemafsharp</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningLevel>5</WarningLevel>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GeneratedDir Condition="'$(GeneratedDir)' == ''">$(MSBuildThisFileDirectory)../../build/fsharp/units</GeneratedDir>
+  </PropertyGroup>
+
+  <Import Project="$(GeneratedDir)/*/CompileOrder.props" />
+
+  <ItemGroup>
+    <Compile Include="Harness.fs" />
+    <Compile Include="Ops/*.fs" />
+    <Compile Include="Suites/*.fs" />
+    <Compile Include="Main.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="serialize/Serialize.csproj" />
+  </ItemGroup>
+
+</Project>

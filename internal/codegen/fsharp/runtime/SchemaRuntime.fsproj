@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The F# runtime alone, as a library (docs/PORT-FSHARP.md, THE RUNTIME LAYOUT). The
+       compile order is the contract every slot lands into: the core, every slot file in
+       slot order (each sees the core and nothing else), then the dispatch. The same order
+       is what the generator emits as runtime/Runtime.props (fsharp.RuntimeOrder), and
+       TestRuntimeOrderIsTheEmbeddedRuntime holds this file to it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Schema.Runtime</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningLevel>5</WarningLevel>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="SchemaRuntime.fs" />
+    <Compile Include="SchemaTables.fs" />
+    <Compile Include="slot_p01-const-enum-flags.fs" />
+    <Compile Include="slot_p02-int-bits.fs" />
+    <Compile Include="slot_p03-ranged-int.fs" />
+    <Compile Include="slot_p04-floats-compressed.fs" />
+    <Compile Include="slot_p05-int128-fixed.fs" />
+    <Compile Include="slot_p06-strings-bytes.fs" />
+    <Compile Include="slot_p07-packet-arrays.fs" />
+    <Compile Include="slot_p08-packet-structs-unions.fs" />
+    <Compile Include="slot_t01-table-scalars.fs" />
+    <Compile Include="slot_t02-table-floats.fs" />
+    <Compile Include="slot_t03-table-int128-fixed.fs" />
+    <Compile Include="slot_t04-table-strings-bytes.fs" />
+    <Compile Include="slot_t05-table-blobs.fs" />
+    <Compile Include="slot_t06-table-by-value-pointers.fs" />
+    <Compile Include="slot_t07-table-fixed-counted-arrays.fs" />
+    <Compile Include="slot_t08-table-unbounded-lists.fs" />
+    <Compile Include="slot_t09-table-pointer-lists.fs" />
+    <Compile Include="slot_t10-table-keyed-arrays.fs" />
+    <Compile Include="slot_t11-table-maps.fs" />
+    <Compile Include="slot_t12-table-optionals.fs" />
+    <Compile Include="slot_t13-table-unions-table-arms.fs" />
+    <Compile Include="slot_t14-table-unions-any-arm.fs" />
+    <Compile Include="slot_t15-table-packet-types.fs" />
+    <Compile Include="slot_t16-table-64bit-id-vocab.fs" />
+    <Compile Include="slot_t17-table-defaults-renames.fs" />
+    <Compile Include="slot_t18-table-widening-evolution.fs" />
+    <Compile Include="slot_t19-table-retain-unknown.fs" />
+    <Compile Include="slot_t20-table-message-form.fs" />
+    <Compile Include="slot_t21-table-json-read.fs" />
+    <Compile Include="slot_t22-table-json-write.fs" />
+    <Compile Include="slot_f01-fixed-form-core.fs" />
+    <Compile Include="slot_f02-fixed-form-evolution.fs" />
+    <Compile Include="slot_f03-block-form.fs" />
+    <Compile Include="slot_f04-cook-form.fs" />
+    <Compile Include="slot_f05-reflection-descriptors.fs" />
+    <Compile Include="slot_f06-cards-table.fs" />
+    <Compile Include="SchemaDispatch.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../../test/fsharp/serialize/Serialize.csproj" />
+  </ItemGroup>
+
+</Project>

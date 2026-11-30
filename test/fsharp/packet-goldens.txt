@@ -1,0 +1,17 @@
+# The packet (type) wire goldens the F# leg reads back (docs/PORT-FSHARP.md, THE HARNESS):
+# testdata/wire/<golden>.bin, written by the C++ reference, and the examples/ type that
+# reads it. The same eleven single-instance goldens every port reads back
+# (internal/codegen/moo/read_test.go readBack). Per line: read, end check, write back
+# byte for byte, and every proper prefix refused. A type the generator did not emit
+# (a construct no card carries yet) is PENDING, named with what it lacks.
+shipcreate_flags   Example.ShipCreate
+rigidbody_moving   Example.RigidBody
+rigidbody_at_rest  Example.RigidBody
+chat               Example.Chat
+probe_header       Example.ProbeHeader
+compressed_probe   Example.CompressedProbe
+probebits          Example.ProbeBits
+probecollider      Example.ProbeCollider
+testdata           Example.TestData
+inputpacket        Example.InputPacket
+probearray         Example.ProbeArray

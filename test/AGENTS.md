@@ -36,6 +36,7 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../AGENTS.md). 
 | `elixir-view/` | Elixir view tests | `make test-elixir` | `make test-elixir` |
 | `elixir-warning-control/` | Elixir warning-control tests | `make test-elixir` | `make test-elixir` |
 | `fixed-empty-batch/` | fixed-form empty-batch and record-size fixtures | `go test -run TestSpecFixedFormEdges ./compiler/` | `go test -run TestSpecFixedFormEdges ./compiler/` |
+| `fsharp/` | F# conformance harness | `go test ./internal/codegen/fsharp` | `go test ./internal/codegen/fsharp -skip '^TestSlot_'` |
 | `generated-tree/` | committed generated/ verify | `test/generated-tree/verify` | `make generated-current` |
 | `go/` | Go packet tests | `make test-go` | `make test-go` |
 | `go-hostile/` | generated Go hostile-corpus runner | `make schema-go-runs-hostile-corpus` | `make schema-go-runs-hostile-corpus` |
