@@ -56,7 +56,7 @@ Implement the `t10-table-keyed-arrays` construct family for the `csharp2` target
 ## PUBLIC TEXT
 
 Technical description only. The `csharp2` slot `t10-table-keyed-arrays` emits the table wire
-for key + element pairs, ranged keys, proved against its fixture round-trip, its named refusals
+for key + element pairs, kind 16 slots keyed by the fnv1a64 name hash, proved against its fixture round-trip, its named refusals
 and its negative control, without hardcoding any fixture bytes.
 
 ## REPORT

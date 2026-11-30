@@ -22,7 +22,7 @@ primitives; this slot adds one construct family on top of that foundation.
 
 ## THE STANDARD
 
-`docs/PORT-CSHARP2.md` names this slot in "THE SLOTS" (`docs/SPEC.md` §4.8, §4.10; `docs/PACKET-WIRE-ALGORITHM.md` §2.2, §2.4). The normative sources are `docs/SPEC.md` §4.8 and §4.10, and `docs/PACKET-WIRE-ALGORITHM.md` §2.2 (WRITE_ITEM) and §2.4 (WRITE_SCALAR); the oracle is `docs/PACKET-WIRE-ALGORITHM.md` §6. `const(V,N)` emits `V` in exactly `N` bits and the reader refuses any value `!= V`; `reserved(N)` emits 0 and the reader refuses any nonzero reserved bit; an enum rides `PUT_RANGED(ordinal,0,Max)` with `Max = variant count` (`None=0`, dense from 1); a `flags` mask rides `W` raw bits and every pattern is legal on read, with the writer asserting `value < 2^W` when `W<64`.
+`docs/PORT-CSHARP2.md` names this slot in "THE SLOTS" (`docs/SPEC.md` §4.8, §4.10; `docs/PACKET-WIRE-ALGORITHM.md` §2.2, §2.4). The normative sources are `docs/SPEC.md` §4.8 and §4.10, and `docs/PACKET-WIRE-ALGORITHM.md` §2.2 (WRITE_ITEM) and §2.4 (WRITE_SCALAR); the oracle is `docs/PACKET-WIRE-ALGORITHM.md` §6. `const(V,N)` emits `V` in exactly `N` bits and the reader refuses any value `!= V`; `reserved(N)` emits 0 and the reader refuses any nonzero reserved bit; an enum rides `PUT_RANGED(ordinal,0,Max)` with `Max = variant count` (`None=0`, dense from 1); a `flags` mask rides `W` raw bits and every pattern is legal on read, with the writer asserting `value < 2^W` when `W<64`. Field-order items in the bit stream: no ids, no padding unless schema writes align.
 
 The emitted code must satisfy the oracle named by the fixtures above in order,
 and a byte that does not come back, a bit count that differs, or a verdict that
