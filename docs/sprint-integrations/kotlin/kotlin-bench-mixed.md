@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/kotlin/kotlin.go, test/kotlin-packet/BenchMixedOracle.kt
 NEEDS: kotlin-p01-const-enum-flags, kotlin-p02-int-bits, kotlin-p03-ranged-int, kotlin-p04-floats-compressed, kotlin-p05-int128-fixed, kotlin-p06-strings-bytes, kotlin-p07-packet-arrays, kotlin-p08-packet-structs-unions
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && make kotlin-paired-packet-oracle'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && make kotlin-paired-packet-oracle'
+TEST: sh -c '. "$HOME/sdk/env.sh" && make kotlin-paired-packet-oracle'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && make kotlin-paired-packet-oracle'
 
 TAGS: lang=kotlin slot=bench-mixed surface=packet wave=integration
 

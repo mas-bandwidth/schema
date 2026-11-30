@@ -38,7 +38,7 @@ Wave 1 defers adding the Kotlin column to [PORTING.md](PORTING.md) until driver 
 
 ## Wave 1 JVM gate
 
-Source the two bench SDK scripts before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Kotlin tests with kotlin-test and JUnit Console (`JUNIT_CONSOLE`) on JDK 21. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
+Source `"$HOME/sdk/env.sh"` to set up the JDK and language tools before running a card's named tagged Go tests. The JVM suite class is `sprint.SlotSuite`. The Go helper `runSlotNative` compiles the emitted sources and executes Kotlin tests with kotlin-test and JUnit Console (`JUNIT_CONSOLE`) on JDK 21. Each slot owns its compiler hook, native source and test file. The SDK setup belongs to the bench invocation, outside the generator.
 
 ## Verification sources for Wave 1
 

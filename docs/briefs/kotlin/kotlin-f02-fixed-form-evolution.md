@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/kotlin/slot_f02-fixed-form-evolution.go, internal/codegen/kotlin/runtime/slot_f02-fixed-form-evolution.kt, internal/codegen/kotlin/slot_f02-fixed-form-evolution_test.go
 NEEDS: kotlin-f01-fixed-form-core
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
 
 TAGS: lang=kotlin slot=f02-fixed-form-evolution surface=fixed wave=1
 

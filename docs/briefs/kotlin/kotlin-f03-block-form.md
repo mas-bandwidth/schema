@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/kotlin/slot_f03-block-form.go, internal/codegen/kotlin/runtime/slot_f03-block-form.kt, internal/codegen/kotlin/slot_f03-block-form_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F03BlockForm(|NegativeControl)$" ./internal/codegen/kotlin/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F03BlockForm(|NegativeControl)$" ./internal/codegen/kotlin/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F03BlockForm(|NegativeControl)$" ./internal/codegen/kotlin/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F03BlockForm(|NegativeControl)$" ./internal/codegen/kotlin/'
 
 TAGS: lang=kotlin slot=f03-block-form surface=fixed wave=1
 

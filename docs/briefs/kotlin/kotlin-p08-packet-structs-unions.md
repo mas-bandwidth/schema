@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/kotlin/slot_p08-packet-structs-unions.go, internal/codegen/kotlin/runtime/slot_p08-packet-structs-unions.kt, internal/codegen/kotlin/slot_p08-packet-structs-unions_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/kotlin/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/kotlin/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/kotlin/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/kotlin/'
 
 TAGS: lang=kotlin slot=p08-packet-structs-unions surface=packet wave=1
 

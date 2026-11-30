@@ -1,8 +1,8 @@
 tier: pro
 PATHS: internal/codegen/kotlin/slot_t21-table-json-read.go, internal/codegen/kotlin/runtime/slot_t21-table-json-read.kt, internal/codegen/kotlin/slot_t21-table-json-read_test.go
 NEEDS: none
-TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T21TableJsonRead(|NegativeControl)$" ./internal/codegen/kotlin/'
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T21TableJsonRead(|NegativeControl)$" ./internal/codegen/kotlin/'
+TEST: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T21TableJsonRead(|NegativeControl)$" ./internal/codegen/kotlin/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T21TableJsonRead(|NegativeControl)$" ./internal/codegen/kotlin/'
 
 TAGS: lang=kotlin slot=t21-table-json-read surface=table wave=1
 
