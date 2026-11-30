@@ -13,11 +13,11 @@ THE STANDARD
 Read docs/PORT-KOTLIN.md, docs/PACKET-WIRE-ALGORITHM.md and docs/FIXED-FORM-ALGORITHM.md. This card follows SPEC-TABLES §§19.1–19.4. For wire cases, testdata/conformance/tables/MANIFEST.txt maps case IDs to schemas. Keep compiler-computed layout and digest values from IR. Read docs/PORTING.md for applicable techniques. Follow docs/SPEC-CONFORMANCE.md and docs/SPEC-TESTS.md, including docs/SPEC-TESTS-UNIT.md, docs/SPEC-TESTS-FUNCTIONAL.md and docs/SPEC-TESTS-NIGHTLY.md. This native gate is functional. Use the worker checkout and sourced SDK; Inky inference can run on a separate host.
 
 THE TASK
-Emit a zero-copy block row view with explicit little-endian offset and stride. Read the pinned padded row and compare the marker and stamp to the canonical dump; re-encode those fields into a copy and verify bytes.
-Shared inputs: testdata/wire/tables/block_padded.bin testdata/conformance/tables/block/block_padded.dump.
+Emit a little-endian block view using ir.Blocks(unit) for PaddedFrame and PaddedRow. Use the projection's marker and stamp as header-independent value checks. Read row 1 through the block array base and compiled stride and check its tag and id against the dump. Write the scalar fields into a copy and compare bytes.
+Shared inputs: tables/block/Padded.schema testdata/wire/tables/block_padded.bin testdata/conformance/tables/block/block_padded.dump.
 Positive: compare native decoded field values and canonical re-encoding with the independent oracle. For text, dumps, or descriptors compare the corresponding canonical output.
 Refusal: Refuse an out-of-extent stride or row base before field access.
-NegativeControl: Use packed instead of declared padded stride and detect the incorrect stamp.
+NegativeControl: Replace the compiled row stride with a packed stride and detect a wrong row-1 tag or id.
 Replace both failing witnesses in the owned Go test file. Call runSlotNative with emitted sources (include the foundation runtime) and a suite named sprint.SlotSuite. Run Kotlin 2.4.21, kotlin-test and JUnit Console on JDK 21. Assert actual behavior on both accepted and refused input. Read fixtures from the repo, keeping expected bytes separate from the implementation. Returning a fixture unchanged cannot establish a round-trip.
 
 PUBLIC TEXT

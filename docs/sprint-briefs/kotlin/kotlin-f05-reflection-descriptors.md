@@ -13,8 +13,8 @@ THE STANDARD
 Read docs/PORT-KOTLIN.md, docs/PACKET-WIRE-ALGORITHM.md and docs/FIXED-FORM-ALGORITHM.md. This card follows SPEC-TABLES §§8,19.2. For wire cases, testdata/conformance/tables/MANIFEST.txt maps case IDs to schemas. Keep compiler-computed layout and digest values from IR. Read docs/PORTING.md for applicable techniques. Follow docs/SPEC-CONFORMANCE.md and docs/SPEC-TESTS.md, including docs/SPEC-TESTS-UNIT.md, docs/SPEC-TESTS-FUNCTIONAL.md and docs/SPEC-TESTS-NIGHTLY.md. This native gate is functional. Use the worker checkout and sourced SDK; Inky inference can run on a separate host.
 
 THE TASK
-Emit constant descriptors for a scalar field's name, native width, and compiler-computed offset. Verify typed and reflective access agree, and use the padded block witness for an independent offset/value comparison.
-Shared inputs: testdata/conformance/feature-witnesses/full/Features.schema testdata/conformance/feature-witnesses/full/Root.input.json testdata/conformance/tables/block/block_padded.dump.
+Emit scalar descriptors for PaddedRow.tag and PaddedRow.id using the checked ir.Blocks(unit) member layout. Give each descriptor its field name, storage width and member offset. Test the generated descriptor against a typed native accessor for those fields. Supply the row as a slice of the pinned block at the row location named in the reference dump. The test supplies the slice, so this card can run before f03 implements block navigation.
+Shared inputs: tables/block/Padded.schema ir/blocklayout.go testdata/wire/tables/block_padded.bin testdata/conformance/tables/block/block_padded.dump.
 Positive: compare native decoded field values and canonical re-encoding with the independent oracle. For text, dumps, or descriptors compare the corresponding canonical output.
 Refusal: Refuse an invalid descriptor index or field range.
 NegativeControl: Move a descriptor offset without changing the typed accessor and detect the disagreement.
