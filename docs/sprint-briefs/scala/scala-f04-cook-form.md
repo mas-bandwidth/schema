@@ -13,11 +13,11 @@ THE STANDARD
 Read docs/PORT-SCALA.md, docs/PACKET-WIRE-ALGORITHM.md and docs/FIXED-FORM-ALGORITHM.md. This card follows SPEC-TABLES §§7.3,7.6. For wire cases, testdata/conformance/tables/MANIFEST.txt maps case IDs to schemas. Keep compiler-computed layout and digest values from IR. Read docs/PORTING.md for applicable techniques. Follow docs/SPEC-CONFORMANCE.md and docs/SPEC-TESTS.md, including docs/SPEC-TESTS-UNIT.md, docs/SPEC-TESTS-FUNCTIONAL.md and docs/SPEC-TESTS-NIGHTLY.md. This native gate is functional. Use the worker checkout and sourced SDK; Inky inference can run on a separate host.
 
 THE TASK
-Emit checked cooked-region header and offset access for one declared root. Use the existing test/cookgen materializer and the Scene manifest row for input. Compare a decoded node and its offset-based navigation to the canonical dump.
-Shared inputs: testdata/conformance/tables/cook/Scene.dump testdata/conformance/tables/MANIFEST.txt testdata/conformance/tables/cook-input/blob_shared.json.
+Emit checked cook-header and self-relative reference access for Scene. Materialize the same little-endian fixture as the Go conformance harness using go run ./test/cookgen --bytes 4096 --root Scene --out <temp-file> from the repository root. Follow Scene.head and the first ListNode.next, and compare the target offsets with Scene.dump. Use the cook header and region extents for bounds checks.
+Shared inputs: tables/pointers/Graph.schema test/cookgen/main.go test/conformance/harness/run.go testdata/conformance/tables/MANIFEST.txt testdata/conformance/tables/cook/Scene.dump.
 Positive: compare native decoded field values and canonical re-encoding with the independent oracle. For text, dumps, or descriptors compare the corresponding canonical output.
 Refusal: Reject an offset beyond its declared region before dereferencing.
-NegativeControl: Shift an in-range node offset to the wrong record and detect the changed canonical value.
+NegativeControl: Redirect an in-range next pointer to a different record and detect the changed target offset against the dump.
 Replace both failing witnesses in the owned Go test file. Call runSlotNative with emitted sources (include the foundation runtime) and a suite named sprint.SlotSuite. Run Scala 3.10.1, scala-cli test --server=false and MUnit on JDK 21. Assert actual behavior on both accepted and refused input. Read fixtures from the repo, keeping expected bytes separate from the implementation. Returning a fixture unchanged cannot establish a round-trip.
 
 PUBLIC TEXT
