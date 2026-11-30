@@ -13,14 +13,14 @@ else
     tests+=(features/*/test/*.kt)
 fi
 mkdir -p build
-tmp=$(mktemp -d build/test.XXXXXX)
+tmp=$(mktemp -d "$here/build/test.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-export SCHEMA_KOTLIN_JAR="$here/$tmp/schema.jar"
+export SCHEMA_KOTLIN_JAR="$tmp/schema.jar"
 ./build.sh "$@"
 "${KOTLINC:-kotlinc}" -jvm-target 21 -cp "$SCHEMA_KOTLIN_JAR" "${tests[@]}" -d "$tmp/tests.jar"
-cd ../..
+cd ../../..
 for source in "${tests[@]}"; do
     pkg=$(awk '$1=="package" {print $2; exit}' "$here/$source")
     class=$(basename "$source" .kt)Kt
-    "${JAVA_HOME:+$JAVA_HOME/bin/}java" -ea -cp "$SCHEMA_KOTLIN_JAR:$here/$tmp/tests.jar" "$pkg.$class"
+    "${JAVA_HOME:+$JAVA_HOME/bin/}java" -ea -cp "$SCHEMA_KOTLIN_JAR:$tmp/tests.jar" "$pkg.$class"
 done

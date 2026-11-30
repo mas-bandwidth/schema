@@ -10,7 +10,7 @@ For table features, use [FIXED-FORM-ALGORITHM.md](FIXED-FORM-ALGORITHM.md) and [
 
 ## Reproducing the foundation checks
 
-The verified toolchain is Kotlin 2.2.21 and JDK 21. `make test-kotlin` runs the Go emitter fixture. `make test-kotlin-corpus` runs the JVM suite on the repository's actual C++ ProbeBits byte and bit-count pins, checks the exact, trailing-byte and nonzero-padding packet-end vectors, and exercises canonical LEB128 and terminal refusal. Feature-only testing, file ownership and driver registration are described in the [runner README](../experiments/spec-port-kotlin/README.md). The [porting register](PORTING.md) tracks the broader techniques required of a complete port.
+The verified toolchain is Kotlin 2.4.21 and JDK 21. `make test-kotlin` runs the Go emitter fixture. `make test-kotlin-corpus` runs the JVM suite on the repository's actual C++ ProbeBits byte and bit-count pins, checks the exact, trailing-byte and nonzero-padding packet-end vectors, and exercises canonical LEB128 and terminal refusal. The [runner README](../test/conformance/kotlin/README.md) describes the JVM checks and driver invocation. The [porting register](PORTING.md) tracks the broader techniques required of a complete port.
 
 ## Sprint feature slots
 

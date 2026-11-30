@@ -14,9 +14,9 @@ update-goldens-kotlin: ;
 # JVM corpus tests are explicit so Go-only contributors can run the emitter fixture.
 .PHONY: test-kotlin-corpus build/conformance-kotlin
 test-kotlin-corpus:
-	experiments/spec-port-kotlin/test.sh
+	test/conformance/kotlin/test.sh
 build/conformance-kotlin:
-	experiments/spec-port-kotlin/build.sh
+	test/conformance/kotlin/build.sh
 generated/bench/tables/kotlin/.stamp: ;
 
 TEST_LEGS         += test-kotlin
