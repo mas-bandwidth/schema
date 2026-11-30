@@ -41,6 +41,9 @@ func Generate(u *ir.Unit) (map[string][]byte, error) {
 	for _, f := range u.Files {
 		out[f.Base+"."+ext] = []byte(renderFile(f))
 	}
+	for name, data := range slotRuntimeSources() {
+		out[name] = data
+	}
 	return out, nil
 }
 
