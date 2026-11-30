@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t10-table-keyed-arrays — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t10-table-keyed-arrays
+-- construct needs. Nothing here runs until that card lands.

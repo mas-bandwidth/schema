@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: p05-int128-fixed — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the p05-int128-fixed
+-- construct needs. Nothing here runs until that card lands.

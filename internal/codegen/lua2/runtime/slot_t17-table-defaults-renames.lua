@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t17-table-defaults-renames — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t17-table-defaults-renames
+-- construct needs. Nothing here runs until that card lands.

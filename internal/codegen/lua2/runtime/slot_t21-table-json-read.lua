@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t21-table-json-read — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t21-table-json-read
+-- construct needs. Nothing here runs until that card lands.

@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t11-table-maps — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t11-table-maps
+-- construct needs. Nothing here runs until that card lands.

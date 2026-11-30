@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t20-table-message-form — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t20-table-message-form
+-- construct needs. Nothing here runs until that card lands.

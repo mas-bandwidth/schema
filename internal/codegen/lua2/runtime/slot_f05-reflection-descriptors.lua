@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: f05-reflection-descriptors — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the f05-reflection-descriptors
+-- construct needs. Nothing here runs until that card lands.

@@ -1,5 +1,12 @@
 package lua2
 
+import (
+	"embed"
+	"io/fs"
+	"sort"
+	"strings"
+)
+
 // runtimeModule is the module name the generated Lua files require, and
 // runtimeFile is the file name the emitter writes it under. One runtime serves
 // every file of a unit; it is emitted once per unit and is deterministic to
@@ -8,6 +15,52 @@ const (
 	runtimeModule = "schema_lua2_runtime"
 	runtimeFile   = "schema_lua2_runtime.lua"
 )
+
+// runtimeStubs holds each slot's pre-wired runtime stub (runtime/slot_<slot>.lua).
+// Every stub is inert Lua at base; a later slot fills its file in with the
+// runtime helpers its construct needs.
+//
+//go:embed runtime/*.lua
+var runtimeStubs embed.FS
+
+// runtimeSlotStubs returns every pre-wired runtime stub in file-name order, so
+// the emitted runtime is deterministic to the byte. Each stub is inert Lua at
+// base and compiles cleanly under lua2run.
+func runtimeSlotStubs() string {
+	entries, err := fs.ReadDir(runtimeStubs, "runtime")
+	if err != nil {
+		return ""
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
+	var sb strings.Builder
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		data, err := runtimeStubs.ReadFile("runtime/" + e.Name())
+		if err != nil {
+			continue
+		}
+		sb.Write(data)
+		sb.WriteString("\n")
+	}
+	return sb.String()
+}
+
+// buildRuntime returns the full runtime Lua: the base runtime with each slot's
+// pre-wired stub spliced in just before the module's final `return M`.
+func buildRuntime() string {
+	stubs := runtimeSlotStubs()
+	if stubs == "" {
+		return runtimeLua
+	}
+	const marker = "return M"
+	i := strings.LastIndex(runtimeLua, marker)
+	if i < 0 {
+		return runtimeLua
+	}
+	return runtimeLua[:i] + stubs + runtimeLua[i:]
+}
 
 // runtimeLua is the clean-room lua2 runtime, written from
 // docs/PACKET-WIRE-ALGORITHM.md §1 (the LSB-first packet stream),

@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: p01-const-enum-flags — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the p01-const-enum-flags
+-- construct needs. Nothing here runs until that card lands.

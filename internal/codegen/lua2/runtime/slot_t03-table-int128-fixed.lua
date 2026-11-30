@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t03-table-int128-fixed — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t03-table-int128-fixed
+-- construct needs. Nothing here runs until that card lands.

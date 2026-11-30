@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: f06-cards-table — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the f06-cards-table
+-- construct needs. Nothing here runs until that card lands.

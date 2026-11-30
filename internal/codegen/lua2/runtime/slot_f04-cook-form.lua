@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: f04-cook-form — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the f04-cook-form
+-- construct needs. Nothing here runs until that card lands.

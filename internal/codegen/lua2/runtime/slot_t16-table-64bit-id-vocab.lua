@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t16-table-64bit-id-vocab — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t16-table-64bit-id-vocab
+-- construct needs. Nothing here runs until that card lands.

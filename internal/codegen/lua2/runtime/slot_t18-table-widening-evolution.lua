@@ -1,0 +1,3 @@
+-- schema_lua2_runtime: t18-table-widening-evolution — pre-wired stub, unimplemented at base.
+-- A later card replaces this comment with the runtime helpers the t18-table-widening-evolution
+-- construct needs. Nothing here runs until that card lands.
