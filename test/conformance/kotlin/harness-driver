@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$here/build/schema.jar" schema.kotlin.DriverKt "$@"

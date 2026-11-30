@@ -26,6 +26,7 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../../AGENTS.md
 | `javatable/` | Java table emitter | `go test ./internal/codegen/javatable` | `go test ./internal/codegen/javatable` |
 | `js/` | JS packet emitter | `go test ./internal/codegen/js` | `go test ./internal/codegen/js` |
 | `jstable/` | JS table emitter | `go test ./internal/codegen/jstable` | `go test ./internal/codegen/jstable` |
+| `kotlin/` | Kotlin compiler emitter and runtime | `make test-kotlin` | `make test-kotlin` |
 | `lobster/` | Lobster type emitter and packet wire (docs/PORT-LOBSTER.md) | `make test-lobster` | `go test ./internal/codegen/lobster/...` |
 | `lobstertable/` | Lobster table emitter (docs/PORT-LOBSTER.md) | `make test-lobster` | `go test ./internal/codegen/lobstertable` |
 | `lua/` | Lua packet emitter (docs/PORT-LUA.md) | `make test-lua` | `go test ./internal/codegen/lua` |
