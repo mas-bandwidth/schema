@@ -1,0 +1,23 @@
+#!/bin/sh
+# THE TYPESCRIPT LEG's conformance driver (test/conformance/README.md).
+#
+# Named harness-driver, not driver, until the port reaches parity: the
+# conformance harness's driver registry (compiler/porting_test.go) discovers a
+# language by its driver file, and a driver that lists no surfaces yet would
+# add an empty column to docs/PORTING.md. Rename it to driver when the port
+# joins the builtins.
+#
+# The working directory is the repository root.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+set -euo pipefail
+case "$2" in
+list)
+	# no surfaces yet — the matrix stays empty until Generate answers one
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac
