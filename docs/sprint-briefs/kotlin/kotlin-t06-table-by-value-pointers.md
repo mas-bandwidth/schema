@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T06TableByValuePointers.go, internal/codegen/kotlin/runtime/slot_T06TableByValuePointers.kt, internal/codegen/kotlin/slot_T06TableByValuePointers_test.go
+PATHS: internal/codegen/kotlin/slot_t06-table-by-value-pointers.go, internal/codegen/kotlin/runtime/slot_t06-table-by-value-pointers.kt, internal/codegen/kotlin/slot_t06-table-by-value-pointers_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T06TableByValuePointers(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T06TableByValuePointers(|NegativeControl)$" ./internal/codegen/kotlin/'

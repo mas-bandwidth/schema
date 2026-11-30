@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T15TablePacketTypes.go, internal/codegen/kotlin/runtime/slot_T15TablePacketTypes.kt, internal/codegen/kotlin/slot_T15TablePacketTypes_test.go
+PATHS: internal/codegen/kotlin/slot_t15-table-packet-types.go, internal/codegen/kotlin/runtime/slot_t15-table-packet-types.kt, internal/codegen/kotlin/slot_t15-table-packet-types_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T15TablePacketTypes(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T15TablePacketTypes(|NegativeControl)$" ./internal/codegen/kotlin/'

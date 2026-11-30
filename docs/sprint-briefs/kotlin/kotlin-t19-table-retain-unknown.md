@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T19TableRetainUnknown.go, internal/codegen/kotlin/runtime/slot_T19TableRetainUnknown.kt, internal/codegen/kotlin/slot_T19TableRetainUnknown_test.go
+PATHS: internal/codegen/kotlin/slot_t19-table-retain-unknown.go, internal/codegen/kotlin/runtime/slot_t19-table-retain-unknown.kt, internal/codegen/kotlin/slot_t19-table-retain-unknown_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T19TableRetainUnknown(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T19TableRetainUnknown(|NegativeControl)$" ./internal/codegen/kotlin/'

@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T18TableWideningEvolution.go, internal/codegen/kotlin/runtime/slot_T18TableWideningEvolution.kt, internal/codegen/kotlin/slot_T18TableWideningEvolution_test.go
+PATHS: internal/codegen/kotlin/slot_t18-table-widening-evolution.go, internal/codegen/kotlin/runtime/slot_t18-table-widening-evolution.kt, internal/codegen/kotlin/slot_t18-table-widening-evolution_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'

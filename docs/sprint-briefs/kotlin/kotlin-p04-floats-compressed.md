@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_P04FloatsCompressed.go, internal/codegen/kotlin/runtime/slot_P04FloatsCompressed.kt, internal/codegen/kotlin/slot_P04FloatsCompressed_test.go
+PATHS: internal/codegen/kotlin/slot_p04-floats-compressed.go, internal/codegen/kotlin/runtime/slot_p04-floats-compressed.kt, internal/codegen/kotlin/slot_p04-floats-compressed_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P04FloatsCompressed(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P04FloatsCompressed(|NegativeControl)$" ./internal/codegen/kotlin/'

@@ -14,7 +14,7 @@ The verified toolchain is Kotlin 2.4.21 and JDK 21. `make test-kotlin` runs the 
 
 ## Sprint feature slots
 
-A slot owns three pre-existing files in `internal/codegen/kotlin`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the canonical ID in PascalCase. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Include the embedded native fragment in the slot output when the generated code uses it.
+A slot owns three pre-existing files in `internal/codegen/kotlin`: its Go emitter, embedded native runtime fragment, and tagged Go test. Filenames use `slot_` followed by the lowercase, hyphenated slot ID. The foundation calls every emitter; the slot returns only its own generated filenames and completed declarations. A partial helper leaves `Complete` empty. Include the embedded native fragment in the slot output when the generated code uses it.
 
 During Wave 1 the conformance entry point is `test/conformance/kotlin/harness-driver`. Test names follow `TestSlot_Kotlin_<SlotPascal>` and its `NegativeControl` twin. Their initial failures reserve the unimplemented surfaces; the named tests must run native positive, refusal and negative controls on the checked corpus to pass.
 
@@ -26,7 +26,7 @@ A generated bits field is a Kotlin `ULong` initialized to zero. Generated `read<
 
 | Packet algorithm §6 proof | Foundation coverage |
 | --- | --- |
-| 1. Paired BenchMixed | Open. `make kotlin-paired-packet-oracle` generates from Bench.schema and requires all 64 packet records to round-trip with their exact bit counts. It currently fails during generation. The paired table conversion is additionally owed. |
+| 1. Paired BenchMixed | Open. `make kotlin-paired-packet-oracle` generates from Bench.schema and requires all 64 packet records to round-trip with their exact bit counts. The [packet integration card](sprint-integrations/kotlin/kotlin-bench-mixed.md) runs after p01–p08 land. The paired table conversion is additionally owed. |
 | 2. Packet pins | Generated BenchBits round-trip and logical length; ProbeBits checked at primitive level. Remaining packet shapes open. |
 | 3–5. Defaults, serialize corpus, selected union arms | Open. |
 | 6–7. Packet checks and refusal controls | Terminal padding and trailing bytes on packet-end; generated bits truncation and writer overflow. Remaining named checks open. |

@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_F02FixedFormEvolution.go, internal/codegen/kotlin/runtime/slot_F02FixedFormEvolution.kt, internal/codegen/kotlin/slot_F02FixedFormEvolution_test.go
+PATHS: internal/codegen/kotlin/slot_f02-fixed-form-evolution.go, internal/codegen/kotlin/runtime/slot_f02-fixed-form-evolution.kt, internal/codegen/kotlin/slot_f02-fixed-form-evolution_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/kotlin/'

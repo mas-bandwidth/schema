@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T17TableDefaultsRenames.go, internal/codegen/kotlin/runtime/slot_T17TableDefaultsRenames.kt, internal/codegen/kotlin/slot_T17TableDefaultsRenames_test.go
+PATHS: internal/codegen/kotlin/slot_t17-table-defaults-renames.go, internal/codegen/kotlin/runtime/slot_t17-table-defaults-renames.kt, internal/codegen/kotlin/slot_t17-table-defaults-renames_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T17TableDefaultsRenames(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T17TableDefaultsRenames(|NegativeControl)$" ./internal/codegen/kotlin/'

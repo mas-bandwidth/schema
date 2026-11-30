@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T05TableBlobs.go, internal/codegen/kotlin/runtime/slot_T05TableBlobs.kt, internal/codegen/kotlin/slot_T05TableBlobs_test.go
+PATHS: internal/codegen/kotlin/slot_t05-table-blobs.go, internal/codegen/kotlin/runtime/slot_t05-table-blobs.kt, internal/codegen/kotlin/slot_t05-table-blobs_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T05TableBlobs(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T05TableBlobs(|NegativeControl)$" ./internal/codegen/kotlin/'

@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_P06StringsBytes.go, internal/codegen/kotlin/runtime/slot_P06StringsBytes.kt, internal/codegen/kotlin/slot_P06StringsBytes_test.go
+PATHS: internal/codegen/kotlin/slot_p06-strings-bytes.go, internal/codegen/kotlin/runtime/slot_p06-strings-bytes.kt, internal/codegen/kotlin/slot_p06-strings-bytes_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P06StringsBytes(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P06StringsBytes(|NegativeControl)$" ./internal/codegen/kotlin/'

@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T20TableMessageForm.go, internal/codegen/kotlin/runtime/slot_T20TableMessageForm.kt, internal/codegen/kotlin/slot_T20TableMessageForm_test.go
+PATHS: internal/codegen/kotlin/slot_t20-table-message-form.go, internal/codegen/kotlin/runtime/slot_t20-table-message-form.kt, internal/codegen/kotlin/slot_t20-table-message-form_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T20TableMessageForm(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T20TableMessageForm(|NegativeControl)$" ./internal/codegen/kotlin/'

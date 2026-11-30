@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T09TablePointerLists.go, internal/codegen/kotlin/runtime/slot_T09TablePointerLists.kt, internal/codegen/kotlin/slot_T09TablePointerLists_test.go
+PATHS: internal/codegen/kotlin/slot_t09-table-pointer-lists.go, internal/codegen/kotlin/runtime/slot_t09-table-pointer-lists.kt, internal/codegen/kotlin/slot_t09-table-pointer-lists_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T09TablePointerLists(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T09TablePointerLists(|NegativeControl)$" ./internal/codegen/kotlin/'

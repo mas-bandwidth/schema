@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T12TableOptionals.go, internal/codegen/kotlin/runtime/slot_T12TableOptionals.kt, internal/codegen/kotlin/slot_T12TableOptionals_test.go
+PATHS: internal/codegen/kotlin/slot_t12-table-optionals.go, internal/codegen/kotlin/runtime/slot_t12-table-optionals.kt, internal/codegen/kotlin/slot_t12-table-optionals_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T12TableOptionals(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T12TableOptionals(|NegativeControl)$" ./internal/codegen/kotlin/'

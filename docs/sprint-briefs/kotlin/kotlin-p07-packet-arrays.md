@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_P07PacketArrays.go, internal/codegen/kotlin/runtime/slot_P07PacketArrays.kt, internal/codegen/kotlin/slot_P07PacketArrays_test.go
+PATHS: internal/codegen/kotlin/slot_p07-packet-arrays.go, internal/codegen/kotlin/runtime/slot_p07-packet-arrays.kt, internal/codegen/kotlin/slot_p07-packet-arrays_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P07PacketArrays(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P07PacketArrays(|NegativeControl)$" ./internal/codegen/kotlin/'

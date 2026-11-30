@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T01TableScalars.go, internal/codegen/kotlin/runtime/slot_T01TableScalars.kt, internal/codegen/kotlin/slot_T01TableScalars_test.go
+PATHS: internal/codegen/kotlin/slot_t01-table-scalars.go, internal/codegen/kotlin/runtime/slot_t01-table-scalars.kt, internal/codegen/kotlin/slot_t01-table-scalars_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T01TableScalars(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T01TableScalars(|NegativeControl)$" ./internal/codegen/kotlin/'

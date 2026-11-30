@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T07TableFixedCountedArrays.go, internal/codegen/kotlin/runtime/slot_T07TableFixedCountedArrays.kt, internal/codegen/kotlin/slot_T07TableFixedCountedArrays_test.go
+PATHS: internal/codegen/kotlin/slot_t07-table-fixed-counted-arrays.go, internal/codegen/kotlin/runtime/slot_t07-table-fixed-counted-arrays.kt, internal/codegen/kotlin/slot_t07-table-fixed-counted-arrays_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T07TableFixedCountedArrays(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T07TableFixedCountedArrays(|NegativeControl)$" ./internal/codegen/kotlin/'

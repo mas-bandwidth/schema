@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T08TableUnboundedLists.go, internal/codegen/kotlin/runtime/slot_T08TableUnboundedLists.kt, internal/codegen/kotlin/slot_T08TableUnboundedLists_test.go
+PATHS: internal/codegen/kotlin/slot_t08-table-unbounded-lists.go, internal/codegen/kotlin/runtime/slot_t08-table-unbounded-lists.kt, internal/codegen/kotlin/slot_t08-table-unbounded-lists_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T08TableUnboundedLists(|NegativeControl)$" ./internal/codegen/kotlin/'

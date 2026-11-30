@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_F01FixedFormCore.go, internal/codegen/kotlin/runtime/slot_F01FixedFormCore.kt, internal/codegen/kotlin/slot_F01FixedFormCore_test.go
+PATHS: internal/codegen/kotlin/slot_f01-fixed-form-core.go, internal/codegen/kotlin/runtime/slot_f01-fixed-form-core.kt, internal/codegen/kotlin/slot_f01-fixed-form-core_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F01FixedFormCore(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_F01FixedFormCore(|NegativeControl)$" ./internal/codegen/kotlin/'

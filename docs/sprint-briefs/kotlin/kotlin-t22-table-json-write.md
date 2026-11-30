@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T22TableJsonWrite.go, internal/codegen/kotlin/runtime/slot_T22TableJsonWrite.kt, internal/codegen/kotlin/slot_T22TableJsonWrite_test.go
+PATHS: internal/codegen/kotlin/slot_t22-table-json-write.go, internal/codegen/kotlin/runtime/slot_t22-table-json-write.kt, internal/codegen/kotlin/slot_t22-table-json-write_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T22TableJsonWrite(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T22TableJsonWrite(|NegativeControl)$" ./internal/codegen/kotlin/'

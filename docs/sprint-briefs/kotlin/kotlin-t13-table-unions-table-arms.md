@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_T13TableUnionsTableArms.go, internal/codegen/kotlin/runtime/slot_T13TableUnionsTableArms.kt, internal/codegen/kotlin/slot_T13TableUnionsTableArms_test.go
+PATHS: internal/codegen/kotlin/slot_t13-table-unions-table-arms.go, internal/codegen/kotlin/runtime/slot_t13-table-unions-table-arms.kt, internal/codegen/kotlin/slot_t13-table-unions-table-arms_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/kotlin/'

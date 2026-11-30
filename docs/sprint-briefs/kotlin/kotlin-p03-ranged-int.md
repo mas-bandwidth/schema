@@ -1,5 +1,5 @@
 tier: pro
-PATHS: internal/codegen/kotlin/slot_P03RangedInt.go, internal/codegen/kotlin/runtime/slot_P03RangedInt.kt, internal/codegen/kotlin/slot_P03RangedInt_test.go
+PATHS: internal/codegen/kotlin/slot_p03-ranged-int.go, internal/codegen/kotlin/runtime/slot_p03-ranged-int.kt, internal/codegen/kotlin/slot_p03-ranged-int_test.go
 NEEDS: none
 TEST: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P03RangedInt(|NegativeControl)$" ./internal/codegen/kotlin/'
 DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && . "$HOME/sdk/java-home.sh" && go test -tags schema_leg_kotlin -v -count=1 -run "^TestSlot_Kotlin_P03RangedInt(|NegativeControl)$" ./internal/codegen/kotlin/'
