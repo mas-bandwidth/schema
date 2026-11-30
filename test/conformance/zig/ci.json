@@ -1,0 +1,4 @@
+{
+  "driver": "zig build run -Doptimize=ReleaseSafe -- <file>",
+  "note": "foundation only: wire primitives + framing driver; tables driver contract lands with the feature cards"
+}
