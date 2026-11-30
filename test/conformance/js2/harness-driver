@@ -1,0 +1,24 @@
+#!/bin/sh
+# THE JS2 LEG's conformance driver (test/conformance/README.md).
+#
+# This is the FOUNDATION slot: the js2 target answers no conformance surface
+# yet, so `list` names none and every surface is ABSENT (exit 2). A later slot
+# fills a surface by answering it here, one case per file into <outdir>.
+#
+# The script is named harness-driver (not driver) so it never registers as a
+# discovered <lang>/driver leg while the surfaces it would answer are empty.
+#
+# The working directory is the repository root.
+#
+# usage: harness-driver <manifest> list
+#        harness-driver <manifest> <surface> <outdir>
+set -euo pipefail
+case "$2" in
+list)
+	# no surfaces yet — the matrix stays empty until the js2 codec answers one
+	exit 0
+	;;
+*)
+	exit 2
+	;;
+esac

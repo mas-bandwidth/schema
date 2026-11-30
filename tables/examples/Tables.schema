@@ -1,0 +1,172 @@
+// Tables.schema — the tables corpus (docs/SPEC-TABLES.md): a config-like root
+// table whose closure exercises every table-wire kind. A root table with
+// nested subtables IS a format: this file is the shape of a game's
+// config/assets bin, spelled with generic names. The envelope around it
+// (magic, content hash) stays a few lines of user code by design.
+package tabledemo
+
+/// The slots a loadout admits. Raising it is a free edit on the wire: a
+/// bound sizes storage, and it is not an id.
+const MaxLoadoutSlots = 8 | tuning
+const MaxProfileName  = 32
+
+/// A profile's standing, ranked low to high.
+enum Grade | progression
+{
+    Bronze
+    Silver
+    /// The top rank. A profile that reaches it keeps it.
+    Gold   | celebrate, rare, announce
+}
+
+flags Perks { Shielded, Cloaked, Turbo }
+
+// a plain type in the closure: it gets table codecs too
+type Attachment
+{
+    slot  int32 = 0     | min = 0, max = MaxLoadoutSlots - 1
+    power float32 = 1.0
+}
+
+type Buff
+{
+    multiplier float32 = 1.0
+}
+
+type Debuff
+{
+    amount int32 = 0 | min = 0, max = 100
+}
+
+/// What a weapon does to a target beyond its damage.
+union Effect | gameplay
+{
+    /// A multiplier that rides while the effect is live.
+    buff   Buff   | positive
+    debuff Debuff
+}
+
+// declared FIRST, references tables declared below: schema references are
+// order-free, and the emitter orders the generated structs
+fixed table RootConfig
+{
+    version_note string(16)
+    weapons      [..8]WeaponConfig
+    profiles     [..4]ProfileConfig
+}
+
+/// One weapon's tuning. A designer edits this table and nothing else.
+fixed table WeaponConfig | designer_facing
+{
+    ///  Damage per hit, before armor.
+    ///
+    /// The armor curve is written "hardness \ hit" in the design notes,
+    /// and the backslash is part of the name.
+    damage      float32 = 21.0  | ui_slider, hot, tuning
+    speed       float32 = 500.0 | was = "velocity"
+    penetration int32 = 1       | min = 0, max = 10
+    channel     bits(6)
+    homing      bool
+    effect      Effect
+}
+
+fixed table LoadoutConfig
+{
+    grade       Grade = Silver
+    grades      [..4]Grade
+    podium      [3]Grade
+    perks       Perks
+    primary     WeaponConfig
+    backups     [2]WeaponConfig
+    attachments [..MaxLoadoutSlots]Attachment
+}
+
+// A FIXED TABLE, and `loadout` rides unconditionally. The `if has_loadout`
+// this body used to carry is gone: a guarded branch exists to make a body vary
+// in size, which is *"a disqualifying thing for a fixed table. not supported.
+// only variable."* — the project owner. `has_loadout` stays as a plain field
+// carrying the same logical fact, and the guarded-branch coverage this corpus
+// owes the emitters lives on Guarded.schema's `Patrol`, a variable table whose
+// driver already reads it as the variable wire.
+fixed table ProfileConfig
+{
+    name        string(MaxProfileName)
+    icon        bytes(16)
+    experience  uint32 = 0
+    tilt        int8
+    heading     int16
+    timestamp   int64
+    badge       uint8
+    port        uint16
+    epoch       uint64
+    precision   float64
+    ratings     [4]float32
+    has_loadout bool
+    loadout     LoadoutConfig
+}
+
+// THREE SPEC RULES the conformance rows sp-count-min-*, sp-f32-bound-* and
+// sp-enum-elem-* read through every leg (docs/SPEC.md section 4.2, 4.6;
+// docs/SPEC-TABLES.md section 3.3, 16.2, 2.13).
+//
+// CountedMin: a counted array below its minimum A refuses; from A to B it
+// reads. FloatBound: a compressed float32 is held at float32 against ends held
+// at float32, so max = 0.1 admits the float32 0.1 and refuses the float32 one
+// step past it. Moods: an array element naming a deprecated variant reads as
+// the ELEMENT default, None. MoodField: the same rule on a SCALAR field, where
+// the deprecated variant reads as the field's declared default, Fierce. Its
+// second field, tail, is the one a writer built before it was appended lacks,
+// which makes that writer's layout one the reader compiles a plan for.
+
+enum Mood
+{
+    Calm
+    Old | deprecated
+    Fierce
+}
+
+fixed table CountedMin
+{
+    few [2..5]uint32
+}
+
+fixed table FloatBound
+{
+    level float32 = 0.0 | min = 0.0, max = 0.1, resolution = 0.01
+}
+
+fixed table Moods
+{
+    row [..4]Mood
+}
+
+fixed table MoodField
+{
+    mood Mood = Fierce
+    tail uint16
+}
+
+// A counted array [A..B] inside a union arm (docs/SPEC.md section 4.2;
+// docs/SPEC-TABLES.md section 3.4). The minimum A holds wherever the
+// field sits: an arm payload with a count below A refuses on read in every
+// form, and a writer never produces one. Rows: the arm-min-* cases.
+
+union MinPick
+{
+    few   [2..4]uint32
+    other int32
+}
+
+fixed table MinArmFix
+{
+    pick MinPick
+}
+
+// The same counted [A..B] as a PLAIN field (docs/SPEC-TABLES.md section 3.4,
+// ruling R10): a count below A refuses on read in every form, and a writer
+// never produces one. Rows: the plain-min-* and plainmin_* cases.
+
+fixed table MinPlainFix
+{
+    few [2..4]uint32
+}
