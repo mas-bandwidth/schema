@@ -48,3 +48,8 @@ pub const slots = struct {
     pub const f05 = @import("slot_f05-reflection-descriptors.zig");
     pub const f06 = @import("slot_f06-cards-table.zig");
 };
+
+test {
+    _ = packet;
+    _ = slots;
+}
