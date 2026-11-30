@@ -22,7 +22,7 @@ THE TASK (t17-table-defaults-renames: table defaults renames).
   - Refusal cases:
   - present field zeroed must shift later decodes (no elision)
   - renamed field at old position
-  - NegativeControl (`TestSlot_Zig_T17TableDefaultsRenamesNegativeControl`): Zero a present field in temp copy; later fields must not decode as if elided. Do it in a `t.TempDir()` copy and require failure.
+  - NegativeControl (`TestSlot_Zig_T17TableDefaultsRenamesNegativeControl`): Corrupt one present field's kind byte in a temp copy; the verdict becomes a refusal and no later field decodes at a shifted offset. Do it in a `t.TempDir()` copy and require failure.
 
 PUBLIC TEXT. Describe the technical change only; never name people, hosts, or internal tools.
 
