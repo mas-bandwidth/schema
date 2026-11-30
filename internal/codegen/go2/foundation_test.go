@@ -4,7 +4,7 @@ package go2
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"fmt"
 	"math/big"
 	"os"
@@ -21,6 +21,9 @@ import (
 //go:embed runtime.go.tmpl
 var runtimeTmpl string
 
+//go:embed runtime/*.go.tmpl
+var runtimeSlotTmpls embed.FS
+
 // go2run writes a standalone temporary Go module (go.mod with zero external
 // deps) holding the emitted .go files, the embedded runtime template rendered
 // as .go, and the oracle test source, then runs `go test -count=1 ./...`. It
@@ -31,6 +34,17 @@ func go2run(t *testing.T, pkg string, generated map[string][]byte, testSrc strin
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "go.mod"), "module go2test\n\ngo 1.26\n")
 	writeFile(t, filepath.Join(dir, "runtime.go"), strings.ReplaceAll(runtimeTmpl, "{{.Package}}", pkg))
+	entries, err := runtimeSlotTmpls.ReadDir("runtime")
+	if err != nil {
+		t.Fatalf("read runtime slots: %v", err)
+	}
+	for _, e := range entries {
+		data, err := runtimeSlotTmpls.ReadFile("runtime/" + e.Name())
+		if err != nil {
+			t.Fatalf("read runtime slot %s: %v", e.Name(), err)
+		}
+		writeFile(t, filepath.Join(dir, strings.TrimSuffix(e.Name(), ".tmpl")), strings.ReplaceAll(string(data), "{{.Package}}", pkg))
+	}
 	for name, data := range generated {
 		writeFile(t, filepath.Join(dir, name), string(data))
 	}
