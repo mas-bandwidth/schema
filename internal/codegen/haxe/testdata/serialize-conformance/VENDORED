@@ -1,0 +1,11 @@
+The serialize conformance vectors, copied verbatim from
+https://github.com/mas-bandwidth/serialize.git tag v2.1.6
+(commit bf9aa3124e4f9c5863f1ed4f225729f37181967f, the Makefile's SERIALIZE_PIN
+and SIBLINGS row), directory conformance/. BSD 3-Clause, Copyright (c) 2016 -
+2026, Más Bandwidth LLC.
+
+They are vendored rather than read from the ../serialize sibling so the Haxe
+leg's vector gate runs on a host with no sibling staged (the MacBook the leg is
+tested on). On a SERIALIZE_PIN bump, re-copy the directory from the new tag and
+update this file; TestHaxeVendoredVectorsMatchThePin holds the commit named
+here to the SIBLINGS row.
