@@ -1,0 +1,39 @@
+tier: pro
+PATHS: internal/codegen/python2/slot_t05-table-blobs.go, internal/codegen/python2/runtime/slot_t05-table-blobs.py, internal/codegen/python2/slot_t05-table-blobs_test.go, compiler/carries_python2_t05-table-blobs.go
+NEEDS: none
+TEST: sh -c '. "$HOME/sdk/env.sh" 2>/dev/null || true; . "$HOME/sdk/java-home.sh" 2>/dev/null || true; go test -tags schema_leg_python2 -v -count=1 -run "^TestSlot_Python2_T05TableBlobs(|NegativeControl)$" ./internal/codegen/python2/'
+DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" 2>/dev/null || true; . "$HOME/sdk/java-home.sh" 2>/dev/null || true; go test -tags schema_leg_python2 -v -count=1 -run "^TestSlot_Python2_T05TableBlobs(|NegativeControl)$" ./internal/codegen/python2/'
+TAGS: lang=python2 slot=t05-table-blobs surface=table wave=secondary
+
+# python2-t05-table-blobs
+
+## THE REPOSITORY
+
+The repository is `mas-bandwidth/schema`: the schema compiler, its wire library and the conformance corpus. The `python2` target is the clean-room legacy backend documented in `docs/PORT-PYTHON2.md`, living under `internal/codegen/python2` with its registration file `compiler/target_python2.go`. The target's work is pre-wired into 36 hyphenated slots, one per named feature area, each as four stub files from the start — `slot_t05-table-blobs.go`, `runtime/slot_t05-table-blobs.py`, `slot_t05-table-blobs_test.go` and `compiler/carries_python2_t05-table-blobs.go`. The foundation already carries `bool` and bare `uint8..uint64` packet and form-1 table framing, so every slot builds on it and needs nothing else. This card fills the `t05-table-blobs` slot. Work happens in the clean-room schema workspace; list the edited files in PATHS.
+
+## THE STANDARD
+
+`docs/PORT-PYTHON2.md` is the specification this port implements, written against the standard and the four algorithm pages only. The wire contract there states the bytes and refusals once; the algorithm pages restate them as steps. This slot's law is docs/SPEC-TABLES.md §3 blobs.
+
+- Blob = counted byte content under the table blob encoding (not the packet BYTES primitive).
+- Length above bound refuses before payload.
+
+The oracle is the table-wire oracles in `tables/` and `testdata/conformance/tables` (the report rows and pinned JSON/dump files). No fixture byte may be hardcoded in the generator, the runtime or the test: every golden is read from disk at test time and compared, and every negative control mutates a temp copy, never a checked-in fixture.
+
+## THE TASK
+
+Fill the `t05-table-blobs` slot. The Go hook is `slot_t05-table-blobs.go` (`registerSlot(Slot{Name: "t05-table-blobs", Hook: ...})`); the runtime portion is `internal/codegen/python2/runtime/slot_t05-table-blobs.py`, imported by the emitted fragment; the carrier is `compiler/carries_python2_t05-table-blobs.go` (`registerCarried` in slot order). The test `slot_t05-table-blobs_test.go` calls `python2run` and nothing else, and proves, over one corpus:
+
+- the positive round-trip: save the table and load it back, the §4 verdict read/refused matching the report rows against `tables/blobs; MANIFEST blob instances`.
+- the refusals: length above bound; truncated payload.
+- the negative control: Truncate a blob payload one byte in a temp copy; refused.
+
+The two tests are `TestSlot_Python2_T05TableBlobs` and `TestSlot_Python2_T05TableBlobsNegativeControl`, both run by the `TEST`/`DONE-WHEN` command above.
+
+## PUBLIC TEXT
+
+The `t05-table-blobs` slot of the `python2` target now carries its construct per `docs/PORT-PYTHON2.md` and the cited sections: the generated module emits the construct and reads it back under the named refusals, held by `TestSlot_Python2_T05TableBlobs` and its `NegativeControl`. No fixture byte is hardcoded; every oracle is read from the corpus and every refusal is raised by name.
+
+## REPORT
+
+This is one of the 36 python2 slot briefs in `docs/briefs/python2/`. Report the slot green under `TEST`/`DONE-WHEN` above, list the four files in PATHS as the edited set, and name any refusal the corpus added.
