@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_f03-block-form.go, internal/codegen/gdscript/runtime/slot_f03-block-form.gd, internal/codegen/gdscript/slot_f03-block-form_test.go, compiler/carries_gdscript_f03-block-form.go
 NEEDS: gdscript-f01-fixed-form-core
 TEST: internal/codegen/gdscript/slot_f03-block-form_test.go: TestSlot_GDScript_F03BlockForm and TestSlot_GDScript_F03BlockFormNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F03BlockForm(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F03BlockForm(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=f03-block-form surface=fixed wave=1
 

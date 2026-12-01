@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_f04-cook-form.go, internal/codegen/gdscript/runtime/slot_f04-cook-form.gd, internal/codegen/gdscript/slot_f04-cook-form_test.go, compiler/carries_gdscript_f04-cook-form.go
 NEEDS: gdscript-f01-fixed-form-core
 TEST: internal/codegen/gdscript/slot_f04-cook-form_test.go: TestSlot_GDScript_F04CookForm and TestSlot_GDScript_F04CookFormNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F04CookForm(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F04CookForm(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=f04-cook-form surface=fixed wave=1
 

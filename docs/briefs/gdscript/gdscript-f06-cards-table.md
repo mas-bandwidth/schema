@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_f06-cards-table.go, internal/codegen/gdscript/runtime/slot_f06-cards-table.gd, internal/codegen/gdscript/slot_f06-cards-table_test.go
 NEEDS: gdscript-f01-fixed-form-core, gdscript-t01-table-scalars, gdscript-t06-table-by-value-pointers, gdscript-t07-table-fixed-counted-arrays, gdscript-t15-table-packet-types
 TEST: internal/codegen/gdscript/slot_f06-cards-table_test.go: TestSlot_GDScript_F06CardsTable and TestSlot_GDScript_F06CardsTableNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F06CardsTable(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F06CardsTable(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=f06-cards-table surface=fixed wave=1
 

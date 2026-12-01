@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t01-table-scalars.go, internal/codegen/gdscript/runtime/slot_t01-table-scalars.gd, internal/codegen/gdscript/slot_t01-table-scalars_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t01-table-scalars_test.go: TestSlot_GDScript_T01TableScalars and TestSlot_GDScript_T01TableScalarsNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T01TableScalars(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T01TableScalars(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t01-table-scalars surface=table wave=1
 

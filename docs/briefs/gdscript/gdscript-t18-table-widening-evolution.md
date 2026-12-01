@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t18-table-widening-evolution.go, internal/codegen/gdscript/runtime/slot_t18-table-widening-evolution.gd, internal/codegen/gdscript/slot_t18-table-widening-evolution_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t18-table-widening-evolution_test.go: TestSlot_GDScript_T18TableWideningEvolution and TestSlot_GDScript_T18TableWideningEvolutionNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t18-table-widening-evolution surface=table wave=1
 

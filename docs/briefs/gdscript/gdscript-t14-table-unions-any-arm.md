@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t14-table-unions-any-arm.go, internal/codegen/gdscript/runtime/slot_t14-table-unions-any-arm.gd, internal/codegen/gdscript/slot_t14-table-unions-any-arm_test.go, compiler/carries_gdscript_t14-table-unions-any-arm.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t14-table-unions-any-arm_test.go: TestSlot_GDScript_T14TableUnionsAnyArm and TestSlot_GDScript_T14TableUnionsAnyArmNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T14TableUnionsAnyArm(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T14TableUnionsAnyArm(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t14-table-unions-any-arm surface=table wave=1
 

@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_p06-strings-bytes.go, internal/codegen/gdscript/runtime/slot_p06-strings-bytes.gd, internal/codegen/gdscript/slot_p06-strings-bytes_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_p06-strings-bytes_test.go: TestSlot_GDScript_P06StringsBytes and TestSlot_GDScript_P06StringsBytesNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P06StringsBytes(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P06StringsBytes(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=p06-strings-bytes surface=packet wave=1
 

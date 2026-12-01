@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_p08-packet-structs-unions.go, internal/codegen/gdscript/runtime/slot_p08-packet-structs-unions.gd, internal/codegen/gdscript/slot_p08-packet-structs-unions_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_p08-packet-structs-unions_test.go: TestSlot_GDScript_P08PacketStructsUnions and TestSlot_GDScript_P08PacketStructsUnionsNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=p08-packet-structs-unions surface=packet wave=1
 

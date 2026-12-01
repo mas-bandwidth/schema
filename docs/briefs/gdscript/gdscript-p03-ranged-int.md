@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_p03-ranged-int.go, internal/codegen/gdscript/runtime/slot_p03-ranged-int.gd, internal/codegen/gdscript/slot_p03-ranged-int_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_p03-ranged-int_test.go: TestSlot_GDScript_P03RangedInt and TestSlot_GDScript_P03RangedIntNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P03RangedInt(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P03RangedInt(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=p03-ranged-int surface=packet wave=1
 

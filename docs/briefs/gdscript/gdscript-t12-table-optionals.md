@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t12-table-optionals.go, internal/codegen/gdscript/runtime/slot_t12-table-optionals.gd, internal/codegen/gdscript/slot_t12-table-optionals_test.go, compiler/carries_gdscript_t12-table-optionals.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t12-table-optionals_test.go: TestSlot_GDScript_T12TableOptionals and TestSlot_GDScript_T12TableOptionalsNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T12TableOptionals(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T12TableOptionals(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t12-table-optionals surface=table wave=1
 

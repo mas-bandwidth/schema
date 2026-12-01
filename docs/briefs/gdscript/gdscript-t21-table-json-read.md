@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t21-table-json-read.go, internal/codegen/gdscript/runtime/slot_t21-table-json-read.gd, internal/codegen/gdscript/slot_t21-table-json-read_test.go, compiler/carries_gdscript_t21-table-json-read.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t21-table-json-read_test.go: TestSlot_GDScript_T21TableJSONRead and TestSlot_GDScript_T21TableJSONReadNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T21TableJSONRead(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T21TableJSONRead(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t21-table-json-read surface=table wave=1
 

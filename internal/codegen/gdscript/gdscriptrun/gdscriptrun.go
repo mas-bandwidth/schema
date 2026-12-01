@@ -39,12 +39,14 @@ func Godot() (string, string) {
 		if lp, err := exec.LookPath(p); err == nil {
 			return lp, ""
 		}
-		return "", fmt.Sprintf("$GODOT=%s does not resolve; install Godot %s headless (on the MacBook: . ~/sdk/env.sh)", p, Version)
+		return "", fmt.Sprintf("$GODOT=%s does not resolve; install Godot %s headless", p, Version)
 	}
-	if lp, err := exec.LookPath("godot"); err == nil {
-		return lp, ""
+	for _, name := range []string{"godot", "Godot"} {
+		if lp, err := exec.LookPath(name); err == nil {
+			return lp, ""
+		}
 	}
-	return "", fmt.Sprintf("Godot %s does not resolve: set $GODOT (on the MacBook: . ~/sdk/env.sh)", Version)
+	return "", fmt.Sprintf("Godot %s does not resolve on PATH or $GODOT", Version)
 }
 
 const projectFile = `; staged by internal/codegen/gdscript/gdscriptrun

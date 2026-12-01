@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_t10-table-keyed-arrays.go, internal/codegen/gdscript/runtime/slot_t10-table-keyed-arrays.gd, internal/codegen/gdscript/slot_t10-table-keyed-arrays_test.go, compiler/carries_gdscript_t10-table-keyed-arrays.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_t10-table-keyed-arrays_test.go: TestSlot_GDScript_T10TableKeyedArrays and TestSlot_GDScript_T10TableKeyedArraysNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T10TableKeyedArrays(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_T10TableKeyedArrays(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=t10-table-keyed-arrays surface=table wave=1
 

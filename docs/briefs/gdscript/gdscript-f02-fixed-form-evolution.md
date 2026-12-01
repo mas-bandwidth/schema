@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_f02-fixed-form-evolution.go, internal/codegen/gdscript/runtime/slot_f02-fixed-form-evolution.gd, internal/codegen/gdscript/slot_f02-fixed-form-evolution_test.go, compiler/carries_gdscript_f02-fixed-form-evolution.go
 NEEDS: gdscript-f01-fixed-form-core
 TEST: internal/codegen/gdscript/slot_f02-fixed-form-evolution_test.go: TestSlot_GDScript_F02FixedFormEvolution and TestSlot_GDScript_F02FixedFormEvolutionNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=f02-fixed-form-evolution surface=fixed wave=1
 

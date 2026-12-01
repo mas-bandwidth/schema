@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/gdscript/slot_p02-int-bits.go, internal/codegen/gdscript/runtime/slot_p02-int-bits.gd, internal/codegen/gdscript/slot_p02-int-bits_test.go
 NEEDS: none
 TEST: internal/codegen/gdscript/slot_p02-int-bits_test.go: TestSlot_GDScript_P02IntBits and TestSlot_GDScript_P02IntBitsNegativeControl fail at base and pass at head under GDScript
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P02IntBits(|NegativeControl)$" ./internal/codegen/gdscript/'
+DONE-WHEN: env GODOT=/opt/nova/sdk/godot-4.7.2/Godot go test -tags schema_leg_gdscript -v -count=1 -run "^TestSlot_GDScript_P02IntBits(|NegativeControl)$" ./internal/codegen/gdscript/
 
 TAGS: lang=gdscript slot=p02-int-bits surface=packet wave=1
 
