@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_f04-cook-form.go, internal/codegen/zig/runtime/slot_f04-cook-form.zig, internal/codegen/zig/slot_f04-cook-form_test.go
 NEEDS: zig-f01-fixed-form-core
 TEST: internal/codegen/zig/slot_f04-cook-form_test.go: TestSlot_Zig_F04CookForm and TestSlot_Zig_F04CookFormNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F04CookForm(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F04CookForm(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=f04-cook-form surface=fixed wave=1
 

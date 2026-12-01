@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_p07-packet-arrays.go, internal/codegen/zig/runtime/slot_p07-packet-arrays.zig, internal/codegen/zig/slot_p07-packet-arrays_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_p07-packet-arrays_test.go: TestSlot_Zig_P07PacketArrays and TestSlot_Zig_P07PacketArraysNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P07PacketArrays(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P07PacketArrays(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=p07-packet-arrays surface=packet wave=1
 

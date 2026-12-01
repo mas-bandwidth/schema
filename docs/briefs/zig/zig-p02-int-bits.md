@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_p02-int-bits.go, internal/codegen/zig/runtime/slot_p02-int-bits.zig, internal/codegen/zig/slot_p02-int-bits_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_p02-int-bits_test.go: TestSlot_Zig_P02IntBits and TestSlot_Zig_P02IntBitsNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P02IntBits(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P02IntBits(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=p02-int-bits surface=packet wave=1
 

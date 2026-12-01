@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_t13-table-unions-table-arms.go, internal/codegen/zig/runtime/slot_t13-table-unions-table-arms.zig, internal/codegen/zig/slot_t13-table-unions-table-arms_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_t13-table-unions-table-arms_test.go: TestSlot_Zig_T13TableUnionsTableArms and TestSlot_Zig_T13TableUnionsTableArmsNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=t13-table-unions-table-arms surface=table wave=1
 

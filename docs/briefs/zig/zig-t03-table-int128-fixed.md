@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_t03-table-int128-fixed.go, internal/codegen/zig/runtime/slot_t03-table-int128-fixed.zig, internal/codegen/zig/slot_t03-table-int128-fixed_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_t03-table-int128-fixed_test.go: TestSlot_Zig_T03TableInt128Fixed and TestSlot_Zig_T03TableInt128FixedNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T03TableInt128Fixed(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=t03-table-int128-fixed surface=table wave=1
 

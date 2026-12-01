@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_f02-fixed-form-evolution.go, internal/codegen/zig/runtime/slot_f02-fixed-form-evolution.zig, internal/codegen/zig/slot_f02-fixed-form-evolution_test.go
 NEEDS: zig-f01-fixed-form-core
 TEST: internal/codegen/zig/slot_f02-fixed-form-evolution_test.go: TestSlot_Zig_F02FixedFormEvolution and TestSlot_Zig_F02FixedFormEvolutionNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=f02-fixed-form-evolution surface=fixed wave=1
 

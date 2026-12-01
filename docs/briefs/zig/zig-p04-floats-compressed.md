@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_p04-floats-compressed.go, internal/codegen/zig/runtime/slot_p04-floats-compressed.zig, internal/codegen/zig/slot_p04-floats-compressed_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_p04-floats-compressed_test.go: TestSlot_Zig_P04FloatsCompressed and TestSlot_Zig_P04FloatsCompressedNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P04FloatsCompressed(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P04FloatsCompressed(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=p04-floats-compressed surface=packet wave=1
 

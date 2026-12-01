@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_t04-table-strings-bytes.go, internal/codegen/zig/runtime/slot_t04-table-strings-bytes.zig, internal/codegen/zig/slot_t04-table-strings-bytes_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_t04-table-strings-bytes_test.go: TestSlot_Zig_T04TableStringsBytes and TestSlot_Zig_T04TableStringsBytesNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=t04-table-strings-bytes surface=table wave=1
 

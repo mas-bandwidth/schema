@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_p05-int128-fixed.go, internal/codegen/zig/runtime/slot_p05-int128-fixed.zig, internal/codegen/zig/slot_p05-int128-fixed_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_p05-int128-fixed_test.go: TestSlot_Zig_P05Int128Fixed and TestSlot_Zig_P05Int128FixedNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P05Int128Fixed(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=p05-int128-fixed surface=packet wave=1
 

@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_t16-table-64bit-id-vocab.go, internal/codegen/zig/runtime/slot_t16-table-64bit-id-vocab.zig, internal/codegen/zig/slot_t16-table-64bit-id-vocab_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_t16-table-64bit-id-vocab_test.go: TestSlot_Zig_T16Table64bitIdVocab and TestSlot_Zig_T16Table64bitIdVocabNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T16Table64bitIdVocab(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T16Table64bitIdVocab(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=t16-table-64bit-id-vocab surface=table wave=1
 

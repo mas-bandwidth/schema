@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_t18-table-widening-evolution.go, internal/codegen/zig/runtime/slot_t18-table-widening-evolution.zig, internal/codegen/zig/slot_t18-table-widening-evolution_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_t18-table-widening-evolution_test.go: TestSlot_Zig_T18TableWideningEvolution and TestSlot_Zig_T18TableWideningEvolutionNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=t18-table-widening-evolution surface=table wave=1
 

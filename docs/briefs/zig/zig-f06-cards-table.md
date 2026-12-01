@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_f06-cards-table.go, internal/codegen/zig/runtime/slot_f06-cards-table.zig, internal/codegen/zig/slot_f06-cards-table_test.go
 NEEDS: zig-f01-fixed-form-core, zig-t01-table-scalars, zig-t06-table-by-value-pointers, zig-t07-table-fixed-counted-arrays, zig-t15-table-packet-types
 TEST: internal/codegen/zig/slot_f06-cards-table_test.go: TestSlot_Zig_F06CardsTable and TestSlot_Zig_F06CardsTableNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F06CardsTable(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_F06CardsTable(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=f06-cards-table surface=fixed wave=1
 

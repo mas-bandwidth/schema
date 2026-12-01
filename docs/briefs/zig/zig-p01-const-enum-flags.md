@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/zig/slot_p01-const-enum-flags.go, internal/codegen/zig/runtime/slot_p01-const-enum-flags.zig, internal/codegen/zig/slot_p01-const-enum-flags_test.go
 NEEDS: none
 TEST: internal/codegen/zig/slot_p01-const-enum-flags_test.go: TestSlot_Zig_P01ConstEnumFlags and TestSlot_Zig_P01ConstEnumFlagsNegativeControl fail at base and pass at head under zig's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P01ConstEnumFlags(|NegativeControl)$" ./internal/codegen/zig/'
+DONE-WHEN: go test -tags schema_leg_zig -v -count=1 -run "^TestSlot_Zig_P01ConstEnumFlags(|NegativeControl)$" ./internal/codegen/zig/
 
 TAGS: lang=zig slot=p01-const-enum-flags surface=packet wave=1
 
