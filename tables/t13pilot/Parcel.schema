@@ -1,0 +1,28 @@
+// Parcel.schema — t13 pilot public input: a small variable (Form 1) table
+// whose union field selects between two table arms.
+package t13pilot
+
+table Alpha
+{
+    n    int32 = 5 | min = 0, max = 100000
+    text string(16)
+}
+
+table Beta
+{
+    flag  bool
+    count int32 = 9 | min = 0, max = 100000
+}
+
+union Choice
+{
+    alpha Alpha
+    beta  Beta
+}
+
+table Parcel
+{
+    id     int32 = 1 | min = 0, max = 1000000
+    choice Choice
+    tail   int32 = 2 | min = 0, max = 1000000
+}
