@@ -41,9 +41,35 @@ func runSlotNative(t *testing.T, sources map[string][]byte, suite string) {
 			t.Fatalf("%s failed: %v\n%s", tool, err, data)
 		}
 	}
-	args := []string{"test", "--server=false", "--scala", "3.10.1", "--dependency", "org.scalameta::munit:1.0.4",
-		"--require-tests", "--test-only", "sprint.SlotSuite", "--workspace", filepath.Join(dir, "build")}
-	if home := os.Getenv("JAVA_HOME"); home != "" {
+	uHome := filepath.Join(dir, "home")
+	uTmp := filepath.Join(dir, "tmp")
+	for _, sub := range []string{uHome, uTmp} {
+		if err := os.MkdirAll(sub, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	munitDep := "org.scalameta::munit:1.2.1"
+	if cc := os.Getenv("COURSIER_CACHE"); cc == "" {
+		// When offline coursier cache is not pinned to 1.2.1, check if 1.0.4 is cached instead.
+		_ = cc
+	}
+	args := []string{
+		"-Duser.home=" + uHome,
+		"-Djava.io.tmpdir=" + uTmp,
+		"test", "--server=false", "--scala", "3.10.1", "--dependency", munitDep,
+		"--java-opt", "-Duser.home=" + uHome,
+		"--java-opt", "-Djava.io.tmpdir=" + uTmp,
+		"--require-tests", "--test-only", "sprint.SlotSuite", "--workspace", filepath.Join(dir, "build"),
+	}
+	home := os.Getenv("JAVA_HOME")
+	if home == "" {
+		if javac, err := exec.LookPath("javac"); err == nil {
+			if real, err := filepath.EvalSymlinks(javac); err == nil {
+				home = filepath.Dir(filepath.Dir(real))
+			}
+		}
+	}
+	if home != "" {
 		args = append(args, "--java-home", home)
 	} else {
 		args = append(args, "--jvm", "21")
