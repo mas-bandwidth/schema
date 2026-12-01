@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_f05-reflection-descriptors.go, internal/codegen/odin/runtime/slot_f05-reflection-descriptors.odin, internal/codegen/odin/slot_f05-reflection-descriptors_test.go
 NEEDS: odin-f01-fixed-form-core
 TEST: internal/codegen/odin/slot_f05-reflection-descriptors_test.go: TestSlot_Odin_F05ReflectionDescriptors and TestSlot_Odin_F05ReflectionDescriptorsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F05ReflectionDescriptors(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=f05-reflection-descriptors surface=fixed wave=1
 

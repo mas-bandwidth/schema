@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p06-strings-bytes.go, internal/codegen/odin/runtime/slot_p06-strings-bytes.odin, internal/codegen/odin/slot_p06-strings-bytes_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p06-strings-bytes_test.go: TestSlot_Odin_P06StringsBytes and TestSlot_Odin_P06StringsBytesNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P06StringsBytes(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P06StringsBytes(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p06-strings-bytes surface=packet wave=1
 

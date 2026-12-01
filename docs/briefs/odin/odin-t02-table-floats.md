@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t02-table-floats.go, internal/codegen/odin/runtime/slot_t02-table-floats.odin, internal/codegen/odin/slot_t02-table-floats_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t02-table-floats_test.go: TestSlot_Odin_T02TableFloats and TestSlot_Odin_T02TableFloatsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T02TableFloats(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T02TableFloats(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t02-table-floats surface=table wave=1
 

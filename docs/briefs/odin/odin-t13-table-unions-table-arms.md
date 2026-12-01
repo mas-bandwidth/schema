@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t13-table-unions-table-arms.go, internal/codegen/odin/runtime/slot_t13-table-unions-table-arms.odin, internal/codegen/odin/slot_t13-table-unions-table-arms_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t13-table-unions-table-arms_test.go: TestSlot_Odin_T13TableUnionsTableArms and TestSlot_Odin_T13TableUnionsTableArmsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T13TableUnionsTableArms(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t13-table-unions-table-arms surface=table wave=1
 

@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p07-packet-arrays.go, internal/codegen/odin/runtime/slot_p07-packet-arrays.odin, internal/codegen/odin/slot_p07-packet-arrays_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p07-packet-arrays_test.go: TestSlot_Odin_P07PacketArrays and TestSlot_Odin_P07PacketArraysNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P07PacketArrays(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P07PacketArrays(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p07-packet-arrays surface=packet wave=1
 

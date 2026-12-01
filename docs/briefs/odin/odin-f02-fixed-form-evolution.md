@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_f02-fixed-form-evolution.go, internal/codegen/odin/runtime/slot_f02-fixed-form-evolution.odin, internal/codegen/odin/slot_f02-fixed-form-evolution_test.go
 NEEDS: odin-f01-fixed-form-core
 TEST: internal/codegen/odin/slot_f02-fixed-form-evolution_test.go: TestSlot_Odin_F02FixedFormEvolution and TestSlot_Odin_F02FixedFormEvolutionNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F02FixedFormEvolution(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=f02-fixed-form-evolution surface=fixed wave=1
 

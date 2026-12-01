@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t18-table-widening-evolution.go, internal/codegen/odin/runtime/slot_t18-table-widening-evolution.odin, internal/codegen/odin/slot_t18-table-widening-evolution_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t18-table-widening-evolution_test.go: TestSlot_Odin_T18TableWideningEvolution and TestSlot_Odin_T18TableWideningEvolutionNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T18TableWideningEvolution(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t18-table-widening-evolution surface=table wave=1
 

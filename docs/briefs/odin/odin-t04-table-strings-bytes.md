@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t04-table-strings-bytes.go, internal/codegen/odin/runtime/slot_t04-table-strings-bytes.odin, internal/codegen/odin/slot_t04-table-strings-bytes_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t04-table-strings-bytes_test.go: TestSlot_Odin_T04TableStringsBytes and TestSlot_Odin_T04TableStringsBytesNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T04TableStringsBytes(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t04-table-strings-bytes surface=table wave=1
 

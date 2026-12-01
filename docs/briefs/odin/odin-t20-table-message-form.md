@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t20-table-message-form.go, internal/codegen/odin/runtime/slot_t20-table-message-form.odin, internal/codegen/odin/slot_t20-table-message-form_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t20-table-message-form_test.go: TestSlot_Odin_T20TableMessageForm and TestSlot_Odin_T20TableMessageFormNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T20TableMessageForm(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T20TableMessageForm(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t20-table-message-form surface=table wave=1
 

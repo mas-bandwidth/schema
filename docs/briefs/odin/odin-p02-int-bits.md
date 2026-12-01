@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p02-int-bits.go, internal/codegen/odin/runtime/slot_p02-int-bits.odin, internal/codegen/odin/slot_p02-int-bits_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p02-int-bits_test.go: TestSlot_Odin_P02IntBits and TestSlot_Odin_P02IntBitsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P02IntBits(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P02IntBits(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p02-int-bits surface=packet wave=1
 

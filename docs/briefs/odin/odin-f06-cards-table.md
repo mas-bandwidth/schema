@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_f06-cards-table.go, internal/codegen/odin/runtime/slot_f06-cards-table.odin, internal/codegen/odin/slot_f06-cards-table_test.go
 NEEDS: odin-f01-fixed-form-core, odin-t01-table-scalars, odin-t06-table-by-value-pointers, odin-t07-table-fixed-counted-arrays, odin-t15-table-packet-types
 TEST: internal/codegen/odin/slot_f06-cards-table_test.go: TestSlot_Odin_F06CardsTable and TestSlot_Odin_F06CardsTableNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F06CardsTable(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_F06CardsTable(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=f06-cards-table surface=fixed wave=1
 

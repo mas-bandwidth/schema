@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p01-const-enum-flags.go, internal/codegen/odin/runtime/slot_p01-const-enum-flags.odin, internal/codegen/odin/slot_p01-const-enum-flags_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p01-const-enum-flags_test.go: TestSlot_Odin_P01ConstEnumFlags and TestSlot_Odin_P01ConstEnumFlagsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P01ConstEnumFlags(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P01ConstEnumFlags(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p01-const-enum-flags surface=packet wave=1
 

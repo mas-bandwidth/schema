@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p03-ranged-int.go, internal/codegen/odin/runtime/slot_p03-ranged-int.odin, internal/codegen/odin/slot_p03-ranged-int_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p03-ranged-int_test.go: TestSlot_Odin_P03RangedInt and TestSlot_Odin_P03RangedIntNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P03RangedInt(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P03RangedInt(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p03-ranged-int surface=packet wave=1
 

@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t07-table-fixed-counted-arrays.go, internal/codegen/odin/runtime/slot_t07-table-fixed-counted-arrays.odin, internal/codegen/odin/slot_t07-table-fixed-counted-arrays_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t07-table-fixed-counted-arrays_test.go: TestSlot_Odin_T07TableFixedCountedArrays and TestSlot_Odin_T07TableFixedCountedArraysNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T07TableFixedCountedArrays(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T07TableFixedCountedArrays(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t07-table-fixed-counted-arrays surface=table wave=1
 

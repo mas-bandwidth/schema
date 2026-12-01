@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t17-table-defaults-renames.go, internal/codegen/odin/runtime/slot_t17-table-defaults-renames.odin, internal/codegen/odin/slot_t17-table-defaults-renames_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t17-table-defaults-renames_test.go: TestSlot_Odin_T17TableDefaultsRenames and TestSlot_Odin_T17TableDefaultsRenamesNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T17TableDefaultsRenames(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T17TableDefaultsRenames(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t17-table-defaults-renames surface=table wave=1
 

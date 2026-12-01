@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t06-table-by-value-pointers.go, internal/codegen/odin/runtime/slot_t06-table-by-value-pointers.odin, internal/codegen/odin/slot_t06-table-by-value-pointers_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t06-table-by-value-pointers_test.go: TestSlot_Odin_T06TableByValuePointers and TestSlot_Odin_T06TableByValuePointersNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T06TableByValuePointers(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T06TableByValuePointers(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t06-table-by-value-pointers surface=table wave=1
 

@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_t19-table-retain-unknown.go, internal/codegen/odin/runtime/slot_t19-table-retain-unknown.odin, internal/codegen/odin/slot_t19-table-retain-unknown_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_t19-table-retain-unknown_test.go: TestSlot_Odin_T19TableRetainUnknown and TestSlot_Odin_T19TableRetainUnknownNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T19TableRetainUnknown(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_T19TableRetainUnknown(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=t19-table-retain-unknown surface=table wave=1
 

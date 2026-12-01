@@ -2,7 +2,7 @@ tier: pro
 PATHS: internal/codegen/odin/slot_p08-packet-structs-unions.go, internal/codegen/odin/runtime/slot_p08-packet-structs-unions.odin, internal/codegen/odin/slot_p08-packet-structs-unions_test.go
 NEEDS: none
 TEST: internal/codegen/odin/slot_p08-packet-structs-unions_test.go: TestSlot_Odin_P08PacketStructsUnions and TestSlot_Odin_P08PacketStructsUnionsNegativeControl fail at base and pass at head under odin's test runner
-DONE-WHEN: sh -c '. "$HOME/sdk/env.sh" && go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/odin/'
+DONE-WHEN: go test -tags schema_leg_odin -v -count=1 -run "^TestSlot_Odin_P08PacketStructsUnions(|NegativeControl)$" ./internal/codegen/odin/
 
 TAGS: lang=odin slot=p08-packet-structs-unions surface=packet wave=1
 
