@@ -1,0 +1,10 @@
+// Memo.schema — t12 pilot public input: a small variable (Form 1) table
+// with a bounded string and one optional scalar field.
+package t12pilot
+
+table Memo
+{
+    title string(24)
+    extra ?int32
+    stamp int32 = 3 | min = 0, max = 100000
+}
