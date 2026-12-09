@@ -58,6 +58,7 @@ Do not edit. `make map` regenerates this file. Root: [AGENTS.md](../AGENTS.md). 
 | `js-ludicrous/` | JS int128 tests | `make test-js` | `make test-js` |
 | `js-tables/` | JS table tests | `make test-js` | `make test-js` |
 | `js-view/` | JS view listing program | `make tables-js-view` | `make tables-js-view` |
+| `kotlin-packet/` | Kotlin generated packet oracle | `make kotlin-packet-oracle` | `make kotlin-packet-oracle` |
 | `lobster-runtime-home/` | Lobster runtime-home check | `make tables-lobster-runtime-home` | `make tables-lobster-runtime-home` |
 | `lua/` | Lua interpreter harness | `make test-lua` | `make test-lua` |
 | `luau-ludicrous/` | Luau int128 tests | `make test-luau` | `make test-luau` |
