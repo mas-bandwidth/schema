@@ -30,7 +30,7 @@ func tableMessageRealOrder(raw uint32) uint32 {
  if raw&0x80000000!=0{return ^raw};return raw|0x80000000
 }
 func tableMessageQuantizedCount(lo,hi,res uint32)(uint32,bool) {
- if lo&0x7f800000==0x7f800000||hi&0x7f800000==0x7f800000||res&0x7f800000==0x7f800000||res&0x80000000!=0||res&0x7fffffff==0||tableMessageRealOrder(lo)>=tableMessageRealOrder(hi){return 0,false}
+ if lo&0x7f800000==0x7f800000||hi&0x7f800000==0x7f800000||res&0x7fffffff>0x7f800000||res&0x80000000!=0||res&0x7fffffff==0||tableMessageRealOrder(lo)>=tableMessageRealOrder(hi){return 0,false}
  a,ea:=tableMessageRealParts(hi);b,eb:=tableMessageRealParts(lo)
  // hi + (-lo), aligning with guard, round and sticky bits. Since hi>lo,
  // the result is positive, even when both original endpoints are negative.
@@ -40,6 +40,7 @@ func tableMessageQuantizedCount(lo,hi,res uint32)(uint32,bool) {
  var sum uint64
  if negativeA==negativeB {sum=a+b} else if negativeA {sum=b-a} else {sum=a-b}
  delta:=tableMessageRoundReal(sum,ea);if delta&0x7f800000==0x7f800000{return 0,false}
+ if res==0x7f800000{return 1,true}
  a,ea=tableMessageRealParts(delta);b,eb=tableMessageRealParts(res)
  numerator:=a<<26;quotient:=numerator/b;if numerator%b!=0{quotient|=1}
  values:=tableMessageRoundReal(quotient,ea-eb-23)

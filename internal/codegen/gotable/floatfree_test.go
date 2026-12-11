@@ -1,8 +1,13 @@
 package gotable
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"go/scanner"
 	"go/token"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -46,7 +51,8 @@ func TestFloatTokenScanNegativeControls(t *testing.T) {
 	}
 }
 func TestFloatFreeAllForms(t *testing.T) {
-	for _, schema := range []string{
+	got := map[string]string{}
+	for fixture, schema := range []string{
 		"package probe\nconst Answer = 42\nfixed table Root { x int64 | min = -9007199254740993, max = 9007199254740993\n y uint64 }",
 		"package probe\nfixed table Root { x fixed(48,16) | min = -100, max = 100 }",
 		"package probe\nunion Choice { number int32\n other uint64 }\ntable Root { value Choice\n names [..3]string(8) }",
@@ -59,11 +65,30 @@ func TestFloatFreeAllForms(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name, src := range files {
+			sum := sha256.Sum256(src)
+			got[strconv.Itoa(fixture)+"/"+name] = hex.EncodeToString(sum[:])
 			if got := floatTokens(src); len(got) != 0 {
 				t.Errorf("%s: float operations %v", name, got)
 			}
 		}
 	}
+	raw, err := os.ReadFile("testdata/float-free-source.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want map[string]string
+	if err := json.Unmarshal(raw, &want); err != nil {
+		t.Fatal(err)
+	}
+	if len(want) == 0 || len(want) != len(got) {
+		t.Fatalf("float-free source file set: got %d want %d", len(got), len(want))
+	}
+	for name, hash := range want {
+		if got[name] != hash {
+			t.Errorf("%s source golden changed: got %s want %s", name, got[name], hash)
+		}
+	}
+
 }
 
 func TestFloatFreeForeignQuantization(t *testing.T) {
