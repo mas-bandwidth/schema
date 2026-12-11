@@ -254,18 +254,23 @@ func TestGoSharedRuntimeIsOptionalAndEquivalent(t *testing.T) {
 			if len(shared[home]) >= len(alone[home]) {
 				t.Fatalf("shared %s is %d bytes, standalone %d", home, len(shared[home]), len(alone[home]))
 			}
-			// the message form's runtime (the bit codecs, the vocabulary) is
-			// table-independent too, though it lives in <Package>TableMessage.go
-			// and not in the home file: it is imported, not copied (§8.4)
+			// Bit codecs stay shared. Vocabulary holds TableMessageShape,
+			// which omits QMin and QDelta in a float-free unit.
+			localVocabulary := false
 			if len(shared) == 0 {
 				t.Fatal("shared is empty: the loop below would check nothing")
 			}
 			for name, src := range shared {
-				for _, copied := range []string{"type TableBitReader struct", "func (r *TableBitReader) Get(", "func (v *TableVocabulary) Init("} {
+				localVocabulary = localVocabulary || bytes.Contains(src, []byte("func (v *TableVocabulary) Init("))
+				for _, copied := range []string{"type TableBitReader struct", "func (r *TableBitReader) Get("} {
 					if bytes.Contains(src, []byte(copied)) {
 						t.Fatalf("shared %s still carries a copy of %q", name, copied)
 					}
 				}
+			}
+
+			if localVocabulary != (tc.name == "variable") {
+				t.Fatalf("wrong vocabulary ownership for %s: local=%t", tc.name, localVocabulary)
 			}
 
 			// the same unit, both ways: identical wires and reports

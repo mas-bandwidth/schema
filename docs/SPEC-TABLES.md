@@ -13981,11 +13981,12 @@ to every build before the option existed. `shared` and `standalone` keep
 their meanings; any other value is refused by name, and the refusal names
 shared as the default.
 
-**One source.** A declaration is SHARED when the emitter writes it
-byte-identically for every unit shape (fixed-only, variable, every float kind, keyed arrays, unions) and nothing it names, or is named by, is
-unit-shaped. The shared package is generated from that same emitter text, not
-written beside it, and a test fails when the checked-in package and the
-emitter disagree: the two cannot drift. Everything unit-shaped (the id
+**One source.** The shared package is derived from full-runtime probes
+(fixed-only, variable, float fields, keyed arrays and unions). A unit aliases
+only declarations that its emitter writes byte-identically and whose
+dependencies are also shared. The generator derives the shared package from
+that same emitter text. A test fails when the checked-in package and the
+emitter disagree. Everything unit-shaped (the id
 capacity, the build version, the vocabulary, every descriptor, every codec) is
 still emitted into the unit.
 
@@ -14018,8 +14019,21 @@ the one-line marker Go's tooling recognises, so linters treat it as the
 generated file it is (`TestGoSharedRuntimePackageIsCurrent` holds the
 package to the emitter byte for byte).
 
+**Float-free Go units.** If no field, union payload or constant in the unit
+(including its imports) uses floating point, the generator omits floating-point
+code from its table files automatically. The registry omits
+`ViewConstant.FloatValue`, the field descriptor omits `RangeMin` and
+`RangeMax`, and the message shape omits `QMin` and `QDelta`. Integer
+bounds use the exact columns. For foreign quantized messages a reader
+computes the index count with integer arithmetic that reproduces §3.3's
+two binary32 roundings. It still validates the index before skipping it.
+
+The shared package keeps its full API and version digest. Float-free units
+use a smaller set of aliases and keep the narrower message shape, its
+vocabulary and dependent functions local. Use standalone output to avoid
+the full shared package dependency altogether.
+
 **What the package holds, and what stays in the unit.** The package holds the
-declarations the emitter writes byte-identically for every unit shape: the
 refusal reasons and the report, the bit and byte codecs, the message
 vocabulary types, and the whole fixed-form runtime (plan, run, guard chain,
 layout parse, lineage select). The VARIABLE form's machinery (the

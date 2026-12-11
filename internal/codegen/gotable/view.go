@@ -22,14 +22,14 @@ func generateViewFile(u *ir.Unit, closure map[string]bool, arms map[string]int) 
 		return strings.Compare(u.Tables[a].DeclaredName(), u.Tables[b].DeclaredName())
 	})
 	unions := slices.Sorted(maps.Keys(u.Unions))
-	g := &tableGen{unit: u, viewPacket: map[string]int{}, viewUnions: map[string]int{}, unionArmSlot: arms}
+	g := &tableGen{unit: u, anyFloat: unitHasFloat(u), viewPacket: map[string]int{}, viewUnions: map[string]int{}, unionArmSlot: arms}
 	for i, n := range types {
 		g.viewPacket[n] = i
 	}
 	for i, n := range unions {
 		g.viewUnions[n] = i
 	}
-	g.pf("%s", tableViewSource)
+	g.pf("%s", tableViewSourceForFloat(g.anyFloat))
 	if len(types) > 0 {
 		g.needsUnsafe()
 	}
@@ -214,7 +214,8 @@ func generateViewFile(u *ir.Unit, closure map[string]bool, arms map[string]int) 
 				integer = int64(c.Int.Uint64())
 			}
 		}
-		g.pf("{Name:%q,File:%q,TypeName:%q,IsFloat:%v,IntValue:%d,FloatValue:%s,%s},\n", n, viewFile(u, n), c.Storage, c.IsFloat, integer, real, viewAnnotation(c.Doc, c.Tags))
+		column := floatSource(g.anyFloat, "FloatValue:"+real+",")
+		g.pf("{Name:%q,File:%q,TypeName:%q,IsFloat:%v,IntValue:%d,%s%s},\n", n, viewFile(u, n), c.Storage, c.IsFloat, integer, column, viewAnnotation(c.Doc, c.Tags))
 	}
 	g.pf("}}\nfunc UnitView()*UnitViewInfo{return &tableUnitView}\n")
 	src, err := g.assemble()
@@ -265,13 +266,15 @@ func viewPacketDefault(st *ir.Struct) string {
 	return st.Name + "{}"
 }
 
-const tableViewSource = `// UnitView returns this build's registry. Treat its descriptors and slices as
+func tableViewSourceForFloat(anyFloat bool) string {
+	return `// UnitView returns this build's registry. Treat its descriptors and slices as
 // immutable; lookups allocate nothing. Packet-only types gain no table codec.
 // A packet dependency can use different storage from its table Row; its
 // descriptor follows that storage, so every offset remains valid for the value.
-type ViewConstant struct {Name,File,TypeName string;IsFloat bool;IntValue int64;FloatValue float64;Doc string;NumTags int32;Tags []string}
+type ViewConstant struct {Name,File,TypeName string;IsFloat bool;IntValue int64;` + floatSource(anyFloat, `FloatValue float64;`) + `Doc string;NumTags int32;Tags []string}
 type ViewVariant struct {Value uint64;Name string;Id uint64;PayloadName string;Payload func()*TableTypeInfo;Field func()*TableFieldInfo;Doc string;NumTags int32;Tags []string}
 type ViewVocabulary struct {Name,File string;Max int64;StorageBits,NumVariants int32;PayloadOffset uint32;Variants []ViewVariant;Doc string;NumTags int32;Tags []string}
 type ViewType struct {Name,File string;Table bool;Type *TableTypeInfo;Doc string;NumTags int32;Tags []string}
 type UnitViewInfo struct {Package string;ProtocolID uint64;NumTypes,NumTables,NumEnums,NumFlags,NumUnions,NumConstants int32;Types,Tables []ViewType;Enums,Flags,Unions []ViewVocabulary;Constants []ViewConstant}
 `
+}

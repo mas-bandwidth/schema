@@ -14,7 +14,8 @@ package gotable
 // form byte 3 at 0, seven reserved zeros, layout hash at 8, body at 16, then
 // the layout behind its u32 length, then the records. The child's 5-byte
 // header was the older tree; cc6e5953 writes this one.
-const tableFixedRuntime = `
+func tableFixedRuntimeForFloat(anyFloat bool) string {
+	return `
 const TableFixedForm uint8 = 3
 const TableFixedHeaderBytes = 16
 const TableFixedHashAt = 8
@@ -404,9 +405,9 @@ func tableFixedPut8(b []byte, v uint8) { b[0] = v }
 func tableFixedPut16(b []byte, v uint16) { binary.LittleEndian.PutUint16(b, v) }
 func tableFixedPut32(b []byte, v uint32) { binary.LittleEndian.PutUint32(b, v) }
 func tableFixedPut64(b []byte, v uint64) { binary.LittleEndian.PutUint64(b, v) }
-func tableFixedPutF32(b []byte, v float32) { tableFixedPut32(b, math.Float32bits(v)) }
+` + floatSource(anyFloat, `func tableFixedPutF32(b []byte, v float32) { tableFixedPut32(b, math.Float32bits(v)) }
 func tableFixedPutF64(b []byte, v float64) { tableFixedPut64(b, math.Float64bits(v)) }
-func tableFixedPut128(b []byte, lo, hi uint64) { tableFixedPut64(b, lo); tableFixedPut64(b[8:], hi) }
+`) + `func tableFixedPut128(b []byte, lo, hi uint64) { tableFixedPut64(b, lo); tableFixedPut64(b[8:], hi) }
 func tableFixedGet32(b []byte) uint32 { return binary.LittleEndian.Uint32(b) }
 func tableFixedGet64(b []byte) uint64 { return binary.LittleEndian.Uint64(b) }
 
@@ -610,8 +611,8 @@ func tableFixedRun(plan []TableFixedEntry, count int32, src, dst []byte, report 
 			// THE FLOAT RUNG IS THE ORDINARY CONVERSION (docs/SPEC-TABLES.md §3.3,
 			// §21.2): exact for a finite float32; a NaN or an infinity stays one,
 			// and the finite pass after the run refuses it.
-			binary.NativeEndian.PutUint64(dst[p.Dst:], math.Float64bits(float64(math.Float32frombits(tableFixedGet32(src[p.Src:])))))
-			report.Widened++
+` + chooseFloatSource(anyFloat, `			binary.NativeEndian.PutUint64(dst[p.Dst:], math.Float64bits(float64(math.Float32frombits(tableFixedGet32(src[p.Src:])))))
+			report.Widened++`, `			return "wire_damaged" // no floating storage exists in this unit`) + `
 		case tableFixedConst:
 			n := p.Size
 			if p.Meta != 0 {
@@ -1862,3 +1863,4 @@ func tableFixedOverlay(ptr unsafe.Pointer, n uintptr) []byte {
 
 func tableFixedOverlayOf[T any](p *T) []byte { return tableFixedOverlay(unsafe.Pointer(p), unsafe.Sizeof(*p)) }
 `
+}

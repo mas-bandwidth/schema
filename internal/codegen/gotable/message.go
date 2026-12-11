@@ -12,7 +12,7 @@ import (
 	"github.com/mas-bandwidth/schema/v3/ir"
 )
 
-func messageShapeLiteral(kind uint8, s ir.TableMessageShape) string {
+func messageShapeLiteral(kind uint8, s ir.TableMessageShape, anyFloat bool) string {
 	lo, hi := uint64(0), uint64(0)
 	if s.Base != nil {
 		v := new(big.Int).Set(s.Base)
@@ -37,14 +37,17 @@ func messageShapeLiteral(kind uint8, s ir.TableMessageShape) string {
 	if kind == 36 {
 		bits = 64
 	}
+	if !anyFloat {
+		return fmt.Sprintf("TableMessageShape{Kind:%d,Packing:%d,Bits:%d,Base:[2]uint64{0x%x,0x%x},Min:%d,Max:%d,QCount:%d}", kind, s.Packing, bits, lo, hi, s.Min, s.Max, count)
+	}
 	return fmt.Sprintf("TableMessageShape{Kind:%d,Packing:%d,Bits:%d,Base:[2]uint64{0x%x,0x%x},Min:%d,Max:%d,QMin:math.Float32frombits(0x%x),QDelta:math.Float32frombits(0x%x),QCount:%d}", kind, s.Packing, bits, lo, hi, s.Min, s.Max, math.Float32bits(s.QMin), math.Float32bits(delta), count)
 }
-func messageEntryLiteral(e ir.TableVocabularyEntry) string {
+func messageEntryLiteral(e ir.TableVocabularyEntry, anyFloat bool) string {
 	inner := "TableMessageShape{}"
 	if e.Shape.Inner != nil {
-		inner = messageShapeLiteral(e.Shape.Elem, *e.Shape.Inner)
+		inner = messageShapeLiteral(e.Shape.Elem, *e.Shape.Inner, anyFloat)
 	}
-	return fmt.Sprintf("TableMessageEntry{Id:0x%016x,Shape:%s,Element:%s}", e.Id, messageShapeLiteral(e.Kind, e.Shape), inner)
+	return fmt.Sprintf("TableMessageEntry{Id:0x%016x,Shape:%s,Element:%s}", e.Id, messageShapeLiteral(e.Kind, e.Shape, anyFloat), inner)
 }
 
 // tableMessageCoreTypes is the message form's TYPES, which the core declares:
@@ -53,16 +56,17 @@ func messageEntryLiteral(e ir.TableVocabularyEntry) string {
 // type is a declaration with no behaviour to gate (docs/SPEC-TABLES.md, "GO's optional forms").
 // Everything they DO — the methods, the announcement, the batch codec — is the
 // optional form's, in tableMessageRuntime.
-func tableMessageCoreTypes() string {
-	return goMessageCoreTypes + "\ntype TableMessageWriter struct { TableBitWriter; IndexBits int64; Over int32 }\n"
+func tableMessageCoreTypes(anyFloat bool) string {
+	return goMessageCoreTypesForFloat(anyFloat) + "\ntype TableMessageWriter struct { TableBitWriter; IndexBits int64; Over int32 }\n"
 }
 
-const goMessageCoreTypes = `
+func goMessageCoreTypesForFloat(anyFloat bool) string {
+	return `
 // TableBitWriter uses the packet wire's low-bit-first order. Measuring walks
 // the identical stream, including alignment, without touching a buffer.
 type TableBitWriter struct { Buffer []byte; Bits int64; Measuring, Overflow bool }
 type TableBitReader struct { Buffer []byte; Offset int64 }
-type TableMessageShape struct { Kind, Packing uint8; Bits int64; Base [2]uint64; Min,Max int64; QMin,QDelta float32; QCount uint32 }
+type TableMessageShape struct { Kind, Packing uint8; Bits int64; Base [2]uint64; Min,Max int64; ` + floatSource(anyFloat, `QMin,QDelta float32; `) + `QCount uint32 }
 // An entry keeps its matching own encoded-entry slot, if any, and in the
 // caller's storage the first slot for its id, the body-read duplicate marks
 // and the marks of the keyed arrays and skipped bodies that named it.
@@ -74,24 +78,26 @@ type TableMessageEntry struct { Id uint64; Shape,Element TableMessageShape; OwnS
 type TableVocabulary struct { Entries []TableMessageEntry; Count,RefBits int64; BuildVersion uint64; Announced,Refused bool; MaxBytes int64; Strict bool; bodyClock uint64; setTop int; setStarts [320]uint64; setProbes,announceProbes uint64 }
 type TableMessageReader struct { Bits TableBitReader; Vocabulary *TableVocabulary; Report TableReport; IndexBits int64 }
 `
+}
 
 // tableMessageRuntime is the message form's runtime, emitted into the home's
 // <Package>TableMessage.go: one optional file, so a unit that never speaks the
 // message form compiles without any of it.
 func tableMessageRuntime(u *ir.Unit) string {
+	anyFloat := unitHasFloat(u)
 	var b strings.Builder
 	fmt.Fprintf(&b, "const TableMessageBatchMax = 256\nconst TableMessageRefBitsHere = %d\nconst TableMessageEntriesHere = %d\n", ir.TableMessageRefBits(len(tablewire.MessageVocabulary(u))), len(tablewire.MessageVocabulary(u)))
 	fmt.Fprintf(&b, "var tableAnnouncement = [...]byte{%s}\n", byteLiterals(tablewire.Announce(u)))
 	b.WriteString("var tableMessageEntries = [...]TableMessageEntry{\n")
 	for i, e := range tablewire.MessageVocabulary(u) {
-		fmt.Fprintf(&b, "%s,OwnSlot:%d},\n", strings.TrimSuffix(messageEntryLiteral(e), "}"), i+1)
+		fmt.Fprintf(&b, "%s,OwnSlot:%d},\n", strings.TrimSuffix(messageEntryLiteral(e, anyFloat), "}"), i+1)
 	}
 	b.WriteString("}\nvar tableMessageEntryKeys = [...]string{")
 	for _, e := range tablewire.MessageVocabulary(u) {
 		fmt.Fprintf(&b, "%q,", e.Key())
 	}
 	b.WriteString("}\n")
-	runtime := goMessageRuntime
+	runtime := goMessageRuntimeForFloat(anyFloat)
 	// R8 follow-up: the announcement WRITER refuses a vocabulary past the
 	// readers' default entry maximum (docs/SPEC-TABLES.md §3.3). The refusing
 	// unit swaps in two writers that answer -1; every other unit keeps the
@@ -107,6 +113,9 @@ func tableMessageRuntime(u *ir.Unit) string {
 	// declaring table emits the runtime it emitted before.
 	if len(ir.TableIntegrityTables(u)) > 0 {
 		runtime += goMessageIntegrityRuntime
+	}
+	if !anyFloat {
+		runtime += goMessageQuantizedCountSource
 	}
 	b.WriteString(runtime)
 	return b.String()
@@ -185,7 +194,8 @@ func (g *tableGen) messageSlot(e ir.TableVocabularyEntry) int {
 	panic("message entry outside vocabulary")
 }
 
-const goMessageRuntime = `
+func goMessageRuntimeForFloat(anyFloat bool) string {
+	return `
 func (w *TableBitWriter) Put(value uint64,n int64) {
  if n<0||n>64 {w.Overflow=true;return};if n==0{return};at:=w.Bits;w.Bits+=n;if w.Bits<at {w.Overflow=true;return};if w.Measuring{return};if (w.Bits+7)/8>int64(len(w.Buffer)){w.Overflow=true;return}
  if n<64 {value&=(uint64(1)<<n)-1};index:=at>>3;shift:=at&7;head:=uint64(0);if shift!=0 {head=uint64(w.Buffer[index])&((uint64(1)<<shift)-1)};word:=head|value<<shift;need:=(shift+n+7)/8
@@ -302,7 +312,7 @@ func tableMessageShapeRead(r *TableReader,k uint8)(s TableMessageShape,ok bool) 
  s.Kind=k;s.Bits=tableMessageKindBits(k)
  switch {case k>=2&&k<=10||k>=18&&k<=29:
  if !r.Has(1){return s,false};s.Packing=r.Get8();if s.Packing==0{return s,true};if s.Packing==1&&k!=10 {n,ok:=r.Leb();if !ok||n>uint64(s.Bits){return s,false};s.Bits=int64(n);if k>=18 {if !r.Has(16){return s,false};s.Base=[2]uint64{r.Get64(),r.Get64()}}else{base,ok:=r.Leb();if !ok{return s,false};if k>=2&&k<=5 {base=uint64(int64(base>>1)^ -int64(base&1))};s.Base[0]=base};if !tableMessageBaseInsideKind(k,s.Base){return s,false};return s,true}
- if s.Packing==2&&k==10 {if !r.Has(12){return s,false};lo:=math.Float32frombits(r.Get32());hi:=math.Float32frombits(r.Get32());res:=math.Float32frombits(r.Get32());if !(lo<hi)||!(res>0){return s,false};delta:=float32(hi-lo);values:=float32(delta/res);if delta-delta!=0||values-values!=0{return s,false};if !(values>=1){values=1}else if values>4294967040.0{values=4294967040.0};s.QMin=lo;s.QDelta=delta;s.QCount=uint32(math.Ceil(float64(values)));s.Bits=tableMessageBits(uint64(s.QCount));return s,true};return s,false
+` + chooseFloatSource(anyFloat, ` if s.Packing==2&&k==10 {if !r.Has(12){return s,false};lo:=math.Float32frombits(r.Get32());hi:=math.Float32frombits(r.Get32());res:=math.Float32frombits(r.Get32());if !(lo<hi)||!(res>0){return s,false};delta:=float32(hi-lo);values:=float32(delta/res);if delta-delta!=0||values-values!=0{return s,false};if !(values>=1){values=1}else if values>4294967040.0{values=4294967040.0};s.QMin=lo;s.QDelta=delta;s.QCount=uint32(math.Ceil(float64(values)));s.Bits=tableMessageBits(uint64(s.QCount));return s,true}`, ` if s.Packing==2&&k==10 {if !r.Has(12){return s,false};lo,hi,res:=r.Get32(),r.Get32(),r.Get32();s.QCount,ok=tableMessageQuantizedCount(lo,hi,res);if !ok{return s,false};s.Bits=tableMessageBits(uint64(s.QCount));return s,true}`) + `;return s,false
  case k==12:n,ok:=r.Leb();if !ok||n>math.MaxInt32{return s,false};s.Max=int64(n)
  case k==14||k==16:if k==14 {n,ok:=r.Leb();if !ok||n>math.MaxUint32{return s,false};s.Min=int64(n)};n,ok:=r.Leb();if !ok||n>math.MaxUint32||int64(n)<s.Min{return s,false};s.Max=int64(n)
  };return s,true
@@ -336,9 +346,9 @@ func tableMessageSkip(r *TableBitReader,v *TableVocabulary,indexBits int64,e Tab
   for range n {before:=r.Offset;if !tableMessageSkip(r,v,indexBits,TableMessageEntry{Shape:e.Element},depth+1,false)||r.Offset==before{return false}};return true
  case 10:
   if s.Packing==2 {index,ok:=r.Get(s.Bits);return ok&&index<=uint64(s.QCount)}
-  raw,ok:=r.Get(32);if !ok{return false};f:=math.Float32frombits(uint32(raw));return f==f&&!math.IsInf(float64(f),0)
+` + chooseFloatSource(anyFloat, `  raw,ok:=r.Get(32);if !ok{return false};f:=math.Float32frombits(uint32(raw));return f==f&&!math.IsInf(float64(f),0)`, `  raw,ok:=r.Get(32);return ok&&uint32(raw)&0x7f800000!=0x7f800000`) + `
  case 11:
-  raw,ok:=r.Get(64);if !ok{return false};f:=math.Float64frombits(raw);return !math.IsNaN(f)&&!math.IsInf(f,0)
+` + chooseFloatSource(anyFloat, `  raw,ok:=r.Get(64);if !ok{return false};f:=math.Float64frombits(raw);return !math.IsNaN(f)&&!math.IsInf(f,0)`, `  raw,ok:=r.Get(64);return ok&&raw&0x7ff0000000000000!=0x7ff0000000000000`) + `
  }
  // A RANGED INTEGER IS RECONSTRUCTED AND HELD TO ITS ANNOUNCED KIND on the
  // skip path too (docs/SPEC-TABLES.md §3.3), by the one reconstruction the
@@ -392,7 +402,7 @@ func tableMessageReadScalar(r *TableBitReader,s TableMessageShape,out *[16]byte)
   } else if s.Bits==64 {hi=uint64(int64(lo)>>63)
   } else if s.Bits<128 {shift:=uint(64-(s.Bits-64));hi=uint64(int64(hi<<shift)>>shift)}
  }
- if s.Packing==2 {index:=uint32(lo);ratio:=float32(float32(index)/float32(s.QCount));scaled:=float32(ratio*s.QDelta);lo=uint64(math.Float32bits(float32(scaled+s.QMin)))}
+` + floatSource(anyFloat, ` if s.Packing==2 {index:=uint32(lo);ratio:=float32(float32(index)/float32(s.QCount));scaled:=float32(ratio*s.QDelta);lo=uint64(math.Float32bits(float32(scaled+s.QMin)))}`) + `
  binary.LittleEndian.PutUint64(out[:],lo);binary.LittleEndian.PutUint64(out[8:],hi);return true,false
 }
 // A quantized float outside its range is a value the writer refuses
@@ -400,11 +410,12 @@ func tableMessageReadScalar(r *TableBitReader,s TableMessageShape,out *[16]byte)
 // ranged value whose offset from its base does not fit its bits, a flags bit
 // past the declared W among them: a writer never truncates (§5).
 func tableMessageWriteScalar(w *TableBitWriter,over *int32,s TableMessageShape,lo,hi uint64) {
- if s.Packing==1 {borrow:=uint64(0);if lo<s.Base[0]{borrow=1};lo-=s.Base[0];hi-=s.Base[1]+borrow;if s.Kind>=18 {if s.Bits<64&&(hi!=0||lo>>uint(s.Bits)!=0)||s.Bits>=64&&s.Bits<128&&hi>>uint(s.Bits-64)!=0{*over++}}else if s.Bits<64&&lo>>uint(s.Bits)!=0{*over++}};if s.Packing==2 {value:=math.Float32frombits(uint32(lo));ratio:=float32((value-s.QMin)/s.QDelta);if !(ratio>=0){ratio=0;*over++}else if !(ratio<=1){ratio=1;*over++};scaled:=float32(ratio*float32(s.QCount));lo=uint64(min(uint32(math.Floor(float64(float32(scaled+0.5)))),s.QCount))};w.Put(lo,min(s.Bits,64));if s.Bits>64{w.Put(hi,s.Bits-64)}
+ if s.Packing==1 {borrow:=uint64(0);if lo<s.Base[0]{borrow=1};lo-=s.Base[0];hi-=s.Base[1]+borrow;if s.Kind>=18 {if s.Bits<64&&(hi!=0||lo>>uint(s.Bits)!=0)||s.Bits>=64&&s.Bits<128&&hi>>uint(s.Bits-64)!=0{*over++}}else if s.Bits<64&&lo>>uint(s.Bits)!=0{*over++}};` + floatSource(anyFloat, `if s.Packing==2 {value:=math.Float32frombits(uint32(lo));ratio:=float32((value-s.QMin)/s.QDelta);if !(ratio>=0){ratio=0;*over++}else if !(ratio<=1){ratio=1;*over++};scaled:=float32(ratio*float32(s.QCount));lo=uint64(min(uint32(math.Floor(float64(float32(scaled+0.5)))),s.QCount))}`) + `;w.Put(lo,min(s.Bits,64));if s.Bits>64{w.Put(hi,s.Bits-64)}
 }
 func tableMessageBatchOpen(v *TableVocabulary,data []byte,report *TableReport)(TableMessageReader,int64) {r:=TableMessageReader{Vocabulary:v,Report:*report};defer func(){*report=r.Report}();if len(data)==0{r.Report.Refuse(TableRefuseWireDamaged,"");return r,-1};if data[0]!=2{tableMessageRefuse(&r.Report,"newer_form");return r,-1};if v==nil||!v.Announced {tableMessageRefuse(&r.Report,"no_vocabulary");return r,-1};if len(data)<2{r.Report.Refuse(TableRefuseWireDamaged,"");return r,-1};r.Bits.Buffer=data[2:];return r,int64(data[1])+1}
 func tableMessageBatchClose(r *TableMessageReader)bool {if !r.Bits.Align()||r.Bits.Offset!=int64(len(r.Bits.Buffer))*8 {r.Report.Refuse(TableRefuseWireDamaged,"");return false};return true}
 `
+}
 
 // goMessageIntegrityRuntime is §2.14's message-form half (docs/SPEC-TABLES.md
 // §3.3): the BATCH of a table that declares `integrity` carries one CRC-32C

@@ -233,7 +233,9 @@ fixed table Root {
 	t.Run("declared_shapes", func(t *testing.T) {
 		t.Parallel()
 		slowtest.Gate(t, "the Go toolchain (it compiles and runs the generated unit)")
-		out, err := runGeneratedEdited(t, probeSchema, declaredShapesProbeTest, nil)
+		// Include the float columns for the signed-zero and derived
+		// QMin/QDelta checks. Float-free readers retain only QCount.
+		out, err := runGeneratedEdited(t, probeSchema+"const Scale float32 = 1.0\n", declaredShapesProbeTest, nil)
 		if err != nil {
 			t.Fatalf("generated test failed: %v\n%s", err, out)
 		}

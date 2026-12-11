@@ -100,7 +100,7 @@ func t16GoR31(t *testing.T) {
 	// anywhere"). Pinned on the emitted runtime text so the width holds
 	// unconditionally, not only where a fixture ordinal needs it: a lane
 	// stamped above MaxUint32 must survive (the reader finding on this card).
-	rt := t02GoNorm(tableFixedRuntime)
+	rt := t02GoNorm(tableFixedRuntimeForFloat(true))
 	t02GoHas(t, rt, "Arg uint64", "R31 the guard's ordinal lane is full width (FIXED-FORM-ALGORITHM.md §4.1)")
 	t02GoHas(t, rt, "Arg2 uint64", "R31 the outer guard's ordinal lane is full width (FIXED-FORM-ALGORITHM.md §4.1)")
 

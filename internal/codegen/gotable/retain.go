@@ -50,8 +50,8 @@ func (g *tableGen) emitRetainRuntime() {
 	}
 }
 
-func tableRuntimeForUnit(regional bool) string {
-	s := tableRuntime()
+func tableRuntimeForUnit(regional, anyFloat bool) string {
+	s := tableRuntime(anyFloat)
 	if regional {
 		s = tableSourceReplace(s, "type TableTypeInfo struct {", "type TableTypeInfo struct {\nSaveBodyRetain func(*TableRetainWriter,unsafe.Pointer)bool\nLoadBodyRetain func(TableRetainReader,unsafe.Pointer)bool", 1)
 	}
@@ -140,7 +140,7 @@ func (g *tableGen) emitRetainMember(st *ir.Struct) {
 	if !g.regional {
 		return
 	}
-	side := &tableGen{unit: g.unit, file: g.file, owner: st, regional: true, retain: true, unionArmSlot: g.unionArmSlot, idOrdinal: g.idOrdinal}
+	side := &tableGen{unit: g.unit, anyFloat: g.anyFloat, file: g.file, owner: st, regional: true, retain: true, unionArmSlot: g.unionArmSlot, idOrdinal: g.idOrdinal}
 	side.emitTableMeasure(st)
 	side.emitTableWrite(st)
 	side.emitTableRead(st)
