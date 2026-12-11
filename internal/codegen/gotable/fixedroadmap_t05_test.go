@@ -7,7 +7,7 @@ package gotable
 // text in the USED units") and its fix 11 (the CONTENT refuses by name),
 // docs/SPEC-TABLES.md §3.4's text rows, and docs/FIXED-FORM-VERSIONING-TESTS.md.
 //
-// GO/C3 AND GO/C4 ARE READ OFF THE EMITTED SOURCE (tableFixedRuntime,
+// GO/C3 AND GO/C4 ARE READ OFF THE EMITTED SOURCE (tableFixedRuntimeForFloat(true),
 // the package-scoped runtime the module carries). GO/R24 IS NOT: a string match
 // over the source cannot bite on a validator that ACCEPTS ill-formed bytes, so
 // t05GoR24 GENERATES the table unit and RUNS a probe against the package-scoped
@@ -51,7 +51,7 @@ func TestFixedRoadmapGoT05Evolution(t *testing.T) {
 // carries. A missing symbol is red by name rather than vacuous.
 func t05Run(t *testing.T) string {
 	t.Helper()
-	src := funcSource(tableFixedRuntime, "func tableFixedRun(")
+	src := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedRun(")
 	if src == "" {
 		t.Fatal("t05: the emitted runtime carries no tableFixedRun")
 	}
@@ -62,7 +62,7 @@ func t05Run(t *testing.T) string {
 // runner writes any destination bytes.
 func t05Refusal(t *testing.T) string {
 	t.Helper()
-	src := funcSource(tableFixedRuntime, "func tableFixedTextRefusal(")
+	src := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedTextRefusal(")
 	if src == "" {
 		t.Fatal("t05: the emitted runtime carries no tableFixedTextRefusal")
 	}
@@ -95,7 +95,7 @@ func t05GoC3(t *testing.T) {
 // verdict the packet reader gives, this form having no `L` to continue past".
 func t05GoC4(t *testing.T) {
 	refusal := t05Refusal(t)
-	t05Has(t, tableFixedRuntime, "func tableFixedTextIllFormed(", "the runtime validates text content over the used units (§5.4 fix 11)")
+	t05Has(t, tableFixedRuntimeForFloat(true), "func tableFixedTextIllFormed(", "the runtime validates text content over the used units (§5.4 fix 11)")
 	t05Has(t, refusal, "tableFixedTextIllFormed(", "the pre-scan asks whether the used units are the text its kind says (§4.5)")
 	t05Has(t, refusal, "TableRefuseTextIllFormed.Error()", "a content violation refuses BY NAME `text_ill_formed` (§4.5, §5.8 row 8)")
 	// The refusal propagates: the run returns the reason and the load refuses
@@ -125,7 +125,7 @@ func t05GoC4(t *testing.T) {
 // TFixedLoad, feeding it the bytes utf8.Valid refuses.
 func t05GoR24(t *testing.T) {
 	refusal := t05Refusal(t)
-	ill := funcSource(tableFixedRuntime, "func tableFixedTextIllFormed(")
+	ill := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedTextIllFormed(")
 	if ill == "" {
 		t.Fatal("t05: the emitted runtime carries no tableFixedTextIllFormed")
 	}

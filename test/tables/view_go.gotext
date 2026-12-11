@@ -1,10 +1,16 @@
 package VIEW_PACKAGE
-import("fmt";"math";"os";"strings";"testing")
+import("fmt";"math";"reflect";"os";"strings";"testing")
 func viewAnnotationTest(doc string,tags []string)string{return fmt.Sprintf("tags=[%s] doc=%s",strings.Join(tags,","),strings.NewReplacer("\\","\\\\","\n","\\n").Replace(doc))}
+// Float-free registries omit FloatValue entirely. A floating constant
+// always has the column, including when its bit pattern is negative zero.
+func viewFloatBits(c ViewConstant)uint64{
+ if !c.IsFloat{return 0}
+ return math.Float64bits(reflect.ValueOf(c).FieldByName("FloatValue").Float())
+}
 func viewListingTest(v *UnitViewInfo)string{
  var b strings.Builder
  fmt.Fprintf(&b,"unit package=%s protocol=%016x\n",v.Package,v.ProtocolID)
- for _,c:=range v.Constants{fmt.Fprintf(&b,"constant %s file=%s type=%s float=%v int=%d real=%016x %s\n",c.Name,c.File,c.TypeName,c.IsFloat,c.IntValue,math.Float64bits(c.FloatValue),viewAnnotationTest(c.Doc,c.Tags))}
+ for _,c:=range v.Constants{fmt.Fprintf(&b,"constant %s file=%s type=%s float=%v int=%d real=%016x %s\n",c.Name,c.File,c.TypeName,c.IsFloat,c.IntValue,viewFloatBits(c),viewAnnotationTest(c.Doc,c.Tags))}
  for _,set:=range []struct{name,row string;v []ViewVocabulary}{{"enum","variant",v.Enums},{"flags","bit",v.Flags}}{
  for _,e:=range set.v{fmt.Fprintf(&b,"%s %s file=%s max=%d bits=%d variants=%d %s\n",set.name,e.Name,e.File,e.Max,e.StorageBits,e.NumVariants,viewAnnotationTest(e.Doc,e.Tags));for _,r:=range e.Variants{fmt.Fprintf(&b,"%s %s %s %d %s id=%016x %s\n",set.name,e.Name,set.row,r.Value,r.Name,r.ID,viewAnnotationTest(r.Doc,r.Tags))}}}
  for _,u:=range v.Unions{

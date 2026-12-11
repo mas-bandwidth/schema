@@ -56,10 +56,10 @@ func generateJsonFiles(u *ir.Unit, closure map[string]bool, home string) (map[st
 	b.WriteString("// never coerced. The canonical text ends with exactly ONE newline, which the\n")
 	b.WriteString("// writer emits and the reader accepts with or without (§16.1).\n\n")
 	fmt.Fprintf(&b, "package %s\n\n", u.Package)
-	// THE WALKER IS THE SAME BYTES IN EVERY UNIT (make tables-go-json-walk), so
+	// Walkers of the same feature profile use identical bytes. As before,
 	// kind 36's text form is part of it whether or not the unit declares a
 	// timestamp
-	walk := tableJSONWalkSource
+	walk := tableJSONWalkSourceForFloat(unitHasFloat(u))
 	if unitHasRequired(u) {
 		walk = tableJSONRequiredWalk(walk, u)
 	}
@@ -452,9 +452,9 @@ func tableJSONNameIn(names []string, name string) bool {
 	return b.String()
 }
 
-// tableJSONWalkSource is the walker. It reads and writes ONLY the columns
-// every generated descriptor carries, so its text never varies with the unit.
-const tableJSONWalkSource = `// ---- json walk: begin ----
+// Each JSON walker reads only the columns available in its feature profile.
+func tableJSONWalkSourceForFloat(anyFloat bool) string {
+	return `// ---- json walk: begin ----
 
 const (
 	tableJSONMaxDepth = 128
@@ -475,8 +475,8 @@ const (
 // reader then counts as unknown, turning a refusal into a silent loss.
 func tableJSONNamed(name string) bool { return name != "" && name != "???" }
 
-func tableJSONFinite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
-
+` + floatSource(anyFloat, `func tableJSONFinite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+`) + `
 // tableJSONCount is a counted field's companion: a string's length, a bytes'
 // length, a counted array's count. Bounded by the declared extent on the way
 // out, so a storage invariant a caller broke cannot walk off the end. A
@@ -943,7 +943,7 @@ func tableJSONWriteSigned(out *tableJSONOut, value int64) {
 	tableJSONWriteUnsigned(out, uint64(value))
 }
 
-// A float writes at the SHORTEST precision that reads back as the same value at
+` + floatSource(anyFloat, `// A float writes at the SHORTEST precision that reads back as the same value at
 // the field's own width, so a round trip is exact and a text stays readable.
 // Non-finite values have no JSON spelling at all, and the writer REFUSES rather
 // than losing one silently — the same rule measure and save already apply to an
@@ -970,7 +970,7 @@ func tableJSONWriteFloat(out *tableJSONOut, value float64, single bool) bool {
 	}
 }
 
-// tableJSONWriteScalar writes one scalar at one storage address: a nested
+`) + `// tableJSONWriteScalar writes one scalar at one storage address: a nested
 // object, a union, a vocabulary, or a number.
 func tableJSONWriteScalar(out *tableJSONOut, storage unsafe.Pointer, f *TableFieldInfo, depth int32) bool {
 
@@ -1088,7 +1088,7 @@ func tableJSONWriteScalar(out *tableJSONOut, storage unsafe.Pointer, f *TableFie
 			out.text("false")
 		}
 		return true
-	case 10, 11:
+` + floatSource(anyFloat, `	case 10, 11:
 		// a float32's range is compared in float32, as the binary writers compare it (widening to float64 is exact)
 		value, low, high := float64(*(*float32)(storage)), float64(float32(f.RangeMin)), float64(float32(f.RangeMax))
 		if f.Kind == 11 {
@@ -1100,7 +1100,7 @@ func tableJSONWriteScalar(out *tableJSONOut, storage unsafe.Pointer, f *TableFie
 			value += 0 // a compressed float's -0 is written as +0, and -0 + 0 is +0 (docs/SPEC-TABLES.md §3.3)
 		}
 		return tableJSONWriteFloat(out, value, f.Kind == 10)
-	case 2, 3, 4:
+`) + `	case 2, 3, 4:
 		tableJSONWriteSigned(out, tableJSONGetSigned(storage, f.ElemSize))
 		return true
 	case 5:
@@ -1781,7 +1781,7 @@ func tableJSONNumberToken(token []byte) []byte {
 	return strconv.AppendInt(out, max(-100000, min(scale, 100000)), 10)
 }
 
-// the token's exact double. Go's strconv is locale-free, so unlike the C++
+` + floatSource(anyFloat, `// the token's exact double. Go's strconv is locale-free, so unlike the C++
 // walk's strtod there is no decimal point to cross on the way in.
 func tableJSONTokenDouble(token []byte, single bool) float64 {
 	bits := 64
@@ -1794,7 +1794,7 @@ func tableJSONTokenDouble(token []byte, single bool) float64 {
 	value, _ := strconv.ParseFloat(unsafe.String(&bounded[0], len(bounded)), bits)
 	return value
 }
-
+`) + `
 // tableJSONTokenInteger is the token's exact integer, parsed digit by digit so
 // no width and no locale can move it. Saturation is reported as a clamp, the
 // wire's rule for a value outside what the reader can hold (§4).
@@ -2264,7 +2264,7 @@ func tableJSONReadScalar(in *tableJSONIn, storage unsafe.Pointer, f *TableFieldI
 		}
 		return tableJSONReadWide(in, token, storage, f)
 	}
-	if f.Kind == 10 || f.Kind == 11 {
+` + floatSource(anyFloat, `	if f.Kind == 10 || f.Kind == 11 {
 		single := f.Kind == 10
 		value := tableJSONTokenDouble(token, single)
 		// A magnitude the field's format cannot hold is the WRONG SHAPE for the
@@ -2304,7 +2304,7 @@ func tableJSONReadScalar(in *tableJSONIn, storage unsafe.Pointer, f *TableFieldI
 			*(*float64)(storage) = value
 		}
 		return true
-	}
+	}`) + `
 	// AN INTEGER TAKES AN INTEGER TOKEN ONLY (§16.2): digits, an optional
 	// minus, no fraction, no exponent, not -0. The digits are the value.
 	if !tableJSONIntegerToken(token) {
@@ -2896,6 +2896,7 @@ func tableJSONWrite(value unsafe.Pointer, info *TableTypeInfo, buffer []byte, op
 // ---- json walk: end ----
 
 `
+}
 
 // timestampParserSource is the source text of internal/rfc3339's parser,
 // embedded in the compiler so the generated reader carries the same parser the

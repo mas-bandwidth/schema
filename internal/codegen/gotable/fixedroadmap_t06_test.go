@@ -217,7 +217,7 @@ fixed table T
 // the leg does carry, the compare at the tag's own width through ArgW and the
 // 64-bit temporary, is asserted below and end-to-end.
 func t06GoR31(t *testing.T) {
-	rt := t02GoNorm(tableFixedRuntime)
+	rt := t02GoNorm(tableFixedRuntimeForFloat(true))
 	t02GoHas(t, rt, "func tableFixedTagAt(src []byte, at uint32, w uint8) uint64",
 		"R31 the guard load returns a 64-bit temporary")
 	t02GoHas(t, rt, "n := tableFixedArgWidth(w)", "R31 the guard reads at its own width, clamped")
@@ -251,7 +251,7 @@ func t06GoR31(t *testing.T) {
 // (docs/FIXED-FORM-ALGORITHM.md §4.5). (Also held end-to-end by
 // TestFixedFormHostileBoolByte.)
 func t06GoC12(t *testing.T) {
-	t02GoHas(t, t02GoNorm(tableFixedRuntime),
+	t02GoHas(t, t02GoNorm(tableFixedRuntimeForFloat(true)),
 		"if src[p.Src+k] > 1 { return TableRefuseWireDamaged.Error() }",
 		"C12 a bool byte other than 0 or 1 refuses")
 }
@@ -278,11 +278,11 @@ fixed table T
 // t06GoR17 holds R17: a bool or present byte that is not 0/1 refuses in the
 // pre-scan, and the run's bool op moves no counter.
 func t06GoR17(t *testing.T) {
-	scan := t02GoNorm(funcSource(tableFixedRuntime, "func tableFixedTextRefusal("))
+	scan := t02GoNorm(funcSource(tableFixedRuntimeForFloat(true), "func tableFixedTextRefusal("))
 	if !strings.Contains(scan, "case tableFixedBool:") || !strings.Contains(scan, "return TableRefuseWireDamaged.Error()") {
 		t.Error("R17: the pre-scan does not refuse a bool byte other than 0 or 1")
 	}
-	run := t02GoNorm(funcSource(tableFixedRuntime, "func tableFixedRun("))
+	run := t02GoNorm(funcSource(tableFixedRuntimeForFloat(true), "func tableFixedRun("))
 	if strings.Contains(t02GoBlock(t, run, "case tableFixedTag, tableFixedBool:", "case tableFixedCount:"), "report.") {
 		t.Error("R17: the bool op moves a counter")
 	}
@@ -296,7 +296,7 @@ func t06GoR17(t *testing.T) {
 // §4.5). The count op reads a 32-bit word and refuses a value past the plan's
 // bound before any destination byte is written.
 func t06GoC1(t *testing.T) {
-	rt := t02GoNorm(tableFixedRuntime)
+	rt := t02GoNorm(tableFixedRuntimeForFloat(true))
 	countCase := funcSource(rt, "func tableFixedTextRefusal(")
 	if countCase == "" {
 		t.Fatal("C1: total pre-scan is not emitted")
@@ -311,7 +311,7 @@ func t06GoC1(t *testing.T) {
 // REFUSES `count_over_bound`. docs/SPEC-TABLES.md §3.4: a counted array's bound
 // is the declared maximum and a count past it is refused by name.
 func t06GoC2(t *testing.T) {
-	rt := t02GoNorm(tableFixedRuntime)
+	rt := t02GoNorm(tableFixedRuntimeForFloat(true))
 	countCase := funcSource(rt, "func tableFixedTextRefusal(")
 	if countCase == "" {
 		t.Fatal("C: total pre-scan is not emitted")

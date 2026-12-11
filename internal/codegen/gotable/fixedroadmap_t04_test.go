@@ -497,7 +497,7 @@ func t04GoE9(t *testing.T) {
 // pre-scan the compiled read runs over the record's source, before any
 // destination byte (§4.5, §4.6).
 func t04GoR16(t *testing.T) {
-	run := funcSource(tableFixedRuntime, "func tableFixedRun(")
+	run := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedRun(")
 	if run == "" {
 		t.Fatal("R16: tableFixedRun is not emitted")
 	}
@@ -507,7 +507,7 @@ func t04GoR16(t *testing.T) {
 	if n := strings.Count(run, "report.KindMismatch++"); n != 0 {
 		t.Errorf("R16: the record loop counts KindMismatch %d times; that census is COMPILE's, once per endpoint", n)
 	}
-	refusal := funcSource(tableFixedRuntime, "func tableFixedTextRefusal(")
+	refusal := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedTextRefusal(")
 	if refusal == "" {
 		t.Fatal("R16: the total bounds/text pre-scan is not emitted")
 	}

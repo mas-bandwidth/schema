@@ -82,7 +82,7 @@ func parseProbeWalk(name, schema string) (walkProfile, error) {
 // canonicalWalkProfiles derives the closed set of generic Go JSON walker
 // profiles from dummy walkprobe0 schemas (zero corpus table or field names).
 // Pruning unreachable private helpers (prune.go) and the zero-cost feature
-// seams (required, text-list/total, unbounded text, optional map, timestamp)
+// seams (float, required, text-list/total, unbounded text, optional map, timestamp)
 // partition units into these exact generic profiles without specializing any
 // declaration to a unit's tables or fields.
 var canonicalWalkProfiles = sync.OnceValues(func() ([]walkProfile, error) {
@@ -153,9 +153,14 @@ table ProbeArr | json="array" {
 `,
 		},
 	}
-	out := make([]walkProfile, 0, len(specs))
+	out := make([]walkProfile, 0, 2*len(specs))
 	for _, sp := range specs {
 		pr, err := parseProbeWalk(sp.name, sp.schema)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, pr)
+		pr, err = parseProbeWalk(sp.name+"-float", sp.schema+"const FloatProbe float64 = 1.5\n")
 		if err != nil {
 			return nil, err
 		}
@@ -272,13 +277,13 @@ func TestGoJsonWalkIsOneGenericRuntime(t *testing.T) {
 		paths       []string
 		wantProfile string
 	}{
-		{"a1", []string{"test/tables/A1.schema"}, "fixed-only"},
-		{"v1", []string{"test/tables/V1.schema"}, "fixed-only"},
+		{"a1", []string{"test/tables/A1.schema"}, "fixed-only-float"},
+		{"v1", []string{"test/tables/V1.schema"}, "fixed-only-float"},
 		{"blobs", []string{"tables/blobs"}, "variable-only"},
 		{"p2", []string{"test/tables/P2.schema"}, "variable-only"},
 		{"pointers", []string{"tables/pointers"}, "fixed-and-variable"},
-		{"examples", []string{"tables/examples"}, "fixed-and-variable"},
-		{"cooktorture", []string{"test/tables/cooktorture/CookTorture.schema"}, "fixed-and-variable-text-forms"},
+		{"examples", []string{"tables/examples"}, "fixed-and-variable-float"},
+		{"cooktorture", []string{"test/tables/cooktorture/CookTorture.schema"}, "fixed-and-variable-text-forms-float"},
 		{"featurewitnesses", []string{"testdata/conformance/feature-witnesses/full/Features.schema"}, "variable-all-seams"},
 	} {
 		t.Run(tc.unit, func(t *testing.T) {
