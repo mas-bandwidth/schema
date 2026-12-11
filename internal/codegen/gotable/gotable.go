@@ -1375,14 +1375,12 @@ func (g *tableGen) emitTimestampAccessors(st *ir.Struct) {
 
 // ---- the shared Go runtime (docs/SPEC-TABLES.md §8.4) ----
 //
-// Shared is the default: a unit's home file imports tables/goruntime for the
-// declarations the emitter writes identically for EVERY unit shape, instead of
-// carrying a copy of them. Standalone is the named option and stays
-// byte-identical to every build before the option existed. There is one
-// source: the package's text is the emitter's own text for those declarations
-// (sharedRuntime derives it from the emitter's output for the probe units
-// below), so the package and the inline copy cannot drift, and a test fails
-// when the checked-in package and the emitter disagree.
+// Shared is the default. A unit's home file imports tables/goruntime
+// for declarations common to its profile and the full runtime package.
+// Float-free units keep their narrower vocabulary and dependents local.
+// Standalone units carry the entire runtime for their profile inline.
+// The same emitter provides the package source through the probes below.
+// A test compares it with the checked-in package byte for byte.
 
 // SharedRuntimeImport is the import path of the shared Go runtime package.
 const SharedRuntimeImport = "github.com/mas-bandwidth/schema/v3/tables/goruntime"

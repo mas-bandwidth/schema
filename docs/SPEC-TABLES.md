@@ -13405,20 +13405,37 @@ fixed field's `F` (`frac_bits`, 0 for every other kind), and the declared
 range on the raw scale — a fixed field's whole-unit bounds shifted by `F`, a
 128-bit integer's bounds as declared — as two 128-bit two's-complement
 values in 64-bit lanes (`wide`, NULL where the declaration bounds nothing,
-which is a bare `uint128`, and for every kind below `18`). The `double`
-range columns still carry the declared bounds for a walker that only shows
+which is a bare `uint128`, and for every kind below `18`). Where present, the
+`double` range columns carry the declared bounds for a walker that only shows
 them — whole units for a fixed field — and the two exact columns are what
 let the text form (§16) read and write these kinds without a double on the
 path, and without parsing `type_name`.
 
-**An integer field carries its EXACT RANGE, beside the `double` pair.** A
+**An integer field carries its exact range.** A
 ranged integer's bounds — a signed `TInt`'s as two `int64` columns, an
 unsigned `TInt`'s and a `bits(N)`'s as two `uint64` columns — are carried
 exactly, because a `double` cannot hold every int64 or uint64 value and a
-bound past 2^53 loses precision. The `double` columns keep the declared
-bounds for a walker that only shows them, and stay for float and fixed-point
-ranges. The exact columns are what let the text form (§16) hold an integer
-read to its declared range without a double on the path.
+bound past 2^53 can lose precision. The Go text reader uses
+`RangeIntMin`/`RangeIntMax` or `RangeUintMin`/`RangeUintMax` for these
+comparisons even if another field uses floating point. The wide kinds
+use the exact raw bounds above.
+
+**Conditional Go and C++ API.** The generator checks the whole unit,
+including imports, union payloads and constants. If it contains no
+floating-point fields or constants, the following members are absent.
+
+| Record | Go | C++ |
+|---|---|---|
+| `TableFieldInfo` | `RangeMin`, `RangeMax` | `range_min`, `range_max` |
+| `ViewConstant` (§8.3) | `FloatValue` | `float_value` |
+| Message metadata (§3.3) | `TableMessageShape.QMin`, `QDelta` | `TableMessageEntry.qmin`, `qdelta`, `elem_qmin`, `elem_qdelta` |
+
+The exact integer columns and quantization counts remain available.
+Adding the first float or removing the last one changes the generated
+source API and record layout. Regenerate and rebuild consumers together.
+An ordinary runtime branch on `IsFloat` or `is_float` cannot guard a
+reference to an absent member. Generic tools need a compile-time member
+check or reflection. The wire format remains the same.
 
 **An optional field carries its presence companion.** `optional` marks the
 field and `present_offset` names the `<field>_present` bool, exactly as
@@ -13645,7 +13662,7 @@ itself through `*Node` is expressible directly: no first-use link, which
 could not have been written both race-free and recursion-safe, and no
 mutable state anywhere on the surface.
 
-**Go's spelling is ONE descriptor struct for every unit.** `TableFieldInfo`
+**Go always declares the pointer columns.** `TableFieldInfo`
 declares `Pointer` and `TargetId`, and `TableTypeInfo` declares `Variable`,
 on every descriptor, a pointer-free unit included, with false and zero where
 no pointer exists; a pointer-free unit carries the columns only because its
@@ -13778,7 +13795,7 @@ struct ViewConstant
     const char * type_name;  // declared storage: "int64", "float64", "int32", ...
     bool is_float;
     int64_t int_value;       // the folded value; float_value when is_float
-    double float_value;
+    double float_value;     // only in float-bearing C++ units (§8.1)
     const char * doc;        // the `///` block above it, verbatim (SPEC §4.1);
                              // "" when there is none, never NULL (§8.1)
     int32_t num_tags;             // the declaration's tags (SPEC §4.2), in
@@ -13976,9 +13993,8 @@ home file imports `tables/goruntime` in this module
 (`github.com/mas-bandwidth/schema/v3/tables/goruntime`) and aliases the
 shared declarations in (`runtime` unset, empty or `shared`). With the
 generator option `runtime: standalone` the unit instead carries the
-table-independent runtime in its home file, and that output is byte-identical
-to every build before the option existed. `shared` and `standalone` keep
-their meanings; any other value is refused by name, and the refusal names
+table-independent runtime in its home file. Both modes use the conditional
+API in §8.1. Any other value is refused by name, and the refusal names
 shared as the default.
 
 **One source.** The shared package is derived from full-runtime probes
