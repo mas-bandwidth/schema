@@ -107,11 +107,20 @@ func (v *viewGen) header(u *ir.Unit, g *tableGen) string {
 	for _, f := range u.Files {
 		fmt.Fprintf(&h, "#include \"%sTable.h\"\n", f.Base)
 	}
+	if g.anyFloat {
+		h.WriteString("\n#define TABLE_HAS_FLOAT 1\n")
+	} else {
+		h.WriteString("\n#define TABLE_HAS_FLOAT 0\n")
+	}
 	fmt.Fprintf(&h, "\nnamespace %s {\n\n", u.Package)
 	if g.anyFloat {
 		h.WriteString(viewRecords)
 	} else {
-		h.WriteString(strings.Replace(viewRecords, "    double float_value;\n", "", 1))
+		const floatField = "    double float_value;\n"
+		if strings.Count(viewRecords, floatField) != 1 {
+			panic("cpptable: viewRecords float_value marker count != 1")
+		}
+		h.WriteString(strings.Replace(viewRecords, floatField, "", 1))
 	}
 	if len(v.outside) > 0 {
 		h.WriteString("// THE TYPES NO TABLE REACHES (docs/SPEC-TABLES.md §8.2). A `type` a table\n")

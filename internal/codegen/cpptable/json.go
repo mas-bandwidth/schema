@@ -6390,10 +6390,10 @@ func tableJsonWalkSourceFor(anyFloat bool) string {
 	}
 	s := tableJsonWalkSource
 	cutBetween := func(startMarker, endMarker, replacement string) {
-		i := strings.Index(s, startMarker)
-		if i < 0 {
-			panic("cpptable: json float start marker not found: " + startMarker)
+		if strings.Count(s, startMarker) != 1 {
+			panic("cpptable: json float start marker count != 1: " + startMarker)
 		}
+		i := strings.Index(s, startMarker)
 		j := strings.Index(s[i:], endMarker)
 		if j < 0 {
 			panic("cpptable: json float end marker not found: " + endMarker)
@@ -6432,6 +6432,9 @@ func tableJsonWalkSourceFor(anyFloat bool) string {
 	)
 	// 6. TableJsonInterpret: forward-declare TableJsonInterpretExact and delegate to it
 	const interpHeader = "inline TableJsonInteger TableJsonInterpret( const char * token, int32_t length, bool integral )"
+	if strings.Count(s, interpHeader) != 1 {
+		panic("cpptable: json float interpHeader marker count != 1")
+	}
 	s = strings.Replace(s, interpHeader, "inline TableJsonInteger TableJsonInterpretExact( const char * token, int32_t length );\n\n"+interpHeader, 1)
 	cutBetween(
 		"    const double d = TableJsonTokenDouble( token, length, false );",

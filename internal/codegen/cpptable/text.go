@@ -1921,10 +1921,10 @@ func tableTextFormRuntimeFor(anyFloat bool) string {
 	}
 	s := tableTextFormRuntime
 	cutBetween := func(startMarker, endMarker, replacement string) {
-		i := strings.Index(s, startMarker)
-		if i < 0 {
-			panic("cpptable: text float start marker not found: " + startMarker)
+		if strings.Count(s, startMarker) != 1 {
+			panic("cpptable: text float start marker count != 1: " + startMarker)
 		}
+		i := strings.Index(s, startMarker)
 		j := strings.Index(s[i:], endMarker)
 		if j < 0 {
 			panic("cpptable: text float end marker not found: " + endMarker)

@@ -2360,7 +2360,13 @@ func tableFixedRuntimeFor(anyFloat bool) string {
 	if anyFloat {
 		return tableFixedRuntime
 	}
-	s := strings.Replace(tableFixedRuntime, `inline void TableFixedPutF32( uint8_t * b, float v )
+	replaceOnce := func(src, old, repl, label string) string {
+		if strings.Count(src, old) != 1 {
+			panic("cpptable: fixedruntime float marker count != 1: " + label)
+		}
+		return strings.Replace(src, old, repl, 1)
+	}
+	s := replaceOnce(tableFixedRuntime, `inline void TableFixedPutF32( uint8_t * b, float v )
 {
     uint32_t w;
     memcpy( &w, &v, 4 );
@@ -2372,8 +2378,8 @@ inline void TableFixedPutF64( uint8_t * b, double v )
     memcpy( &w, &v, 8 );
     TableFixedPut64( b, w );
 }
-`, "", 1)
-	s = strings.Replace(s, `        case kTableFixedWidenF:
+`, "", "TableFixedPutF32/F64")
+	s = replaceOnce(s, `        case kTableFixedWidenF:
         {
             // f32 INTO f64 (docs/FIXED-FORM-ALGORITHM.md §4's float rung): the
             // bits are read little-endian, then the hardware cast.
@@ -2387,7 +2393,7 @@ inline void TableFixedPutF64( uint8_t * b, double v )
             widened++;
             break;
         }`, `        case kTableFixedWidenF:
-            break;`, 1)
+            break;`, "kTableFixedWidenF")
 	return s
 }
 
