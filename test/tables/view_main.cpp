@@ -29,6 +29,23 @@
 // rather than pulled in wholesale.
 namespace unit_ns = VIEW_NAMESPACE;
 
+template <typename T, typename = void>
+struct ViewConstantFloatBits
+{
+    static uint64_t read( const T & ) { return 0; }
+};
+
+template <typename T>
+struct ViewConstantFloatBits<T, decltype( (void) sizeof( T::float_value ), void() )>
+{
+    static uint64_t read( const T & c )
+    {
+        uint64_t bits = 0;
+        memcpy( (void *) &bits, &c.float_value, sizeof( bits ) );
+        return bits;
+    }
+};
+
 // flatten writes one doc column as a single line. It reads the column with NO
 // NULL TEST: doc is never NULL (§8.1), and a NULL here faults rather than
 // printing a line that happens to look right.
@@ -183,10 +200,7 @@ int main()
     for ( int32_t i = 0; i < unit->num_constants; i++ )
     {
         const unit_ns::ViewConstant & c = unit->constants[i];
-        uint64_t bits = 0;
-#if TABLE_HAS_FLOAT
-        memcpy( (void *) &bits, &c.float_value, sizeof( bits ) );
-#endif
+        uint64_t bits = ViewConstantFloatBits<unit_ns::ViewConstant>::read( c );
         printf( "constant %s file=%s type=%s float=%s int=%lld real=%016llx",
                 c.name, c.file, c.type_name, c.is_float ? "true" : "false",
                 (long long) c.int_value, (unsigned long long) ( c.is_float ? bits : 0 ) );

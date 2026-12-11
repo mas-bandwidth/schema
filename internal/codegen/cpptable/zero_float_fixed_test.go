@@ -610,3 +610,108 @@ int main()
 		t.Fatalf("run foreign float probe failed: %v\n%s", err, out)
 	}
 }
+
+
+// TestViewHeaderCoexistenceAndFloatBearingUnchanged verifies that a float-bearing
+// unit's *View.h and a float-free unit's *View.h can both be #included in the
+// same translation unit under -Wall -Wextra -Werror without macro redefinition,
+// and that float-bearing *View.h emits no TABLE_HAS_FLOAT macro.
+func TestViewHeaderCoexistenceAndFloatBearingUnchanged(t *testing.T) {
+	if _, err := exec.LookPath("c++"); err != nil && os.Getenv("CXX") == "" {
+		t.Skip("no C++ compiler in PATH")
+	}
+
+	const floatSchema = `package withflt
+fixed table Entry {
+	x float32 = 1.0
+}
+`
+	const fixedSchema = `package noflt
+fixed table Entry {
+	x int32 = 1
+}
+`
+	uFloat := loadUnitFromSource(t, floatSchema)
+	uFixed := loadUnitFromSource(t, fixedSchema)
+	if !unitHasFloat(uFloat) || unitHasFloat(uFixed) {
+		t.Fatalf("unexpected unitHasFloat: float=%v fixed=%v", unitHasFloat(uFloat), unitHasFloat(uFixed))
+	}
+
+	dir := t.TempDir()
+	for _, pair := range []struct {
+		u        *ir.Unit
+		viewFile string
+		wantDef  string
+	}{
+		{uFloat, "WithfltView.h", ""},
+		{uFixed, "NofltView.h", "#define NOFLT_TABLE_HAS_FLOAT 0"},
+	} {
+		cFiles, err := cpp.Generate(pair.u)
+		if err != nil {
+			t.Fatalf("cpp.Generate(%s): %v", pair.u.Package, err)
+		}
+		tFiles, err := GenerateLineage(pair.u, nil)
+		if err != nil {
+			t.Fatalf("GenerateLineage(%s): %v", pair.u.Package, err)
+		}
+		viewSrc := string(tFiles[pair.viewFile])
+		if pair.wantDef == "" {
+			if strings.Contains(viewSrc, "TABLE_HAS_FLOAT") {
+				t.Fatalf("float-bearing %s must not emit TABLE_HAS_FLOAT macro", pair.viewFile)
+			}
+		} else {
+			if !strings.Contains(viewSrc, pair.wantDef) {
+				t.Fatalf("float-free %s missing %q", pair.viewFile, pair.wantDef)
+			}
+		}
+		for name, data := range cFiles {
+			if err := os.WriteFile(filepath.Join(dir, pair.u.Package+"_"+name), data, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for name, data := range tFiles {
+			outName := name
+			if name == "probeTable.h" || name == "probeTable.cpp" {
+				outName = pair.u.Package + "_" + name
+			}
+			patched := strings.ReplaceAll(string(data), `#include "probe.h"`, `#include "`+pair.u.Package+`_probe.h"`)
+			patched = strings.ReplaceAll(patched, `#include "probeTable.h"`, `#include "`+pair.u.Package+`_probeTable.h"`)
+			if err := os.WriteFile(filepath.Join(dir, outName), []byte(patched), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	mainCPP := `#include "WithfltView.h"
+#include "NofltView.h"
+#if NOFLT_TABLE_HAS_FLOAT != 0
+#error "expected NOFLT_TABLE_HAS_FLOAT == 0"
+#endif
+int main()
+{
+    return ( withflt::UnitView() != NULL && noflt::UnitView() != NULL ) ? 0 : 1;
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "both_views.cpp"), []byte(mainCPP), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cxx := os.Getenv("CXX")
+	if cxx == "" {
+		cxx = "c++"
+	}
+	bin := filepath.Join(dir, "both_views")
+	args := []string{
+		"-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror",
+		"-I", dir,
+		filepath.Join(dir, "both_views.cpp"),
+		filepath.Join(dir, "WithfltView.cpp"),
+		filepath.Join(dir, "NofltView.cpp"),
+		"-o", bin,
+	}
+	if out, err := testproc.Command(t, cxx, args...).CombinedOutput(); err != nil {
+		t.Fatalf("compile dual-View TU failed: %v\n%s", err, out)
+	}
+	if out, err := testproc.Command(t, bin).CombinedOutput(); err != nil {
+		t.Fatalf("run dual-View probe failed: %v\n%s", err, out)
+	}
+}

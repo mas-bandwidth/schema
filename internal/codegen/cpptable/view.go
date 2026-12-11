@@ -107,10 +107,8 @@ func (v *viewGen) header(u *ir.Unit, g *tableGen) string {
 	for _, f := range u.Files {
 		fmt.Fprintf(&h, "#include \"%sTable.h\"\n", f.Base)
 	}
-	if g.anyFloat {
-		h.WriteString("\n#define TABLE_HAS_FLOAT 1\n")
-	} else {
-		h.WriteString("\n#define TABLE_HAS_FLOAT 0\n")
+	if !g.anyFloat {
+		fmt.Fprintf(&h, "\n#define %s_TABLE_HAS_FLOAT 0\n", strings.ToUpper(u.Package))
 	}
 	fmt.Fprintf(&h, "\nnamespace %s {\n\n", u.Package)
 	if g.anyFloat {
