@@ -27,7 +27,7 @@ import (
 // with three stubs no field ever reaches, and a pointered unit answers with the
 // graph half — the builder's reader, the region's writer and the `&node` map —
 // which carries its own gate across the pointered units of the corpus.
-func tableJsonWalk(pkg string, variable bool, anyMap bool, anyList bool, fieldSeenWords int32, slotSeenWords int32) string {
+func tableJsonWalk(pkg string, variable bool, anyMap bool, anyList bool, anyFloat bool, fieldSeenWords int32, slotSeenWords int32) string {
 	guard := strings.ToUpper(pkg) + "_SCHEMA_TABLE_JSON"
 	adapters := tableJsonFixedAdapters
 	if variable {
@@ -70,7 +70,7 @@ func tableJsonWalk(pkg string, variable bool, anyMap bool, anyList bool, fieldSe
 			"static const int32_t kTableJsonFieldSeenWords = %d;\n"+
 			"static const int32_t kTableJsonSlotSeenWords = %d;\n\n", fieldSeenWords, slotSeenWords) +
 		tableJsonAdapterDeclarations +
-		tableJsonWalkSource +
+		tableJsonWalkSourceFor(anyFloat) +
 		"\n" + adapters +
 		extentAdapters +
 		"\n" + mapAdapters +
@@ -6380,3 +6380,75 @@ inline int64_t TableJsonWriteGraph( const void * root, const TableTypeInfo * inf
 
 // ---- json graph walk: end ----
 `
+
+// tableJsonWalkSourceFor returns tableJsonWalkSource verbatim when the unit
+// declares any float, and strips the float-only helpers and cases when it does
+// not so float-free schemas compile with zero float tokens in <Base>Table.cpp.
+func tableJsonWalkSourceFor(anyFloat bool) string {
+	if anyFloat {
+		return tableJsonWalkSource
+	}
+	s := tableJsonWalkSource
+	cutBetween := func(startMarker, endMarker, replacement string) {
+		i := strings.Index(s, startMarker)
+		if i < 0 {
+			panic("cpptable: json float start marker not found: " + startMarker)
+		}
+		j := strings.Index(s[i:], endMarker)
+		if j < 0 {
+			panic("cpptable: json float end marker not found: " + endMarker)
+		}
+		s = s[:i] + replacement + s[i+j:]
+	}
+	// 1. C-locale strtod/strtof/snprintf("%.*g") helpers
+	cutBetween(
+		"#if defined( _WIN32 )\ninline _locale_t TableJsonCLocale()",
+		"// ---- storage access:",
+		"",
+	)
+	// 2. TableJsonFinite( double v )
+	cutBetween(
+		"inline bool TableJsonFinite( double v )",
+		"inline uint64_t TableJsonGetRaw(",
+		"",
+	)
+	// 3. TableJsonWriteFloat( TableJsonOut & out, double value, bool single )
+	cutBetween(
+		"inline bool TableJsonWriteFloat( TableJsonOut & out, double value, bool single )",
+		"// ---- the timestamp's text",
+		"",
+	)
+	// 4. case 10 / case 11 in TableJsonWriteScalar
+	cutBetween(
+		"        case 10:\n        {\n            float v = 0.0f;",
+		"        case 2:\n",
+		"",
+	)
+	// 5. TableJsonTokenDouble
+	cutBetween(
+		"inline double TableJsonTokenDouble( const char * token, int32_t length, bool single )",
+		"// ---- ONE CHECKED NUMERIC INTERPRETATION",
+		"",
+	)
+	// 6. TableJsonInterpret: forward-declare TableJsonInterpretExact and delegate to it
+	const interpHeader = "inline TableJsonInteger TableJsonInterpret( const char * token, int32_t length, bool integral )"
+	s = strings.Replace(s, interpHeader, "inline TableJsonInteger TableJsonInterpretExact( const char * token, int32_t length );\n\n"+interpHeader, 1)
+	cutBetween(
+		"    const double d = TableJsonTokenDouble( token, length, false );",
+		"// THE DECIMAL BAND a token is answered in without arithmetic:",
+		"    return TableJsonInterpretExact( token, length );\n}\n\n",
+	)
+	// 7. TableJsonIntegerOf( double bound )
+	cutBetween(
+		"// a declared range bound as the same value. A bound is inside the field's own",
+		"// THE TARGET DOMAIN, established before the value reaches storage:",
+		"",
+	)
+	// 8. if ( f->kind == 10 || f->kind == 11 ) in TableJsonReadNumber
+	cutBetween(
+		"    if ( f->kind == 10 || f->kind == 11 )\n    {\n        bool single = f->kind == 10;",
+		"    // AN ORDINARY FIELD'S POLICY over the one interpreted value:",
+		"",
+	)
+	return s
+}

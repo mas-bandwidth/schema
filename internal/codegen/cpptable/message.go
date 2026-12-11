@@ -25,6 +25,10 @@ import (
 // the emitter already knows. Announce is a copy and AnnounceMeasure is a
 // constant.
 func tableMessageForm(u *ir.Unit) string {
+	return tableMessageFormWithFloat(u, unitHasFloat(u))
+}
+
+func tableMessageFormWithFloat(u *ir.Unit, anyFloat bool) string {
 	announcement := tablewire.Announce(u)
 	entries := tablewire.MessageVocabulary(u)
 
@@ -110,7 +114,76 @@ inline const uint8_t kTableAnnounce[kTableAnnounceBytes] = {
 	}
 	b.WriteString("};\n\n")
 	b.WriteString(strings.ReplaceAll(cppMessageAnnounce, "@BUILD_VERSION@", fmt.Sprintf("0x%016xull", ir.BuildVersion(u))))
-	return b.String()
+	s := b.String()
+	if anyFloat {
+		return s
+	}
+	return stripMessageFloatBoilerplate(s)
+}
+
+func stripMessageFloatBoilerplate(s string) string {
+	cutBetween := func(startMarker, endMarker, replacement string) {
+		i := strings.Index(s, startMarker)
+		if i < 0 {
+			panic("cpptable: message float start marker not found: " + startMarker)
+		}
+		j := strings.Index(s[i:], endMarker)
+		if j < 0 {
+			panic("cpptable: message float end marker not found: " + endMarker)
+		}
+		s = s[:i] + replacement + s[i+j:]
+	}
+	cutBetween(
+		"    // what SPEC.md §4.3's derivation leaves:",
+		"    // THE PAYLOAD'S WIDTH, RESOLVED:",
+		"",
+	)
+	cutBetween(
+		"// TableMessageQuantization is SPEC.md §4.3's derivation",
+		"inline bool TableMessageIntegerKind(",
+		"",
+	)
+	cutBetween(
+		"    float & qmin;\n",
+		"    int64_t & min;\n",
+		"",
+	)
+	cutBetween(
+		"    float qmin = 0.0f, qmax = 0.0f, qres = 0.0f, qdelta = 0.0f;\n",
+		"    if ( !TableMessageShapeRead( in, size, at, entry.kind, own ) )",
+		"    TableMessageShapeFacts own = { packing, bits, base_lo, base_hi,\n        min, max, elem_kind };\n",
+	)
+	cutBetween(
+		"    entry.qmin = qmin;\n",
+		"    entry.min = min;\n",
+		"",
+	)
+	cutBetween(
+		"        float elem_qmin = 0.0f, elem_qmax = 0.0f, elem_qres = 0.0f, elem_qdelta = 0.0f;\n",
+		"        if ( !TableMessageShapeRead( in, size, at, entry.elem_kind, elem ) )",
+		"        TableMessageShapeFacts elem = { elem_packing, elem_bits, elem_base_lo, elem_base_hi,\n            elem_min, elem_max, inner_kind };\n",
+	)
+	cutBetween(
+		"        entry.elem_qmin = elem_qmin;\n",
+		"        entry.elem_max = elem_max;\n",
+		"",
+	)
+	cutBetween(
+		"        if ( f.packing == 2 && kind == 10 )\n",
+		"        return false; // a packing outside the closed set",
+		"",
+	)
+	cutBetween(
+		"                element.qcount = entry.elem_qcount;\n",
+		"                return TableMessageSkip(",
+		"",
+	)
+	cutBetween(
+		"            if ( entry.packing == 2 )\n            {\n                uint64_t index = 0;",
+		"            uint64_t raw = 0;\n            if ( !r.get( raw, 32 ) )",
+		"",
+	)
+	return s
 }
 
 // cppMessageRuntime is the bit stream, the announced entry and the shape

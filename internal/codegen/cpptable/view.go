@@ -54,7 +54,7 @@ type viewGen struct {
 }
 
 // generateViewFiles emits the unit registry pair.
-func generateViewFiles(u *ir.Unit, closure map[string]bool, anyVariable, anyKeyed, anyMap, anyList, anyExtent bool, blocks *ir.BlockUnit, variable, targets map[string]bool) map[string][]byte {
+func generateViewFiles(u *ir.Unit, closure map[string]bool, anyVariable, anyKeyed, anyMap, anyList, anyExtent, anyFloat bool, blocks *ir.BlockUnit, variable, targets map[string]bool) map[string][]byte {
 	v := &viewGen{unit: u, reached: ir.TableClosureVocabulary(u)}
 	for _, f := range u.Files {
 		for _, d := range f.Decls {
@@ -69,7 +69,7 @@ func generateViewFiles(u *ir.Unit, closure map[string]bool, anyVariable, anyKeye
 	// the unit emits, so the cross-file include the row emitters note is
 	// recorded against a file of its own and read by nobody
 	g := &tableGen{unit: u, file: &ir.File{Base: viewBase(u.Package)},
-		anyVariable: anyVariable, anyKeyed: anyKeyed, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent,
+		anyVariable: anyVariable, anyKeyed: anyKeyed, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent, anyFloat: anyFloat,
 		blocks: blocks, variable: variable, targets: targets,
 		includes: map[string]bool{}, nativeIncludes: map[string]bool{}, slots: tablewire.MessageVocabularySlots(u), idOrdinal: wireIdOrdinals(u)}
 
@@ -108,7 +108,11 @@ func (v *viewGen) header(u *ir.Unit, g *tableGen) string {
 		fmt.Fprintf(&h, "#include \"%sTable.h\"\n", f.Base)
 	}
 	fmt.Fprintf(&h, "\nnamespace %s {\n\n", u.Package)
-	h.WriteString(viewRecords)
+	if g.anyFloat {
+		h.WriteString(viewRecords)
+	} else {
+		h.WriteString(strings.Replace(viewRecords, "    double float_value;\n", "", 1))
+	}
 	if len(v.outside) > 0 {
 		h.WriteString("// THE TYPES NO TABLE REACHES (docs/SPEC-TABLES.md §8.2). A `type` a table\n")
 		h.WriteString("// reaches keeps its descriptor in the table header, where a game that loads\n")
@@ -490,9 +494,15 @@ func (v *viewGen) emitConstants(g *tableGen) {
 		} else {
 			intValue = constantIntValue(c.Int)
 		}
-		g.pf("        { \"%s\", \"%s\", \"%s\", %v, %s, %s, %s },\n",
-			c.Name, v.file(c.Name), c.Storage, c.IsFloat, intValue, floatValue,
-			annotationColumns(c.Doc, c.Tags, declTagsName(c.Name)))
+		if g.anyFloat {
+			g.pf("        { \"%s\", \"%s\", \"%s\", %v, %s, %s, %s },\n",
+				c.Name, v.file(c.Name), c.Storage, c.IsFloat, intValue, floatValue,
+				annotationColumns(c.Doc, c.Tags, declTagsName(c.Name)))
+		} else {
+			g.pf("        { \"%s\", \"%s\", \"%s\", %v, %s, %s },\n",
+				c.Name, v.file(c.Name), c.Storage, c.IsFloat, intValue,
+				annotationColumns(c.Doc, c.Tags, declTagsName(c.Name)))
+		}
 	}
 	g.pf("    };\n")
 }

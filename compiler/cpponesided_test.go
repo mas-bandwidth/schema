@@ -43,14 +43,14 @@ func TestCPPOneSidedIntegerRange(t *testing.T) {
 		cells string
 	}{
 		// a int64 | min = 0 -> filled max = int64 max
-		{"a", `true, 0.0, 9.223372036854776e+18, 0ll, 9223372036854775807ll, 0, 0,`},
+		{"a", `true, 0ll, 9223372036854775807ll, 0, 0,`},
 		// b uint16 | max = 9 -> filled min = uint16 min
-		{"b", `true, 0.0, 9.0, 0, 0, 0ull, 9ull,`},
+		{"b", `true, 0, 0, 0ull, 9ull,`},
 		// c int8 | min = -3 -> filled max = int8 max
-		{"c", `true, -3.0, 127.0, -3ll, 127ll, 0, 0,`},
-		{"d", `true, 0.0, 9.223372036854776e+18, 0ll, 9223372036854775807ll, 0, 0,`},
-		{"e", `true, 0.0, 9.0, 0, 0, 0ull, 9ull,`},
-		{"f", `true, -3.0, 127.0, -3ll, 127ll, 0, 0,`},
+		{"c", `true, -3ll, 127ll, 0, 0,`},
+		{"d", `true, 0ll, 9223372036854775807ll, 0, 0,`},
+		{"e", `true, 0, 0, 0ull, 9ull,`},
+		{"f", `true, -3ll, 127ll, 0, 0,`},
 	} {
 		prefix := `{ "` + row.name + `", "` + row.name + `", `
 		var line string

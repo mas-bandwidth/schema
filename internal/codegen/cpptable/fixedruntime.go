@@ -1,5 +1,7 @@
 package cpptable
 
+import "strings"
+
 // tableFixedRuntime is the FIXED FORM's package-scoped runtime
 // (docs/SPEC-TABLES.md §3.4): the plan entry, the constexpr plan builder, the
 // ONE read loop, the LAYOUT reader and the plan compiler. It rides inside the
@@ -2350,6 +2352,44 @@ inline void TableFixedPlanCacheInit( TableFixedPlanCache & cache, TableFixedEntr
     }
 }
 `
+
+// tableFixedRuntimeFor returns tableFixedRuntime verbatim when the unit
+// declares any float, and omits the float-only helpers (TableFixedPutF32,
+// TableFixedPutF64, and the kTableFixedWidenF float cast) when it does not.
+func tableFixedRuntimeFor(anyFloat bool) string {
+	if anyFloat {
+		return tableFixedRuntime
+	}
+	s := strings.Replace(tableFixedRuntime, `inline void TableFixedPutF32( uint8_t * b, float v )
+{
+    uint32_t w;
+    memcpy( &w, &v, 4 );
+    TableFixedPut32( b, w );
+}
+inline void TableFixedPutF64( uint8_t * b, double v )
+{
+    uint64_t w;
+    memcpy( &w, &v, 8 );
+    TableFixedPut64( b, w );
+}
+`, "", 1)
+	s = strings.Replace(s, `        case kTableFixedWidenF:
+        {
+            // f32 INTO f64 (docs/FIXED-FORM-ALGORITHM.md §4's float rung): the
+            // bits are read little-endian, then the hardware cast.
+            float f = 0.0f;
+            {
+                const uint32_t bits = TableFixedGet32( src + p.src );
+                memcpy( &f, &bits, 4 );
+            }
+            const double d = (double) f;
+            memcpy( dst + p.dst, &d, 8 );
+            widened++;
+            break;
+        }`, `        case kTableFixedWidenF:
+            break;`, 1)
+	return s
+}
 
 // tableFixedRuntime128 is the FIXED FORM's 128-bit half, and it is separate for
 // one reason: it names serialize.h's storage types, so it may only be emitted
