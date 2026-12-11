@@ -28,12 +28,15 @@ func floatTokens(source []byte) []string {
 		if kind == token.EOF {
 			break
 		}
-		if kind == token.FLOAT {
+		if kind == token.FLOAT || kind == token.IMAG {
 			found = append(found, lit)
 		}
 		if kind == token.IDENT {
 			switch lit {
-			case "float", "float32", "float64", "Float", "ParseFloat", "AppendFloat", "FormatFloat", "Float32frombits", "Float64frombits", "Float32bits", "Float64bits", "SetFloat64", "atof", "strtof", "strtod":
+			case "float", "float32", "float64", "Float", "ParseFloat", "AppendFloat", "FormatFloat",
+				"Float32frombits", "Float64frombits", "Float32bits", "Float64bits", "SetFloat64",
+				"atof", "strtof", "strtod", "Inf", "NaN", "IsNaN", "IsInf", "Ceil", "Floor",
+				"complex", "complex64", "complex128", "real", "imag":
 				found = append(found, lit)
 			}
 		}
@@ -42,12 +45,16 @@ func floatTokens(source []byte) []string {
 }
 
 func TestFloatTokenScanNegativeControls(t *testing.T) {
-	for _, src := range []string{".5", "1.f", "0x1.fp2", "1e4", "float32", "float64", "strconv.ParseFloat(x,64)", "atof(x)"} {
+	for _, src := range []string{
+		".5", "1.f", "0x1.fp2", "1e4", "float32", "float64", "strconv.ParseFloat(x,64)", "atof(x)",
+		"math.Inf(1)", "math.NaN()", "math.IsNaN(x)", "math.IsInf(x,0)", "math.Ceil(x)", "math.Floor(x)",
+		"complex(1,2)", "complex64", "complex128", "real(x)", "imag(x)", "2i",
+	} {
 		if len(floatTokens([]byte(src))) == 0 {
 			t.Errorf("missed %s", src)
 		}
 	}
-	if got := floatTokens([]byte("// float64 = .5\nconst s = \"float32\"\n")); len(got) != 0 {
+	if got := floatTokens([]byte("// float64 = .5 + 2i\nconst s = \"float32 complex math.Ceil\"\nconst i = math.MaxInt32\n")); len(got) != 0 {
 		t.Fatal(got)
 	}
 }
