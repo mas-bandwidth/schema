@@ -1165,8 +1165,13 @@ func (r *tableTextFormResolver) integer(v *tableTextFormNode, f *TableFieldInfo)
 		high = tableTextFormTwos(f.WideMax, signed)
 	} else if f.HasRange {
 		// a declared range is in whole units; the raw scale is 2^F finer
-` + chooseFloatSource(anyFloat, `		low, _ = new(big.Float).SetFloat64(f.RangeMin).Int(nil)
-		high, _ = new(big.Float).SetFloat64(f.RangeMax).Int(nil)`, `		if signed { low.SetInt64(f.RangeIntMin); high.SetInt64(f.RangeIntMax) } else { low.SetUint64(f.RangeUintMin); high.SetUint64(f.RangeUintMax) }`) + `
+		if signed {
+			low.SetInt64(f.RangeIntMin)
+			high.SetInt64(f.RangeIntMax)
+		} else {
+			low.SetUint64(f.RangeUintMin)
+			high.SetUint64(f.RangeUintMax)
+		}
 		low.Lsh(low, uint(f.FracBits))
 		high.Lsh(high, uint(f.FracBits))
 	}

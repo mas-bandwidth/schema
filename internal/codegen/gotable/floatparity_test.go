@@ -8,7 +8,9 @@ import (
 	"testing"
 )
 
-// Captured from the stacking base, not from this emitter's conditional path.
+// Captured from the stacking base, except ProbeTableTextForm.go. That
+// optional reader was re-pinned for the mixed-unit integer range fix
+// after #5098. Default output retains the original parity pins.
 // Every emitted byte of every optional form is compared, including view and
 // hand-editable text, for fields, constants, and union payloads.
 var floatParitySchemas = map[string]string{
