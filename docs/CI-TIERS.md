@@ -82,8 +82,6 @@ next table. Every job of every other workflow is a row here.
 |---|---|---|---|
 | `fork-pull-request` | `ci-fast.yml` | fork-PR | always red: a fork's pull request runs no code here |
 | `happy-path` | `ci-fast.yml` | per-PR, main, dispatch | always: compile + one round trip per language, `make happy-<lang>` for every leg of make/happy-path.mk, each timed |
-| `caa-self-test` | `caa-self-test.yml` | per-PR, main, dispatch | trigger paths: the CAA workflow, its script, tools/pgroup, go.mod |
-| `caa` | `cla.yml` | per-PR, fork-PR, comment | pull_request_target, and a signing or `recheck` comment |
 | `roadmap` | `roadmap.yml` | per-PR, main, nightly, dispatch | trigger paths: ROADMAP.md, docs/roadmap*, tools/roadmap |
 | `page` | `roadmap.yml` | nightly, dispatch | always |
 | `tag` | `promotion-tag.yml` | main | always |

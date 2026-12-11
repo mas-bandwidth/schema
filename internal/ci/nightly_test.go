@@ -23,14 +23,12 @@ import (
 )
 
 // fastLaneWorkflows are the light workflows a push or a pull request may
-// start: the path-selected fast lane and the quick lints, plus the agreement
-// check and the promotion tag, which test nothing. Every one of their jobs is
+// start: the path-selected fast lane and the quick lints, plus the promotion
+// tag, which tests nothing. Every one of their jobs is
 // held to two minutes.
 var fastLaneWorkflows = map[string]bool{
 	"ci-fast.yml":       true, // the per-PR happy path (TestPerPRIsTheHappyPathOnly)
 	"roadmap.yml":       true, // the roadmap lint, by path
-	"caa-self-test.yml": true, // the agreement check's self-test
-	"cla.yml":           true, // the contributor agreement check
 	"promotion-tag.yml": true, // tags a promoted main commit
 }
 

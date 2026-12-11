@@ -8,8 +8,7 @@
 // .github/workflows to name a full 40-hex commit SHA, with the tag it was
 // resolved from in a trailing comment, and refuses `@latest` anywhere. A tag
 // and a branch are equally mutable: whoever can repoint `v7` or `stable` in a
-// third-party repository runs their code in this repo's jobs, and cla.yml's job
-// hands an org PAT to an action whose upstream is archived. Dependabot's weekly
+// third-party repository runs their code in this repo's jobs. Dependabot's weekly
 // github-actions pass keeps the SHAs current — it bumps a pinned SHA and
 // rewrites the comment — which is a bump policy ON TOP of immutability, not a
 // substitute for it.
@@ -612,7 +611,7 @@ type ciEvent struct {
 	PRPins         string   // needs.pr-select.outputs.pins (ci-full.yml)
 	PRCS           string   // needs.pr-select.outputs.cs (ci-full.yml)
 
-	// issue_comment (cla.yml): the comment and the thread it is on
+	// issue_comment: the comment and the thread it is on
 	CommentBody string // github.event.comment.body
 	CommentUser string // github.event.comment.user.login
 	CommentBot  bool   // github.event.comment.user.type == 'Bot'
@@ -1468,7 +1467,6 @@ func TestSelfHostedAdmissionAndDevIntegrationRoutes(t *testing.T) {
 		gotKeys = append(gotKeys, sh.Key())
 	}
 	wantKeys := []string{
-		"caa-self-test.yml:caa-self-test",
 		"certify.yml:inline-gate",
 		"certify.yml:negative-controls-nightly",
 		"certify.yml:negative-controls-nightly-matrix",
@@ -1530,7 +1528,6 @@ func TestSelfHostedAdmissionAndDevIntegrationRoutes(t *testing.T) {
 		"ci-full.yml:unity",
 		"ci-full.yml:verdict",
 		"ci-full.yml:vuln",
-		"cla.yml:caa",
 		"leg.yml:leg-matrix",
 		"leg.yml:legs",
 		"lobster-fixed-proof-qualification.yml:baseline",

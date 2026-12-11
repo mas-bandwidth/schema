@@ -101,7 +101,7 @@ func makeInvokes(text, target string) bool {
 //
 // "Pull-request-triggered" means an `on:` block with a line whose text is
 // exactly `pull_request:`. `pull_request_target:` is deliberately NOT a code
-// gate: cla.yml signs the CAA and runs no `make`.
+// gate.
 func TestEveryNamedTableLegRunsOnItsPullRequests(t *testing.T) {
 	root := repoRoot(t)
 	wfs := workflows(t, root)

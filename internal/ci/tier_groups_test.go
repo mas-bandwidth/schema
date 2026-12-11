@@ -244,7 +244,7 @@ func TestNoJobRunsOnABranchName(t *testing.T) {
 		{"the sprint/ skip put back on happy-path", plant("ci-fast.yml", happyIf, "  happy-path:\n    if: startsWith(github.head_ref, 'sprint/') == false && ("), "ci-fast.yml"},
 		{"a skip on the pull request's head ref", plant("ci-fast.yml", happyIf, "  happy-path:\n    if: !startsWith(github.event.pull_request.head.ref, 'sprint/') && ("), "ci-fast.yml"},
 		{"a base-branch gate", plant("ci-fast.yml", happyIf, "  happy-path:\n    if: github.base_ref == 'main' && ("), "ci-fast.yml"},
-		{"a label gate", plant("caa-self-test.yml", "    if: (", "    if: contains(github.event.pull_request.labels.*.name, 'full-ci') && ("), ""},
+		{"a label gate", plant("roadmap.yml", "    if: (", "    if: contains(github.event.pull_request.labels.*.name, 'full-ci') && ("), ""},
 		{"a ref gate on a step", plant("ci-fast.yml", "        if: runner.environment == 'github-hosted'", "        if: github.ref_name == 'main'"), ""},
 		{"a base filter on the pull_request trigger", plant("roadmap.yml", "  pull_request:\n", "  pull_request:\n    branches: [ main ]\n"), "roadmap.yml"},
 	} {

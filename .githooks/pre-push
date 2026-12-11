@@ -5,7 +5,7 @@
 #
 # An agent clone is one whose 'git config user.email' is the rowan-claude noreply
 # address. In every other clone this hook does nothing, so maintainers and outside
-# contributors are unaffected; the CAA check on GitHub still covers them.
+# contributors are unaffected.
 #
 # Checked range, per pushed ref: <remote sha>..<local sha> less origin/main, or,
 # for a new branch, the commits on no remote ref (git rev-list <sha> --not --remotes).

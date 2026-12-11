@@ -412,9 +412,6 @@ name, with the conflicting paths; the fix is to merge `main` into the lane.
 `internal/ci` `TestEveryFastCheckoutMergesMain` holds every job to it, and
 `merge_main_test.go` plants a drifted lane and a conflicting one.
 
-One more gate is not CI at all. A pull request is not merged until its authors
-have signed the [Contributor Assignment Agreement](#the-contributor-assignment-agreement).
-
 ## Nothing fails silently
 
 Glenn, 2026-11-22: "Nothing is allowed to fail silently." In the CI area (every
@@ -689,42 +686,7 @@ one that restates the code.
 If a change and the SPEC disagree, one of them is wrong and the pull request
 should say which.
 
-## The Contributor Assignment Agreement
-
-Contributions require signing the Contributor Assignment Agreement, the CAA. A
-workflow checks every human commit author on a pull request against a signature
-ledger. The pull request stays red until each of them has signed, and it is not
-merged before it is green. Maintainer accounts and bots are allowlisted and
-never sign.
-
-You sign once, on your first pull request to any Más Bandwidth repository, by
-posting this exact sentence as a comment on that pull request:
-
-> I have read the CAA and I hereby sign it, assigning copyright in my contributions to Más Bandwidth LLC.
-
-Read [the agreement](https://github.com/mas-bandwidth/.github/blob/main/CAA.md)
-before you sign it. It is the authority, and what follows is only a summary of
-it. You assign the copyright in your contribution to Más Bandwidth LLC. You
-keep a perpetual license to use your own work for any purpose. You grant a
-patent license covering your contribution. You state that the contribution is
-yours to submit, and that any employer with a claim on your work has cleared
-it. Third-party material you include is not assigned, so identify it and its
-license when you submit it. Section 3 of the agreement governs how Más
-Bandwidth licenses what you assign.
-
-Signatures are recorded in
-[`signatures/caa.json`](https://github.com/mas-bandwidth/.github/blob/cla-signatures/signatures/caa.json)
-on the `cla-signatures` branch of `mas-bandwidth/.github`, one entry per GitHub
-user. The ledger covers every Más Bandwidth repository, so one signature is
-enough for all of them.
-
-The check is an exact string match. A signature that carries extra text, or one
-posted on an issue rather than on a pull request, is still a valid signature,
-but a maintainer has to enter it in the ledger by hand. Comment `recheck` on a
-pull request to re-run the check once that is done. Any other open pull request
-of yours stays red until it is rechecked too.
-
-### Commit identity in agent clones
+## Commit identity in agent clones
 
 An agent clone sets its identity once, right after cloning, and runs `make setup`
 (`make deps` runs it too):
@@ -739,7 +701,7 @@ make setup
 hook acts only in a clone whose `user.email` is that rowan-claude address: there it
 refuses a push when any pushed commit has an author or committer other than
 rowan-claude, and prints the offending commits and the one-line fix. In every
-other clone the hook does nothing; the CAA check on GitHub covers those.
+other clone the hook does nothing.
 
 Never push with --no-verify: it bypasses this hook. If the hook refuses a push wrongly, fix the hook.
 
@@ -747,6 +709,4 @@ Never push with --no-verify: it bypasses this hook. If the hook refuses a push w
 
 The compiler ships under the license in [LICENSE](../LICENSE), and the
 [README](../README.md#license) says what that means for you and for the code
-the compiler generates. Contributions are assigned under the CAA above, and Más
-Bandwidth licenses them under the project's license and any other license it
-chooses (CAA section 3).
+the compiler generates.

@@ -80,10 +80,9 @@ name: CI full
 # WHEN A PULL REQUEST GETS NO RUN AT ALL. GitHub does not create a
 # `pull_request` run while the pull request has a merge conflict with its base:
 # the run needs the merge commit refs/pull/<n>/merge, and a conflicted pull
-# request has none. The cla.yml workflow keeps firing on those same pushes
-# because `pull_request_target` runs against the base branch and needs no merge
-# ref, which is exactly the asymmetry #368's second symptom describes. It is
-# documented behavior, not a limit this file can lift:
+# request has none (a `pull_request_target` workflow would still fire, since it
+# runs against the base branch and needs no merge ref: the asymmetry #368's
+# second symptom describes). It is documented behavior, not a limit this file can lift:
 # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request
 # The fix is to rebase the branch; the mitigation is below on `cpp-lock`, which
 # no longer skips itself on the workflow_dispatch runs a worker falls back to.
