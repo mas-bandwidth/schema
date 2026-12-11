@@ -110,8 +110,8 @@ func t07GoC14(t *testing.T) {
 // the used length every dead byte is zero and a non-zero one refuses
 // (docs/rulings.json fixed-dead-bytes-are-zero; docs/SPEC-TABLES.md §3.4).
 func t07GoW4(t *testing.T) {
-	block := funcSource(tableFixedRuntime, "func tableFixedTextRefusal(")
-	run := funcSource(tableFixedRuntime, "func tableFixedRun(")
+	block := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedTextRefusal(")
+	run := funcSource(tableFixedRuntimeForFloat(true), "func tableFixedRun(")
 	if !strings.Contains(block, "capn := p.Size") {
 		t.Error("W4: the used length is held to the plan's own capacity (§3.1)")
 	}
@@ -136,11 +136,11 @@ func t07GoW4(t *testing.T) {
 // to `case <next>:`, the span the unit carries for one plan op.
 func t07RuntimeCase(t *testing.T, op, next string) string {
 	t.Helper()
-	start := strings.Index(tableFixedRuntime, "case "+op+":")
+	start := strings.Index(tableFixedRuntimeForFloat(true), "case "+op+":")
 	if start < 0 {
 		t.Fatalf("the emitted runtime has no case %s:", op)
 	}
-	rest := tableFixedRuntime[start:]
+	rest := tableFixedRuntimeForFloat(true)[start:]
 	end := strings.Index(rest, "case "+next+":")
 	if end < 0 {
 		t.Fatalf("the emitted runtime has no case %s: after case %s:", next, op)
@@ -256,7 +256,7 @@ func t07GoW8(t *testing.T) {
 		t.Fatal("W8: the emitted RootFixedDst names no blob row")
 	}
 	// meta 3 is tableFixedTextBytes and meta 1 is tableFixedTextUTF8 in the
-	// runtime the unit carries (fixedruntime.go's tableFixedRuntime const).
+	// runtime the unit carries (fixedruntime.go's tableFixedRuntimeForFloat(true) const).
 	if blob[1] != "1" || blob[4] != "1" || blob[6] != strconv.Itoa(t07TextBytes) {
 		t.Errorf("W8: bytes(N) takes the ARRAY row — stride 1, a live count, meta bytes — got %v", blob)
 	}

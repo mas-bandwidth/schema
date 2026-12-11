@@ -74,7 +74,7 @@ table Root {
 func buildJsonWalkBase(t *testing.T, src string) (*ir.Unit, string) {
 	t.Helper()
 	u := unitFrom(t, src)
-	walk := tableJSONWalkSource
+	walk := tableJSONWalkSourceForFloat(true)
 	if unitHasRequired(u) {
 		walk = tableJSONRequiredWalk(walk, u)
 	}

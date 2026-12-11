@@ -46,8 +46,8 @@ func generateTextFormFiles(u *ir.Unit, closure map[string]bool, home string) (ma
 	b.WriteString("// <Name>EditTextForm replaces scalar values by their token spans only. Every\n")
 	b.WriteString("// refusal is a *TableTextFormError carrying its stable name (§16.9.4).\n\n")
 	fmt.Fprintf(&b, "package %s\n\n", u.Package)
-	b.WriteString("import (\n\t\"encoding/base64\"\n\t\"math\"\n\t\"math/big\"\n\t\"sort\"\n\t\"strconv\"\n\t\"strings\"\n\t\"unicode/utf8\"\n\t\"unsafe\"\n)\n\n")
-	b.WriteString(tableTextFormSource)
+	b.WriteString("import (\n\t\"encoding/base64\"\n" + floatSource(unitHasFloat(u), "\t\"math\"\n") + "\t\"math/big\"\n\t\"sort\"\n\t\"strconv\"\n\t\"strings\"\n\t\"unicode/utf8\"\n\t\"unsafe\"\n)\n\n")
+	b.WriteString(tableTextFormSourceForFloat(unitHasFloat(u)))
 	writeTextFormHooks(&b, u)
 	for _, f := range u.Files {
 		for _, st := range fileMembers(f, closure) {
@@ -165,7 +165,8 @@ func writeTextFormSurface(b *strings.Builder, n, storage string, variable bool) 
 }
 
 // tableTextFormSource is the strict reader, the same bytes in every unit.
-const tableTextFormSource = `// ---- hand-editable text form (docs/SPEC-TABLES.md §16.9): begin ----
+func tableTextFormSourceForFloat(anyFloat bool) string {
+	return `// ---- hand-editable text form (docs/SPEC-TABLES.md §16.9): begin ----
 
 // The stable refusal names (§16.9.4).
 const (
@@ -959,9 +960,9 @@ func (r *tableTextFormResolver) scalar(v *tableTextFormNode, f *TableFieldInfo, 
 		}
 		r.raw(v.canon)
 		return true
-	case f.Kind == 10 || f.Kind == 11:
+` + floatSource(anyFloat, `	case f.Kind == 10 || f.Kind == 11:
 		return r.float(v, f)
-	case f.Kind >= 2 && f.Kind <= 9 || f.Kind >= 18 && f.Kind <= 29:
+`) + `	case f.Kind >= 2 && f.Kind <= 9 || f.Kind >= 18 && f.Kind <= 29:
 		return r.integer(v, f)
 	}
 	return r.fail(TableTextFormKindMismatch, v, v.start)
@@ -1164,8 +1165,8 @@ func (r *tableTextFormResolver) integer(v *tableTextFormNode, f *TableFieldInfo)
 		high = tableTextFormTwos(f.WideMax, signed)
 	} else if f.HasRange {
 		// a declared range is in whole units; the raw scale is 2^F finer
-		low, _ = new(big.Float).SetFloat64(f.RangeMin).Int(nil)
-		high, _ = new(big.Float).SetFloat64(f.RangeMax).Int(nil)
+` + chooseFloatSource(anyFloat, `		low, _ = new(big.Float).SetFloat64(f.RangeMin).Int(nil)
+		high, _ = new(big.Float).SetFloat64(f.RangeMax).Int(nil)`, `		if signed { low.SetInt64(f.RangeIntMin); high.SetInt64(f.RangeIntMax) } else { low.SetUint64(f.RangeUintMin); high.SetUint64(f.RangeUintMax) }`) + `
 		low.Lsh(low, uint(f.FracBits))
 		high.Lsh(high, uint(f.FracBits))
 	}
@@ -1189,7 +1190,7 @@ func (r *tableTextFormResolver) integer(v *tableTextFormNode, f *TableFieldInfo)
 	return true
 }
 
-func (r *tableTextFormResolver) float(v *tableTextFormNode, f *TableFieldInfo) bool {
+` + floatSource(anyFloat, `func (r *tableTextFormResolver) float(v *tableTextFormNode, f *TableFieldInfo) bool {
 	if v.kind != '0' {
 		return r.fail(TableTextFormKindMismatch, v, v.start)
 	}
@@ -1224,7 +1225,7 @@ func (r *tableTextFormResolver) float(v *tableTextFormNode, f *TableFieldInfo) b
 	r.out = append(r.out, v.text...)
 	return true
 }
-
+`) + `
 func (r *tableTextFormResolver) keyed(v *tableTextFormNode, f *TableFieldInfo, path string) bool {
 	if v.kind != '(' {
 		return r.fail(TableTextFormKindMismatch, v, v.start)
@@ -1632,3 +1633,4 @@ func tableTextFormEdit(doc *TableTextFormDocument, info *TableTypeInfo, edits []
 // ---- hand-editable text form: end ----
 
 `
+}

@@ -188,6 +188,6 @@ func (g *tableGen) emitMessageValue(f *ir.Field, entry ir.TableVocabularyEntry, 
 			}
 		}
 		g.needsMath = true
-		g.pf("%stableMessageWriteScalar(&w.TableBitWriter,&w.Over,%s,%s,%s)\n", ind, messageShapeLiteral(entry.Kind, entry.Shape), lo, hi)
+		g.pf("%stableMessageWriteScalar(&w.TableBitWriter,&w.Over,%s,%s,%s)\n", ind, messageShapeLiteral(entry.Kind, entry.Shape, unitHasFloat(g.unit)), lo, hi)
 	}
 }

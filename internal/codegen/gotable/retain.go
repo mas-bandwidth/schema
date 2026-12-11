@@ -50,8 +50,8 @@ func (g *tableGen) emitRetainRuntime() {
 	}
 }
 
-func tableRuntimeForUnit(regional bool) string {
-	s := tableRuntime()
+func tableRuntimeForUnit(regional, anyFloat bool) string {
+	s := tableRuntime(anyFloat)
 	if regional {
 		s = tableSourceReplace(s, "type TableTypeInfo struct {", "type TableTypeInfo struct {\nSaveBodyRetain func(*TableRetainWriter,unsafe.Pointer)bool\nLoadBodyRetain func(TableRetainReader,unsafe.Pointer)bool", 1)
 	}

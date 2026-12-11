@@ -208,7 +208,7 @@ fixed table Big
 // writer's OWN declared record size, refusing the plan WHOLE and never landing a
 // short read.
 func t03GoR14(t *testing.T) {
-	runtime := tableFixedRuntime
+	runtime := tableFixedRuntimeForFloat(true)
 	t03GoHas(t, runtime, "if root.Size == 0 || root.Size > tableFixedRecordMaxBytes {", "R14 the zero root and the 65536 bound")
 	t03GoHas(t, runtime, `return out, "layout_record_too_large"`, "R14 the reader's own layout names the rule")
 	t03GoHas(t, runtime, "if e.Size > tableFixedRecordMaxBytes {", "R14 a single entry past the 65536 bound")
@@ -353,7 +353,7 @@ func t03GoR32(t *testing.T) {
 		}
 	}
 	for _, zero := range []string{"*report = TableReport{}", "report.Verdict = TableOpenRefused", "report.Reason = reason"} {
-		t03GoHas(t, tableFixedRuntime, zero, "R32 REFUSE is TOTAL")
+		t03GoHas(t, tableFixedRuntimeForFloat(true), zero, "R32 REFUSE is TOTAL")
 	}
 }
 
@@ -378,7 +378,7 @@ func t03GoR10(t *testing.T) {
 	if strings.Contains(text, "0xcbf29ce484222325") || strings.Contains(text, "0x100000001b3") {
 		t.Error("R10: the emitted module holds an FNV site a runtime could compute with")
 	}
-	t03GoHas(t, tableFixedRuntime, "func tableFixedParseLayout(", "R10 the layout walk survives for the build-time plans")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "func tableFixedParseLayout(", "R10 the layout walk survives for the build-time plans")
 }
 
 // ---- go/R15 -----------------------------------------------------------------
@@ -423,7 +423,7 @@ func t03GoR15(t *testing.T) {
 	t03GoHas(t, load, "censusUnknown = lane.Unknown", "R15 the census is the lane's, landed after the record loop")
 	// THE CLAMPS THAT REMAIN ARE THE WRITER'S BOUNDS, reached only over a
 	// locked entry — never a forward read of a stranger's layout.
-	runtime := tableFixedRuntime
+	runtime := tableFixedRuntimeForFloat(true)
 	t03GoHas(t, runtime, "v > int32(p.Size)", "R15 the count clamp is the writer's bound")
 	t03GoHas(t, runtime, "uint32(v) > capn", "R15 the text clamp is the writer's span")
 }
@@ -438,7 +438,7 @@ func t03GoR15(t *testing.T) {
 // boundary values are written and read by the gate's corpus rows (`int_widen`,
 // `uint_widen`, `float_widen`, `array_elem_widen`, `enum_width` in versionRows).
 func t03GoE3(t *testing.T) {
-	runtime := tableFixedRuntime
+	runtime := tableFixedRuntimeForFloat(true)
 	for _, rung := range []string{
 		"if from >= 6 && from <= 9 && to >= 6 && to <= 9 {",
 		"if from >= 2 && from <= 5 && to >= 2 && to <= 5 {",
@@ -524,8 +524,8 @@ fixed table Lineage
 	t03GoHas(t, clamp, "value.A < -64", "C8 the fixed-point floor shifted by F")
 	t03GoHas(t, clamp, "value.A > 48", "C8 the fixed-point ceiling shifted by F")
 	t03GoHas(t, clamp, "value.B > 4095", "C8 bits(12)'s own ceiling")
-	t03GoHas(t, tableFixedRuntime, "case 20, 25: // fixed8, ufixed8", "C8 the fixed-point family's storage widths")
-	t03GoHas(t, tableFixedRuntime, "case 24, 29:", "C8 the fixed-point ladder's top rung")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "case 20, 25: // fixed8, ufixed8", "C8 the fixed-point family's storage widths")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "case 24, 29:", "C8 the fixed-point ladder's top rung")
 }
 
 // ---- go/R20 -----------------------------------------------------------------
@@ -548,22 +548,22 @@ func t03GoR20(t *testing.T) {
 	t03GoHas(t, load, "copy(dst[h.Off:h.Off+h.Size], defBytes[h.Off:h.Off+h.Size])", "R20 an added field lands the declared default")
 	// An older writer's undeclared field makes the lineage unlawful; the
 	// compiler lays no plan and no Unknown census (§5.2 MATCH, §5.8 rule 6).
-	t03GoHas(t, tableFixedRuntime, "if !tableFixedChildrenNamed(theirs, ti, mine, mi) {", "R20 every writer field is retained")
-	t03GoHas(t, tableFixedRuntime, "if c.unlawful != 0 {\n\t\treturn -1 - int32(c.unlawful)\n\t}", "R20 an unlawful lineage refuses instead of skipping fields")
-	t03GoHasNot(t, tableFixedRuntime, "c.report.Unknown++", "R20 no compile census is counted")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "if !tableFixedChildrenNamed(theirs, ti, mine, mi) {", "R20 every writer field is retained")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "if c.unlawful != 0 {\n\t\treturn -1 - int32(c.unlawful)\n\t}", "R20 an unlawful lineage refuses instead of skipping fields")
+	t03GoHasNot(t, tableFixedRuntimeForFloat(true), "c.report.Unknown++", "R20 no compile census is counted")
 	t03GoHasNot(t, load, "report.Unknown++", "R20 no census lands per record")
 	// A NARROWER INTEGER OR FLOAT: widened exactly, and counted.
-	t03GoHas(t, tableFixedRuntime, "report.Widened++", "R20 a widen counts")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "report.Widened++", "R20 a widen counts")
 	// A SHORTER ARRAY OR STRING: the plan writes only the writer's live extent
 	// and the slack keeps the image's zeros.
-	t03GoHas(t, tableFixedRuntime, "func tableFixedHoles(", "R20 the reader's slack is the template's zeros")
-	t03GoHas(t, tableFixedRuntime, "v > int32(p.Size)", "R20 a shorter array lands the writer's live extent")
-	t03GoHas(t, tableFixedRuntime, "uint32(v) > capn", "R20 a shorter string lands the writer's live extent")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "func tableFixedHoles(", "R20 the reader's slack is the template's zeros")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "v > int32(p.Size)", "R20 a shorter array lands the writer's live extent")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "uint32(v) > capn", "R20 a shorter string lands the writer's live extent")
 	// AN OLDER ENUM: the remap is by NAME and its list is the writer's count, so
 	// a prefix maps position for position.
-	t03GoHas(t, tableFixedRuntime, "case tableFixedOrdinal:", "R20 the ordinal is resolved through the plan's remap")
-	t03GoHas(t, tableFixedRuntime, "n := te.Children", "R20 the remap table is as long as the writer's variant count")
-	t03GoHas(t, tableFixedRuntime, "landed = uint16(k + 1)", "R20 the older enum's ordinals are the reader's")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "case tableFixedOrdinal:", "R20 the ordinal is resolved through the plan's remap")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "n := te.Children", "R20 the remap table is as long as the writer's variant count")
+	t03GoHas(t, tableFixedRuntimeForFloat(true), "landed = uint16(k + 1)", "R20 the older enum's ordinals are the reader's")
 }
 
 // ---- go/R21 -----------------------------------------------------------------
@@ -576,7 +576,7 @@ func t03GoR20(t *testing.T) {
 // (<T>FixedFiniteBody, emitted per type) is what refuses one afterwards; the
 // NaN bit surgery that used to carry a payload is gone.
 func t03GoR21(t *testing.T) {
-	runtime := tableFixedRuntime
+	runtime := tableFixedRuntimeForFloat(true)
 	widenF := t03GoBetween(runtime, "case tableFixedWidenF:", "case tableFixedConst:")
 	if widenF == "" {
 		t.Fatal("R21: the runtime has no tableFixedWidenF arm")
@@ -585,7 +585,7 @@ func t03GoR21(t *testing.T) {
 	t03GoHasNot(t, widenF, "<<29", "R21 the retired NaN payload surgery")
 	t03GoHasNot(t, widenF, "0x7ff0000000000000", "R21 the retired hand-assembled exponent")
 	// THE CLAUSE EXECUTED, not merely present as text: the emitted arm's own
-	// body is lifted out of tableFixedRuntime and RUN over finite patterns,
+	// body is lifted out of tableFixedRuntimeForFloat(true) and RUN over finite patterns,
 	// -0 and the subnormals included, which must land exactly, and over the
 	// non-finite ones, which must stay non-finite for the finite pass to see.
 	t03GoR21Exec(t, widenF)
@@ -690,7 +690,7 @@ func t03GoR29(t *testing.T) {
 	if joined := strings.Join(warnings, "\n"); !strings.Contains(joined, "Lineage") {
 		t.Errorf("R29: the warning does not name the table: %s", joined)
 	}
-	runtime := tableFixedRuntime
+	runtime := tableFixedRuntimeForFloat(true)
 	t03GoHas(t, runtime, "if root.Size == 0 || root.Size > tableFixedRecordMaxBytes {", "R29 the reader holds the endpoint's layout to the same ceiling")
 	t03GoHas(t, runtime, "if e.Size > tableFixedRecordMaxBytes {", "R29 a single entry past the ceiling")
 	t03GoHas(t, runtime, "c.record != 0 && tableFixedSrcEnd(e) > uint64(c.record) {", "R29 an entry past the writer's declared record")

@@ -485,7 +485,7 @@ func generateForms(u *ir.Unit, lineage map[string][]FixedLineageEntry, s Surface
 		g.pf("// BuildVersion is the unit's build version (docs/SPEC-TABLES.md §20): the\n// one digest a block carries and BlockOpen compares, and the fact §3.3's\n// announcement carries before the first body so an endpoint's build is knowable.\nconst BuildVersion uint64 = 0x%016x\n\n", ir.BuildVersion(u))
 		// the message form's TYPES are the core's: the descriptor's message
 		// columns are typed by them, and the core declares the descriptor
-		g.pf("%s", unboundedTextRuntime(u, textListRuntime(u, tableRuntimeForUnit(regional)+tableRefusalSource+tableWireRuntime(u)+tableMessageCoreTypes()+tableFixedRuntime)))
+		g.pf("%s", unboundedTextRuntime(u, textListRuntime(u, tableRuntimeForUnit(regional, unitHasFloat(u))+tableRefusalSource+tableWireRuntime(u)+tableMessageCoreTypes(unitHasFloat(u))+tableFixedRuntimeForFloat(unitHasFloat(u)))))
 		if s.Message {
 			g.into(&g.message, func() { g.pf("%s", tableMessageRuntime(u)) })
 		}
@@ -968,7 +968,7 @@ func unitHasKeyedArray(u *ir.Unit, closure map[string]bool) bool {
 // unit (<Package>Table.go, the package's home). C++ emits it into every header
 // behind an include guard; a Go package is one namespace across its files, so a
 // second copy would be a redeclaration error instead.
-func tableRuntime() string {
+func tableRuntime(anyFloat bool) string {
 	return `// TableReport is the table-wire read report (docs/SPEC-TABLES.md §4, §6.5).
 // A read RETURNS the whole value or REFUSES the whole load: Err is nil on a read
 // that returned and the typed refusal otherwise. The counters are per-language
@@ -1075,9 +1075,9 @@ type TableFieldInfo struct {
  WideRange bool
  WideMin, WideMax [2]uint64 // exact two-complement raw bounds, low lane first
  HasRange bool    // a declared [min, max] (int or float)
-	RangeMin float64 // NOTE: int64 ranges beyond 2^53 lose precision here
+` + floatSource(anyFloat, `	RangeMin float64 // NOTE: int64 ranges beyond 2^53 lose precision here
 	RangeMax float64
-	// EXACT integer ranges (docs/SPEC-TABLES.md §8.1): a signed integer kind
+`) + `	// EXACT integer ranges (docs/SPEC-TABLES.md §8.1): a signed integer kind
 	// fills RangeIntMin/RangeIntMax, an unsigned kind (and bits(N)) fills
 	// RangeUintMin/RangeUintMax, beside the float64 pair which stays for float
 	// and fixed-point ranges. Zero on every other field.

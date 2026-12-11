@@ -9,7 +9,7 @@ package gotable
 // The engine and the emitted walker share NO code even though both are Go: the
 // engine's float loop is internal/tabletext/write.go's writeFloat/formatG
 // (C's %.*g spelled out over the double), while the leg's is
-// tableJSONWriteFloat, emitted SOURCE (tableJSONWalkSource) and reaching for
+// tableJSONWriteFloat, emitted SOURCE (tableJSONWalkSourceForFloat(true)) and reaching for
 // strconv.AppendFloat. Two implementations, one language, which is what makes
 // this row cheap (no subprocess protocol) and NOT circular.
 //

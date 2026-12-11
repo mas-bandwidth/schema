@@ -337,7 +337,7 @@ func TestSpecLimitsMatchGo(t *testing.T) {
 	}
 	retainWalkDepth := extractRegexpUint(t, goRetainRuntime, `const tableRetainWalkDepthMax = (\d+)`, "retain_walk_depth")
 	jsonMaxDepth := extractRegexpUint(t, jsonSrc, `tableJSONMaxDepth\s*=\s*(\d+)`, "json_max_depth")
-	textFormMaxDepth := extractRegexpUint(t, tableTextFormSource, `const tableTextFormMaxDepth = (\d+)`, "tableTextFormMaxDepth")
+	textFormMaxDepth := extractRegexpUint(t, tableTextFormSourceForFloat(true), `const tableTextFormMaxDepth = (\d+)`, "tableTextFormMaxDepth")
 	if jsonMaxDepth != textFormMaxDepth {
 		t.Fatalf("json_max_depth=%d != tableTextFormMaxDepth=%d", jsonMaxDepth, textFormMaxDepth)
 	}
@@ -347,9 +347,9 @@ func TestSpecLimitsMatchGo(t *testing.T) {
 		t.Fatalf("message_skip_depth=%d != message_skip_body_depth=%d", messageSkipDepth, messageSkipBodyDepth)
 	}
 
-	tfMatch := regexp.MustCompile(`TableTextFormLimits\{Bytes:\s*(\d+),\s*Tokens:\s*(\d+),\s*Nodes:\s*(\d+),\s*Allocation:\s*(\d+),`).FindStringSubmatch(tableTextFormSource)
+	tfMatch := regexp.MustCompile(`TableTextFormLimits\{Bytes:\s*(\d+),\s*Tokens:\s*(\d+),\s*Nodes:\s*(\d+),\s*Allocation:\s*(\d+),`).FindStringSubmatch(tableTextFormSourceForFloat(true))
 	if len(tfMatch) != 5 {
-		t.Fatalf("TableTextFormDefaultLimits literal not found in tableTextFormSource")
+		t.Fatalf("TableTextFormDefaultLimits literal not found in tableTextFormSourceForFloat(true)")
 	}
 	tfBytes, _ := strconv.ParseUint(tfMatch[1], 10, 64)
 	tfTokens, _ := strconv.ParseUint(tfMatch[2], 10, 64)
