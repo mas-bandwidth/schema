@@ -25,6 +25,10 @@ import (
 // the emitter already knows. Announce is a copy and AnnounceMeasure is a
 // constant.
 func tableMessageForm(u *ir.Unit) string {
+	return tableMessageFormWithFloat(u, unitHasFloat(u))
+}
+
+func tableMessageFormWithFloat(u *ir.Unit, anyFloat bool) string {
 	announcement := tablewire.Announce(u)
 	entries := tablewire.MessageVocabulary(u)
 
@@ -110,7 +114,243 @@ inline const uint8_t kTableAnnounce[kTableAnnounceBytes] = {
 	}
 	b.WriteString("};\n\n")
 	b.WriteString(strings.ReplaceAll(cppMessageAnnounce, "@BUILD_VERSION@", fmt.Sprintf("0x%016xull", ir.BuildVersion(u))))
-	return b.String()
+	s := b.String()
+	if anyFloat {
+		return s
+	}
+	return stripMessageFloatBoilerplate(s)
+}
+
+// cppMessageQuantizationBits is SPEC.md §4.3's derivation over an announced
+// binary32 triple using pure integer arithmetic (zero FPU types or ops) so a
+// float-free unit skips foreign quantized-float fields and arrays identically
+// to a float-bearing unit.
+const cppMessageQuantizationBits = `// TableMessageQuantization is SPEC.md §4.3's derivation over an announced
+// binary32 triple, computed in pure integer arithmetic (zero FPU types or ops)
+// so a float-free unit skips foreign quantized-float fields and arrays with
+// identical acceptance, bit widths, and refusals.
+inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qres, uint32_t & count, int64_t & bits )
+{
+    auto is_nan = []( uint32_t u ) -> bool { return ( u & 0x7fffffffu ) > 0x7f800000u; };
+    auto is_finite = []( uint32_t u ) -> bool { return ( u & 0x7f800000u ) != 0x7f800000u; };
+    auto is_zero = []( uint32_t u ) -> bool { return ( u & 0x7fffffffu ) == 0u; };
+    auto f32_lt = [&]( uint32_t a, uint32_t b ) -> bool
+    {
+        if ( is_nan( a ) || is_nan( b ) ) { return false; }
+        if ( is_zero( a ) && is_zero( b ) ) { return false; }
+        const uint32_t sa = a >> 31;
+        const uint32_t sb = b >> 31;
+        if ( sa != sb ) { return sa > sb; }
+        return sa == 0u ? ( a < b ) : ( a > b );
+    };
+    const bool qres_pos = !is_nan( qres ) && ( qres & 0x80000000u ) == 0u && !is_zero( qres );
+    if ( !f32_lt( qmin, qmax ) || !qres_pos ) { return false; }
+    if ( !is_finite( qmin ) || !is_finite( qmax ) ) { return false; }
+
+    auto unpack = []( uint32_t u, uint32_t & sign, int32_t & exp, uint32_t & sig )
+    {
+        sign = u >> 31;
+        const uint32_t raw_exp = ( u >> 23 ) & 0xffu;
+        const uint32_t raw_frac = u & 0x7fffffu;
+        if ( raw_exp == 0u )
+        {
+            exp = -149;
+            sig = raw_frac;
+        }
+        else
+        {
+            exp = static_cast<int32_t>( raw_exp ) - 150;
+            sig = 0x800000u | raw_frac;
+        }
+    };
+    auto pack_round = []( uint64_t sig, int32_t exp ) -> uint32_t
+    {
+        while ( sig >= ( uint64_t( 1 ) << 27 ) )
+        {
+            const uint64_t sticky = sig & 1ull;
+            sig = ( sig >> 1 ) | sticky;
+            exp++;
+        }
+        while ( sig < ( uint64_t( 1 ) << 26 ) )
+        {
+            sig <<= 1;
+            exp--;
+        }
+        int32_t biased_exp = exp + 153;
+        if ( biased_exp <= 0 )
+        {
+            const int32_t sub_shift = 1 - biased_exp;
+            if ( sub_shift >= 27 )
+            {
+                sig = 1ull;
+            }
+            else
+            {
+                const uint32_t sh = static_cast<uint32_t>( sub_shift );
+                const uint64_t mask = ( uint64_t( 1 ) << sh ) - 1ull;
+                const uint64_t sticky = ( sig & mask ) != 0ull ? 1ull : 0ull;
+                sig = ( sig >> sh ) | sticky;
+            }
+            biased_exp = 0;
+        }
+        const uint64_t grs = sig & 7ull;
+        uint64_t q = sig >> 3;
+        if ( grs > 4ull || ( grs == 4ull && ( q & 1ull ) != 0ull ) ) { q++; }
+        if ( biased_exp == 0 )
+        {
+            if ( q == ( uint64_t( 1 ) << 23 ) )
+            {
+                biased_exp = 1;
+                q = 0ull;
+            }
+        }
+        else if ( q == ( uint64_t( 1 ) << 24 ) )
+        {
+            q >>= 1;
+            biased_exp++;
+        }
+        if ( biased_exp >= 255 ) { return 0x7f800000u; }
+        return ( static_cast<uint32_t>( biased_exp ) << 23 ) | ( static_cast<uint32_t>( q ) & 0x7fffffu );
+    };
+
+    uint32_t delta = 0u;
+    if ( is_zero( qmax ) )
+    {
+        delta = qmin ^ 0x80000000u;
+    }
+    else if ( is_zero( qmin ) )
+    {
+        delta = qmax;
+    }
+    else
+    {
+        uint32_t sa = 0u, sb = 0u, ma = 0u, mb = 0u;
+        int32_t ea = 0, eb = 0;
+        unpack( qmax, sa, ea, ma );
+        unpack( qmin ^ 0x80000000u, sb, eb, mb );
+        if ( ea < eb )
+        {
+            const uint32_t ts = sa; sa = sb; sb = ts;
+            const int32_t te = ea; ea = eb; eb = te;
+            const uint32_t tm = ma; ma = mb; mb = tm;
+        }
+        const int32_t shift = ea - eb;
+        const uint64_t A = static_cast<uint64_t>( ma ) << 3;
+        uint64_t B = 0ull;
+        if ( shift >= 27 )
+        {
+            B = 1ull;
+        }
+        else
+        {
+            const uint32_t sh = static_cast<uint32_t>( shift );
+            B = ( static_cast<uint64_t>( mb ) << 3 ) >> sh;
+            if ( sh > 3u )
+            {
+                const uint32_t low_mask = ( uint32_t( 1 ) << ( sh - 3u ) ) - 1u;
+                if ( ( mb & low_mask ) != 0u ) { B |= 1ull; }
+            }
+        }
+        const uint64_t R = ( sa == sb ) ? ( A + B ) : ( A >= B ? ( A - B ) : ( B - A ) );
+        delta = pack_round( R, ea - 3 );
+    }
+    if ( !is_finite( delta ) ) { return false; }
+
+    uint32_t values = 0u;
+    if ( !is_finite( qres ) )
+    {
+        values = 0u;
+    }
+    else
+    {
+        uint32_t sd = 0u, sr = 0u, md = 0u, mr = 0u;
+        int32_t ed = 0, er = 0;
+        unpack( delta, sd, ed, md );
+        unpack( qres, sr, er, mr );
+        (void) sd;
+        (void) sr;
+        while ( md < 0x800000u ) { md <<= 1; ed--; }
+        while ( mr < 0x800000u ) { mr <<= 1; er--; }
+        const uint64_t num = static_cast<uint64_t>( md ) << 28;
+        const uint64_t q = num / static_cast<uint64_t>( mr );
+        const uint64_t rem = num % static_cast<uint64_t>( mr );
+        const uint64_t sig = ( q << 1 ) | ( rem != 0ull ? 1ull : 0ull );
+        values = pack_round( sig, ed - er - 29 );
+    }
+    if ( !is_finite( values ) ) { return false; }
+    if ( values < 0x3f800000u ) { values = 0x3f800000u; }
+    else if ( values > 0x4f7fffffu ) { values = 0x4f7fffffu; }
+    const int32_t ve = static_cast<int32_t>( ( values >> 23 ) & 0xffu ) - 127;
+    const uint32_t vm = 0x800000u | ( values & 0x7fffffu );
+    if ( ve >= 23 )
+    {
+        count = vm << static_cast<uint32_t>( ve - 23 );
+    }
+    else
+    {
+        const uint32_t sh = static_cast<uint32_t>( 23 - ve );
+        count = vm >> sh;
+        if ( ( vm & ( ( uint32_t( 1 ) << sh ) - 1u ) ) != 0u ) { count++; }
+    }
+    bits = TableBitsRequired( 0, static_cast<int64_t>( count ) );
+    return true;
+}
+
+`
+
+func stripMessageFloatBoilerplate(s string) string {
+	cutBetween := func(startMarker, endMarker, replacement string) {
+		if strings.Count(s, startMarker) != 1 {
+			panic("cpptable: message float start marker count != 1: " + startMarker)
+		}
+		i := strings.Index(s, startMarker)
+		j := strings.Index(s[i:], endMarker)
+		if j < 0 {
+			panic("cpptable: message float end marker not found: " + endMarker)
+		}
+		s = s[:i] + replacement + s[i+j:]
+	}
+	cutBetween(
+		"    // what SPEC.md §4.3's derivation leaves:",
+		"    // THE PAYLOAD'S WIDTH, RESOLVED:",
+		"    uint32_t qcount = 0;\n    uint32_t elem_qcount = 0;\n",
+	)
+	cutBetween(
+		"// TableMessageQuantization is SPEC.md §4.3's derivation",
+		"inline bool TableMessageIntegerKind(",
+		cppMessageQuantizationBits,
+	)
+	cutBetween(
+		"    float & qmin;\n",
+		"    uint32_t & qcount;\n",
+		"",
+	)
+	cutBetween(
+		"    float qmin = 0.0f, qmax = 0.0f, qres = 0.0f, qdelta = 0.0f;\n",
+		"    if ( !TableMessageShapeRead( in, size, at, entry.kind, own ) )",
+		"    uint32_t qcount = 0;\n    TableMessageShapeFacts own = { packing, bits, base_lo, base_hi,\n        qcount, min, max, elem_kind };\n",
+	)
+	cutBetween(
+		"    entry.qmin = qmin;\n",
+		"    entry.qcount = qcount;\n",
+		"",
+	)
+	cutBetween(
+		"        float elem_qmin = 0.0f, elem_qmax = 0.0f, elem_qres = 0.0f, elem_qdelta = 0.0f;\n",
+		"        if ( !TableMessageShapeRead( in, size, at, entry.elem_kind, elem ) )",
+		"        uint32_t elem_qcount = 0;\n        TableMessageShapeFacts elem = { elem_packing, elem_bits, elem_base_lo, elem_base_hi,\n            elem_qcount, elem_min, elem_max, inner_kind };\n",
+	)
+	cutBetween(
+		"        entry.elem_qmin = elem_qmin;\n",
+		"        entry.elem_qcount = elem_qcount;\n",
+		"",
+	)
+	cutBetween(
+		"            memcpy( &f.qmin, &raw[0], 4 );\n",
+		"        }\n        return false; // a packing outside the closed set",
+		"            return TableMessageQuantization( raw[0], raw[1], raw[2], f.qcount, f.value_bits );\n",
+	)
+	return s
 }
 
 // cppMessageRuntime is the bit stream, the announced entry and the shape

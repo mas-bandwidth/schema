@@ -1909,8 +1909,61 @@ func saveBody(g *tableGen, st *ir.Struct) {
 
 // tableTextFormWalk wraps the §16.9 runtime in the package guard so a unity
 // build that concatenates several Table.cpp files defines it once.
-func tableTextFormWalk(pkg string) string {
+func tableTextFormWalk(pkg string, anyFloat bool) string {
 	guard := strings.ToUpper(pkg) + "_SCHEMA_TABLE_TEXTFORM"
 	return "#ifndef " + guard + "\n#define " + guard + "\n\nnamespace " + pkg + " {\n\n" +
-		tableTextFormRuntime + "\n} // namespace " + pkg + "\n\n#endif // " + guard + "\n"
+		tableTextFormRuntimeFor(anyFloat) + "\n} // namespace " + pkg + "\n\n#endif // " + guard + "\n"
+}
+
+func tableTextFormRuntimeFor(anyFloat bool) string {
+	if anyFloat {
+		return tableTextFormRuntime
+	}
+	s := tableTextFormRuntime
+	cutBetween := func(startMarker, endMarker, replacement string) {
+		if strings.Count(s, startMarker) != 1 {
+			panic("cpptable: text float start marker count != 1: " + startMarker)
+		}
+		i := strings.Index(s, startMarker)
+		j := strings.Index(s[i:], endMarker)
+		if j < 0 {
+			panic("cpptable: text float end marker not found: " + endMarker)
+		}
+		s = s[:i] + replacement + s[i+j:]
+	}
+	// 1. tableTextFormCanonFloat
+	cutBetween(
+		"inline std::string tableTextFormCanonFloat( const std::string & token, bool wide )",
+		"inline bool tableTextFormTimestampParse(",
+		"",
+	)
+	// 2. TableTextFormScalar: use exact integer fixed-point & wide range checks
+	cutBetween(
+		"    // THE RANGE IS HELD AT FLOAT32 (docs/SPEC-TABLES.md §3.3):",
+		"    if ( TableJsonKindWideText( f ) ) { TableTextFormJsonString( out, n.text ); }",
+		`    // A FIXED-POINT TOKEN IS EXACT (docs/SPEC-TABLES.md §16.9.2, Go
+    // internal/codegen/gotable/textform.go integer): scaled by 2^F it must be
+    // an integer, so 0.1 is text_kind_mismatch and never a out_of_range raw unit.
+    if ( f->frac_bits != 0 && !tableTextFormFixedExact( n.text, f->frac_bits ) )
+    {
+        *why = "text_kind_mismatch";
+        return false;
+    }
+    if ( f->has_range && f->wide != NULL )
+    {
+        uint64_t wide_tmp[2] = { 0, 0 };
+        TableReport wide_report = {};
+        TableJsonIn wide_in = {};
+        wide_in.report = &wide_report;
+        TableJsonReadWide( wide_in, n.text.c_str(), (int32_t) n.text.size(), wide_tmp, f );
+        if ( wide_report.refused )
+        {
+            *why = wide_report.refuse_reason == out_of_range ? "text_bound" : "text_kind_mismatch";
+            return false;
+        }
+    }
+    tableTextFormCanon( spans, path, tableTextFormCanonDecimal( n.text ) );
+`,
+	)
+	return s
 }

@@ -105,7 +105,8 @@ type tableGen struct {
 	anyMap bool
 	// anyList is the unit declaring at least one `[]T` (docs/SPEC-TABLES.md
 	// §2.9). It gates the list runtime and the builder's three the same way.
-	anyList bool
+	anyList  bool
+	anyFloat bool // the unit declares at least one float32/float64 field or constant
 	// storageAsserts is set once a write-side storage check is emitted
 	// (storageAssert): those are schema_assert, so the header takes the hook.
 	storageAsserts bool
@@ -800,6 +801,7 @@ func tableMessageReasonMembers(refuseReason, pkg string) string {
 }
 
 func tablePrimitives(pkg string, anyVariable bool, anyKeyed bool, anyExtent bool, has128 bool, widen widenCensus, idCap int, u *ir.Unit) string {
+	anyFloat := unitHasFloat(u)
 	// THE ID TABLE'S CAPACITY IS A COMPILE-TIME FACT of the unit (§3): the
 	// distinct names its table closure can spell, so a save allocates nothing.
 	// The bucket count is the next power of two at twice the capacity, so the
@@ -836,7 +838,7 @@ func tablePrimitives(pkg string, anyVariable bool, anyKeyed bool, anyExtent bool
 	widenRuntime := widen.runtime()
 	guard := strings.ToUpper(pkg) + "_SCHEMA_TABLE_PRIMITIVES"
 	forceInline := tableInlineMacro(pkg)
-	messageForm := tableMessageForm(u)
+	messageForm := tableMessageFormWithFloat(u, anyFloat)
 	// THE STRICT FORM-1 WALK (docs/SPEC-TABLES.md §6.5): the declaration-free
 	// body walk rides in every header, and the FIXED reader's entry beside it —
 	// the pointered reader's entry rides after the arena runtime, whose graph
@@ -1128,9 +1130,7 @@ inline const char TableDocNone[1] = "";
     uint32_t present_offset; // offsetof the _present companion, or 0xffffffff
     const TableTypeInfo * table; // nested table's descriptor, or NULL
     bool has_range;         // a declared [min, max] (int or float)
-    double range_min;       // the float range; an integer range also has the exact columns below
-    double range_max;
-    // THE EXACT INTEGER RANGE (docs/SPEC-TABLES.md §8.1, §4): an integer kind's
+` + floatRangeMembers(anyFloat) + `    // THE EXACT INTEGER RANGE (docs/SPEC-TABLES.md §8.1, §4): an integer kind's
     // declared bounds as the exact integers the schema wrote, beside the
     // float64 pair that stays for float and fixed-point ranges. A signed kind
     // fills range_int_min/range_int_max, an unsigned kind (and bits(N)) fills
@@ -2069,50 +2069,7 @@ inline bool TableBodyEndsEarly( const uint8_t * body, int64_t bytes, const Table
     }
 }
 
-` + strictRuntime + messageForm + `` + keyedStorage + `inline float table_bits_to_float( uint32_t bits )
-{
-    float f;
-    memcpy( &f, &bits, 4 );
-    return f;
-}
-inline uint32_t table_float_to_bits( float f )
-{
-    uint32_t b;
-    memcpy( &b, &f, 4 );
-    return b;
-}
-inline double table_bits_to_double( uint64_t bits )
-{
-    double d;
-    memcpy( &d, &bits, 8 );
-    return d;
-}
-inline uint64_t table_double_to_bits( double d )
-{
-    uint64_t b;
-    memcpy( &b, &d, 8 );
-    return b;
-}
-// the WRITER's half of the finite rule (§3.3): a NaN or an infinity is refused,
-// never written, and measure answers -1 for it as save answers false
-inline bool TableFloatFinite( float f ) { return TableBitsFinite32( table_float_to_bits( f ) ); }
-inline bool TableFloatFinite( double d ) { return TableBitsFinite64( table_double_to_bits( d ) ); }
-// A COMPRESSED FLOAT'S -0 IS WRITTEN AS +0 (§3.3; docs/rulings.json
-// fixed-compressed-negzero): the bits every writer stores for a compressed
-// float, the +0 bits for its -0 and the bits as held for any other value. A
-// plain float never comes here: its -0 is a value and rides bit-exact. The Go
-// oracle is internal/tabletext's StoredFloat.
-inline uint32_t TableStoredFloatBits( float f )
-{
-    const uint32_t b = table_float_to_bits( f );
-    return b == 0x80000000u ? 0u : b;
-}
-inline uint64_t TableStoredFloatBits( double d )
-{
-    const uint64_t b = table_double_to_bits( d );
-    return b == 0x8000000000000000ull ? 0u : b;
-}
-` + tableFixedRuntime + fixed128 + tableIntegrityRuntime + `
+` + strictRuntime + messageForm + `` + keyedStorage + floatBitHelpers(anyFloat) + tableFixedRuntimeFor(anyFloat) + fixed128 + tableIntegrityRuntime + `
 } // namespace ` + pkg + `
 
 #endif // ` + guard + `
@@ -2314,6 +2271,7 @@ func GenerateLineage(u *ir.Unit, lock *lockfile.Unit) (map[string][]byte, error)
 	anyList := unitHasList(u, closure)
 	anyTextList := ir.UnitHasTextLists(u)
 	anyExtent := anyMap || anyList || ir.UnitHasUnboundedText(u)
+	anyFloat := unitHasFloat(u)
 	jsonFieldWords, jsonSlotWords := unitJsonSeenWords(u, closure)
 	// THE WIDENING HELPERS take their census the same way and for the same
 	// reason (docs/SPEC-TABLES.md §4): a unit carries the runtime for the
@@ -2357,7 +2315,7 @@ func GenerateLineage(u *ir.Unit, lock *lockfile.Unit) (map[string][]byte, error)
 		endpoints = loadFixtureRemotes(u)
 	}
 	for _, f := range u.Files {
-		g := &tableGen{unit: u, file: f, anyVariable: anyVariable, anyKeyed: anyKeyed, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent, blocks: blocks, variable: variable, targets: targets,
+		g := &tableGen{unit: u, file: f, anyVariable: anyVariable, anyKeyed: anyKeyed, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent, anyFloat: anyFloat, blocks: blocks, variable: variable, targets: targets,
 			includes: map[string]bool{}, nativeIncludes: map[string]bool{}, slots: slots, idOrdinal: idOrdinal, lock: lock, lineageRemotes: endpoints}
 		var members []*ir.Struct
 		members = append(members, orderTables(f.Tables)...)
@@ -2632,15 +2590,17 @@ func GenerateLineage(u *ir.Unit, lock *lockfile.Unit) (map[string][]byte, error)
 			fmt.Fprintf(&c, "#include \"%sTable.h\"\n\n", f.Base)
 			c.WriteString("#include <stdio.h> // the text form: number formatting\n")
 			c.WriteString("#include <stdlib.h> // the text form: exact number conversion\n")
-			c.WriteString("#include <locale.h> // the text form: numbers convert in the \"C\" locale\n")
-			c.WriteString("#if defined( __APPLE__ )\n#include <xlocale.h> // newlocale, uselocale\n#endif\n")
+			if anyFloat {
+				c.WriteString("#include <locale.h> // the text form: numbers convert in the \"C\" locale\n")
+				c.WriteString("#if defined( __APPLE__ )\n#include <xlocale.h> // newlocale, uselocale\n#endif\n")
+			}
 			c.WriteString("#include <string> // the hand-editable text form (§16.9)\n")
 			c.WriteString("#include <vector> // the hand-editable text form (§16.9)\n")
 			c.WriteString("#include <string.h> // the hand-editable text form (§16.9)\n\n")
-			c.WriteString(tableJsonWalk(u.Package, anyVariable, anyMap, anyList, jsonFieldWords, jsonSlotWords))
-			c.WriteString(tableTextFormWalk(u.Package))
+			c.WriteString(tableJsonWalk(u.Package, anyVariable, anyMap, anyList, anyFloat, jsonFieldWords, jsonSlotWords))
+			c.WriteString(tableTextFormWalk(u.Package, anyFloat))
 			fmt.Fprintf(&c, "\nnamespace %s {\n\n", u.Package)
-			cg := &tableGen{unit: u, file: f, anyVariable: anyVariable, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent, blocks: blocks, variable: variable, targets: targets,
+			cg := &tableGen{unit: u, file: f, anyVariable: anyVariable, anyMap: anyMap, anyList: anyList, anyExtent: anyExtent, anyFloat: anyFloat, blocks: blocks, variable: variable, targets: targets,
 
 				includes: map[string]bool{}, nativeIncludes: map[string]bool{}, idOrdinal: idOrdinal}
 			for _, st := range members {
@@ -2662,7 +2622,7 @@ func GenerateLineage(u *ir.Unit, lock *lockfile.Unit) (map[string][]byte, error)
 	// unit however many schema files it has: the registry is a unit-level
 	// fact, the set of everything declared, and a per-file split would leave
 	// it homeless or force one file to reach across the others and back.
-	maps.Copy(out, generateViewFiles(u, closure, anyVariable, anyKeyed, anyMap, anyList, anyExtent, blocks, variable, targets))
+	maps.Copy(out, generateViewFiles(u, closure, anyVariable, anyKeyed, anyMap, anyList, anyExtent, anyFloat, blocks, variable, targets))
 	return out, nil
 }
 
@@ -2737,6 +2697,112 @@ func orderTables(tables []*ir.Struct) []*ir.Struct {
 // integer's storage type, or any fixed-point field — the message codec uses
 // serialize::uint128_t for the whole fixed-point family (ir.TableKindWide),
 // not only 128-bit storage.
+// unitHasFloat reports whether any table, struct, union arm, or constant in
+// the unit (including imported files) declares a float32 or float64 value.
+// A float-free unit automatically omits all float runtime boilerplate so
+// fixed-point / integer schemas emit zero float tokens in C++.
+func unitHasFloat(u *ir.Unit) bool {
+	for _, c := range u.Consts {
+		if c.IsFloat {
+			return true
+		}
+	}
+	hasFloatFields := func(fields []*ir.Field) bool {
+		for _, f := range fields {
+			if f.Type.Kind == ir.TFloat32 || f.Type.Kind == ir.TFloat64 {
+				return true
+			}
+		}
+		return false
+	}
+	for _, st := range u.Tables {
+		if hasFloatFields(st.Fields) {
+			return true
+		}
+	}
+	for _, st := range u.Structs {
+		if hasFloatFields(st.Fields) {
+			return true
+		}
+	}
+	hasFloatUnion := func(un *ir.Union) bool {
+		for _, arm := range un.Variants {
+			if arm.F != nil && (arm.F.Type.Kind == ir.TFloat32 || arm.F.Type.Kind == ir.TFloat64) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, un := range u.Unions {
+		if hasFloatUnion(un) {
+			return true
+		}
+	}
+	for _, un := range u.TableUnions {
+		if hasFloatUnion(un) {
+			return true
+		}
+	}
+	return false
+}
+
+func floatRangeMembers(anyFloat bool) string {
+	if !anyFloat {
+		return ""
+	}
+	return "    double range_min;       // the float range; an integer range also has the exact columns below\n    double range_max;\n"
+}
+
+func floatBitHelpers(anyFloat bool) string {
+	if !anyFloat {
+		return ""
+	}
+	return `inline float table_bits_to_float( uint32_t bits )
+{
+    float f;
+    memcpy( &f, &bits, 4 );
+    return f;
+}
+inline uint32_t table_float_to_bits( float f )
+{
+    uint32_t b;
+    memcpy( &b, &f, 4 );
+    return b;
+}
+inline double table_bits_to_double( uint64_t bits )
+{
+    double d;
+    memcpy( &d, &bits, 8 );
+    return d;
+}
+inline uint64_t table_double_to_bits( double d )
+{
+    uint64_t b;
+    memcpy( &b, &d, 8 );
+    return b;
+}
+// the WRITER's half of the finite rule (§3.3): a NaN or an infinity is refused,
+// never written, and measure answers -1 for it as save answers false
+inline bool TableFloatFinite( float f ) { return TableBitsFinite32( table_float_to_bits( f ) ); }
+inline bool TableFloatFinite( double d ) { return TableBitsFinite64( table_double_to_bits( d ) ); }
+// A COMPRESSED FLOAT'S -0 IS WRITTEN AS +0 (§3.3; docs/rulings.json
+// fixed-compressed-negzero): the bits every writer stores for a compressed
+// float, the +0 bits for its -0 and the bits as held for any other value. A
+// plain float never comes here: its -0 is a value and rides bit-exact. The Go
+// oracle is internal/tabletext's StoredFloat.
+inline uint32_t TableStoredFloatBits( float f )
+{
+    const uint32_t b = table_float_to_bits( f );
+    return b == 0x80000000u ? 0u : b;
+}
+inline uint64_t TableStoredFloatBits( double d )
+{
+    const uint64_t b = table_double_to_bits( d );
+    return b == 0x8000000000000000ull ? 0u : b;
+}
+`
+}
+
 func unitHas128(u *ir.Unit, closure map[string]bool) bool {
 	for name := range closure {
 		st := u.Tables[name]

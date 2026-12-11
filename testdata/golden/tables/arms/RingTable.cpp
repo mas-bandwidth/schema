@@ -11,10 +11,6 @@
 
 #include <stdio.h> // the text form: number formatting
 #include <stdlib.h> // the text form: exact number conversion
-#include <locale.h> // the text form: numbers convert in the "C" locale
-#if defined( __APPLE__ )
-#include <xlocale.h> // newlocale, uselocale
-#endif
 #include <string> // the hand-editable text form (§16.9)
 #include <vector> // the hand-editable text form (§16.9)
 #include <string.h> // the hand-editable text form (§16.9)
@@ -120,61 +116,6 @@ static const int32_t kTableJsonMaxNumber = 1024;
 // switched to the "C" locale for the call and restored after it, so a number
 // reads and writes the same under any locale the program set, and another
 // thread's locale (or the global one) is never touched.
-#if defined( _WIN32 )
-inline _locale_t TableJsonCLocale()
-{
-    static _locale_t c = _create_locale( LC_ALL, "C" );
-    return c;
-}
-inline double TableJsonStrtod( const char * text ) { return _strtod_l( text, NULL, TableJsonCLocale() ); }
-inline float TableJsonStrtof( const char * text ) { return _strtof_l( text, NULL, TableJsonCLocale() ); }
-inline int TableJsonFormatG( char * text, size_t size, int digits, double value )
-{
-    return _snprintf_l( text, size, "%.*g", TableJsonCLocale(), digits, value );
-}
-#else
-inline locale_t TableJsonCLocale()
-{
-    static locale_t c = newlocale( LC_ALL_MASK, "C", locale_t() );
-    return c;
-}
-struct TableJsonCNumbers
-{
-    locale_t previous;
-    bool swapped;
-    TableJsonCNumbers() : previous( locale_t() ), swapped( false )
-    {
-        const locale_t c = TableJsonCLocale();
-        if ( c != locale_t() )
-        {
-            previous = uselocale( c );
-            swapped = previous != locale_t();
-        }
-    }
-    ~TableJsonCNumbers()
-    {
-        if ( swapped ) { uselocale( previous ); }
-    }
-    TableJsonCNumbers( const TableJsonCNumbers & ) = delete;
-    TableJsonCNumbers & operator=( const TableJsonCNumbers & ) = delete;
-};
-inline double TableJsonStrtod( const char * text )
-{
-    TableJsonCNumbers scope;
-    return strtod( text, NULL );
-}
-inline float TableJsonStrtof( const char * text )
-{
-    TableJsonCNumbers scope;
-    return strtof( text, NULL );
-}
-inline int TableJsonFormatG( char * text, size_t size, int digits, double value )
-{
-    TableJsonCNumbers scope;
-    return snprintf( text, size, "%.*g", digits, value );
-}
-#endif
-
 // ---- storage access: the descriptors give an offset and a width, and the
 // ---- storage is the HOST's, so every load and store goes through a width
 // ---- switch rather than a memcpy into the low bytes of a wider word
@@ -188,11 +129,6 @@ inline int TableJsonFormatG( char * text, size_t size, int digits, double value 
 inline bool TableJsonNamed( const char * name )
 {
     return name != NULL && strcmp( name, "???" ) != 0;
-}
-
-inline bool TableJsonFinite( double v )
-{
-    return v == v && v <= 1.7976931348623157e308 && v >= -1.7976931348623157e308;
 }
 
 inline uint64_t TableJsonGetRaw( const void * storage, uint32_t width )
@@ -1177,31 +1113,6 @@ inline void TableJsonWriteWide( TableJsonOut & out, const void * storage, const 
 // readable. Non-finite values have no JSON spelling at all, and the writer
 // REFUSES rather than losing one silently — the same rule measure and save
 // already apply to an enum value no variant names (§5).
-inline bool TableJsonWriteFloat( TableJsonOut & out, double value, bool single )
-{
-    if ( !TableJsonFinite( value ) ) { return false; }
-    char text[64];
-    int low = single ? 6 : 15;
-    int high = single ? 9 : 17;
-    int length = 0;
-    for ( int digits = low;; digits++ )
-    {
-        length = TableJsonFormatG( text, sizeof( text ), digits, value );
-        if ( length <= 0 || length >= (int) sizeof( text ) ) { return false; }
-        if ( digits >= high ) { break; }
-        if ( single )
-        {
-            if ( (double) TableJsonStrtof( text ) == value ) { break; }
-        }
-        else
-        {
-            if ( TableJsonStrtod( text ) == value ) { break; }
-        }
-    }
-    out.raw( text, length );
-    return true;
-}
-
 // ---- the timestamp's text (docs/SPEC-TABLES.md §2.11, §16.2) ----
 //
 // A timestamp is an int64 count of nanoseconds since the Unix epoch and its
@@ -1452,29 +1363,6 @@ inline bool TableJsonWriteScalar( TableJsonOut & out, const void * storage, cons
         case 1:
             out.text( TableJsonGetRaw( storage, f->elem_size ) != 0 ? "true" : "false" );
             return true;
-        case 10:
-        {
-            float v = 0.0f;
-            memcpy( &v, storage, sizeof( v ) );
-            if ( f->has_range && ( v < (float) f->range_min || v > (float) f->range_max ) ) { return false; }
-            // A COMPRESSED FLOAT'S -0 IS WRITTEN AS +0 (docs/SPEC-TABLES.md
-            // §3.3; docs/rulings.json fixed-compressed-negzero), tested on the
-            // bits so a NaN still reaches the writer's refusal
-            uint32_t bits = 0;
-            memcpy( &bits, &v, sizeof( bits ) );
-            if ( f->has_range && bits == 0x80000000u ) { v = 0.0f; }
-            return TableJsonWriteFloat( out, (double) v, true );
-        }
-        case 11:
-        {
-            double v = 0.0;
-            memcpy( &v, storage, sizeof( v ) );
-            if ( f->has_range && ( v < f->range_min || v > f->range_max ) ) { return false; }
-            uint64_t bits = 0;
-            memcpy( &bits, &v, sizeof( bits ) );
-            if ( f->has_range && bits == 0x8000000000000000ull ) { v = 0.0; } // a compressed float's -0 is written as +0 (§3.3)
-            return TableJsonWriteFloat( out, v, false );
-        }
         case 2:
         case 3:
         case 4:
@@ -2577,118 +2465,6 @@ inline bool TableJsonIntegerTokenOnly( const char * token, int32_t length )
 // digits are kept and the digits dropped (trailing zeros, and a sticky digit
 // past the limit) fold into the exponent. What reaches strtod is the same
 // value the whole token spells.
-inline double TableJsonTokenDouble( const char * token, int32_t length, bool single )
-{
-    char work[kTableJsonMaxNumber];
-    int32_t n = 0;
-    if ( length < kTableJsonMaxNumber )
-    {
-        memcpy( work, token, (size_t) length );
-        n = length;
-    }
-    else
-    {
-        const int32_t limit = kTableJsonMaxNumber - 32;
-        char kept[kTableJsonMaxNumber - 32];
-        int32_t kept_len = 0;
-        int32_t i = 0;
-        bool negative = false;
-        if ( i < length && token[i] == '-' )
-        {
-            negative = true;
-            i++;
-        }
-        int32_t fraction = 0;
-        bool after_point = false;
-        int32_t digits = 0;
-        int32_t trailing = 0;
-        bool nonzero = false;
-        for ( ; i < length; i++ )
-        {
-            char c = token[i];
-            if ( c == '.' )
-            {
-                after_point = true;
-                continue;
-            }
-            if ( c == 'e' || c == 'E' ) { break; }
-            if ( after_point ) { fraction++; }
-            if ( !nonzero )
-            {
-                if ( c == '0' ) { continue; }
-                nonzero = true;
-            }
-            digits++;
-            if ( c == '0' ) { trailing++; }
-            else
-            {
-                trailing = 0;
-            }
-            if ( kept_len < limit ) { kept[kept_len++] = c; }
-        }
-        int64_t exponent = 0;
-        if ( i < length && ( token[i] == 'e' || token[i] == 'E' ) )
-        {
-            i++;
-            bool exp_negative = false;
-            if ( i < length && ( token[i] == '-' || token[i] == '+' ) )
-            {
-                exp_negative = token[i] == '-';
-                i++;
-            }
-            while ( i < length && token[i] >= '0' && token[i] <= '9' )
-            {
-                if ( exponent < 1000000 ) { exponent = exponent * 10 + ( token[i] - '0' ); }
-                i++;
-            }
-            if ( exp_negative ) { exponent = -exponent; }
-        }
-        if ( !nonzero )
-        {
-            // an all-zero mantissa is a zero of the token's own sign: -0.000... is -0 (§16.2)
-            if ( negative ) { work[n++] = '-'; }
-            work[n++] = '0';
-        }
-        else
-        {
-            const int32_t significant = digits - trailing;
-            int64_t scale = exponent - fraction + trailing;
-            int32_t sig = significant;
-            const bool sticky = significant > limit;
-            if ( sticky )
-            {
-                scale += significant - limit;
-                sig = limit;
-            }
-            if ( negative ) { work[n++] = '-'; }
-            for ( int32_t k = 0; k < sig; k++ ) { work[n++] = kept[k]; }
-            if ( sticky )
-            {
-                work[n++] = '1';
-                scale--;
-            }
-            work[n++] = 'e';
-            if ( scale < 0 )
-            {
-                work[n++] = '-';
-                scale = -scale;
-            }
-            char reversed[24];
-            int32_t rn = 0;
-            if ( scale == 0 ) { reversed[rn++] = '0'; }
-            while ( scale > 0 )
-            {
-                reversed[rn++] = (char) ( '0' + (int32_t) ( scale % 10 ) );
-                scale /= 10;
-            }
-            while ( rn > 0 ) { work[n++] = reversed[--rn]; }
-        }
-    }
-    work[n] = 0;
-    if ( single ) { return (double) TableJsonStrtof( work ); }
-    return TableJsonStrtod( work );
-}
-
 // ---- ONE CHECKED NUMERIC INTERPRETATION (docs/SPEC-TABLES.md §16.2) ----
 //
 // JSON HAS ONE NUMBER TYPE, so every integer target reads a token the same way
@@ -2722,6 +2498,8 @@ struct TableJsonInteger
 // THE FIELD'S INTERPRETATION: the token, parsed digit by digit so no width and
 // no locale can move it, and through the runtime's converter only where the
 // spelling carries a fraction or an exponent
+inline TableJsonInteger TableJsonInterpretExact( const char * token, int32_t length );
+
 inline TableJsonInteger TableJsonInterpret( const char * token, int32_t length, bool integral )
 {
     TableJsonInteger out;
@@ -2752,32 +2530,7 @@ inline TableJsonInteger TableJsonInterpret( const char * token, int32_t length, 
         if ( out.magnitude == 0 ) { out.negative = false; } // -0 IS zero
         return out;
     }
-    const double d = TableJsonTokenDouble( token, length, false );
-    if ( !TableJsonFinite( d ) )
-    {
-        out.finite = false;
-        return out;
-    }
-    out.negative = d < 0;
-    const double whole = out.negative ? -d : d;
-    // THE DOMAIN IS ESTABLISHED BEFORE THE CAST: a magnitude past what sixty-four
-    // bits hold is answered here, so no value ever reaches a conversion that is
-    // undefined for it
-    if ( whole >= 18446744073709551616.0 )
-    {
-        out.magnitude = UINT64_MAX;
-        out.saturated = true;
-        return out;
-    }
-    const uint64_t truncated = (uint64_t) whole;
-    if ( (double) truncated != whole )
-    {
-        out.fractional = true;
-        return out;
-    }
-    out.magnitude = truncated;
-    if ( out.magnitude == 0 ) { out.negative = false; }
-    return out;
+    return TableJsonInterpretExact( token, length );
 }
 
 // THE DECIMAL BAND a token is answered in without arithmetic: 10^20 is above
@@ -2890,22 +2643,6 @@ inline TableJsonInteger TableJsonInterpretExact( const char * token, int32_t len
         }
         out.magnitude *= 10;
     }
-    return out;
-}
-
-// a declared range bound as the same value. A bound is inside the field's own
-// domain by construction, so nothing here saturates.
-inline TableJsonInteger TableJsonIntegerOf( double bound )
-{
-    TableJsonInteger out;
-    out.magnitude = 0;
-    out.negative = bound < 0;
-    out.fractional = false;
-    out.saturated = false;
-    out.finite = true;
-    const double whole = out.negative ? -bound : bound;
-    out.magnitude = whole >= 18446744073709551616.0 ? UINT64_MAX : (uint64_t) whole;
-    if ( out.magnitude == 0 ) { out.negative = false; }
     return out;
 }
 
@@ -3818,65 +3555,6 @@ inline bool TableJsonReadScalar( TableJsonIn & in, void * storage, const TableFi
     if ( TableJsonKindWide( f->kind ) )
     {
         return TableJsonReadWide( in, token, length, storage, f );
-    }
-    if ( f->kind == 10 || f->kind == 11 )
-    {
-        bool single = f->kind == 10;
-        double value = TableJsonTokenDouble( token, length, single );
-        // A magnitude the field's format cannot hold is the WRONG SHAPE for
-        // the kind, and it never reaches storage: 1e400 is not a float64 and
-        // 1e300 is not a float32. Storing the infinity the conversion
-        // produced would leave an instance this walk called CLEAN that
-        // ToJsonMeasure then refuses forever (a non-finite float has no JSON
-        // spelling), and §16.1's one invariant is that a text which reads
-        // clean writes back.
-        if ( !TableJsonFinite( value ) )
-        {
-            in.report->refused = true;
-            in.report->refuse_reason = kind_mismatch;
-            return true;
-        }
-        if ( f->has_range )
-        {
-            // A float32 FIELD'S RANGE IS A float32 RANGE (docs/SPEC.md §4.3, as
-            // every binary read of this leg holds it): the value is already a
-            // float32 and the bounds are taken at float32 too, so the text
-            // "0.1" this leg's own writer emits for 0.1f reads back against a
-            // max of 0.1 rather than refusing against the unrounded double
-            const double range_min = single ? (double) (float) f->range_min : f->range_min;
-            const double range_max = single ? (double) (float) f->range_max : f->range_max;
-            if ( value < range_min )
-            {
-                value = range_min;
-                in.report->refused = true;
-                in.report->refuse_reason = out_of_range;
-            }
-            else if ( value > range_max )
-            {
-                value = range_max;
-                in.report->refused = true;
-                in.report->refuse_reason = out_of_range;
-            }
-            // A COMPRESSED FLOAT'S -0 IS +0 (docs/SPEC-TABLES.md §3.3; ruling
-            // fixed-compressed-negzero): neither below nor above zero is zero
-            if ( !( value < 0.0 ) && !( value > 0.0 ) ) { value = 0.0; }
-        }
-        if ( single )
-        {
-            float narrow = (float) value;
-            if ( !TableJsonFinite( (double) narrow ) )
-            {
-                in.report->refused = true;
-                in.report->refuse_reason = kind_mismatch;
-                return true;
-            }
-            memcpy( storage, &narrow, sizeof( narrow ) );
-        }
-        else
-        {
-            memcpy( storage, &value, sizeof( value ) );
-        }
-        return true;
     }
     // AN ORDINARY FIELD'S POLICY over the one interpreted value: it CLAMPS to
     // its domain and counts. The token is an INTEGER TOKEN by the check above,
@@ -6065,24 +5743,6 @@ inline bool tableTextFormInteger( const std::string & token, std::string & integ
     return true;
 }
 
-inline std::string tableTextFormCanonFloat( const std::string & token, bool wide )
-{
-    char buffer[32];
-    if ( !wide )
-    {
-        const float value = (float) TableJsonStrtod( token.c_str() );
-        uint32_t bits = 0;
-        memcpy( &bits, &value, sizeof( bits ) );
-        snprintf( buffer, sizeof( buffer ), "%llx", (unsigned long long) bits );
-        return std::string( buffer );
-    }
-    const double value = TableJsonStrtod( token.c_str() );
-    uint64_t bits = 0;
-    memcpy( &bits, &value, sizeof( bits ) );
-    snprintf( buffer, sizeof( buffer ), "%llx", (unsigned long long) bits );
-    return std::string( buffer );
-}
-
 inline bool tableTextFormTimestampParse( const std::string & s, int64_t * out )
 {
     int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
@@ -6738,18 +6398,6 @@ inline bool TableTextFormScalar( const TableTextFormNode & n, const TableFieldIn
         }
         return true;
     }
-    // THE RANGE IS HELD AT FLOAT32 (docs/SPEC-TABLES.md §3.3): a float32
-    // token is narrowed to float32 before its ends are tested, the value
-    // the JSON read lands, so a text this test passes reads back.
-    double d = f->kind == 10 ? (double) TableJsonStrtof( n.text.c_str() ) : TableJsonStrtod( n.text.c_str() );
-    if ( f->has_range )
-    {
-        if ( d < f->range_min || d > f->range_max )
-        {
-            *why = "text_bound";
-            return false;
-        }
-    }
     // A FIXED-POINT TOKEN IS EXACT (docs/SPEC-TABLES.md §16.9.2, Go
     // internal/codegen/gotable/textform.go integer): scaled by 2^F it must be
     // an integer, so 0.1 is text_kind_mismatch and never a out_of_range raw unit.
@@ -6758,15 +6406,20 @@ inline bool TableTextFormScalar( const TableTextFormNode & n, const TableFieldIn
         *why = "text_kind_mismatch";
         return false;
     }
-    // THE TYPED CANON (docs/SPEC-TABLES.md §16.9.3, Go
-    // internal/codegen/gotable/textform.go float and integer): a float kind
-    // answers its landed bit pattern, every integral and fixed kind the token's
-    // exact decimal value.
-    if ( f->kind == 10 || f->kind == 11 ) { tableTextFormCanon( spans, path, tableTextFormCanonFloat( n.text, f->kind == 11 ) ); }
-    else
+    if ( f->has_range && f->wide != NULL )
     {
-        tableTextFormCanon( spans, path, tableTextFormCanonDecimal( n.text ) );
+        uint64_t wide_tmp[2] = { 0, 0 };
+        TableReport wide_report = {};
+        TableJsonIn wide_in = {};
+        wide_in.report = &wide_report;
+        TableJsonReadWide( wide_in, n.text.c_str(), (int32_t) n.text.size(), wide_tmp, f );
+        if ( wide_report.refused )
+        {
+            *why = wide_report.refuse_reason == out_of_range ? "text_bound" : "text_kind_mismatch";
+            return false;
+        }
     }
+    tableTextFormCanon( spans, path, tableTextFormCanonDecimal( n.text ) );
     if ( TableJsonKindWideText( f ) ) { TableTextFormJsonString( out, n.text ); }
     else
     {
