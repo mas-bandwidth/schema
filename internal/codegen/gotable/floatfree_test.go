@@ -204,27 +204,60 @@ func TestFloatUnitRetainsRuntime(t *testing.T) {
 	}
 }
 
-// The integer path reads exact columns even at bounds binary64 would round.
+// A float elsewhere in the unit must never switch integer bounds to
+// binary64, where 2^53+1 rounds down and 2^53+3 rounds up.
+func TestTextIntegerRangeColumns(t *testing.T) {
+	for _, floats := range []bool{false, true} {
+		src := tableTextFormSourceForFloat(floats)
+		for _, column := range []string{"RangeIntMin", "RangeIntMax", "RangeUintMin", "RangeUintMax"} {
+			if !strings.Contains(src, "f."+column) {
+				t.Errorf("float profile %t missing exact column %s", floats, column)
+			}
+		}
+		if strings.Contains(src, "SetFloat64(f.Range") {
+			t.Errorf("float profile %t converts integer bounds through binary64", floats)
+		}
+	}
+}
+
 func TestFloatFreeTextIntegerBounds(t *testing.T) {
 	slowtest.Gate(t, "the Go toolchain (compiles generated text-form code)")
-	runTextFormUnit(t, `package probe
+	for _, tc := range []struct{ name, extra string }{
+		{"integers", ""},
+		{"mixed", "z float64"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			runTextFormUnit(t, `package probe
 fixed table Root {
  x int64 | min = -9007199254740993, max = 9007199254740993
  y uint64 | min = 0, max = 9007199254740993
+ upper uint64 | min = 0, max = 9007199254740995
+ `+tc.extra+`
 }
 `, map[string]string{"bounds_test.go": `package probe
+
 import "testing"
 
 func TestBounds(t *testing.T) {
- for _, v:=range []struct{text string; valid bool}{
-  {"(:x -9007199254740993 :y 9007199254740993)",true},
-  {"(:x 9007199254740993)",true},
-  {"(:x -9007199254740994)",false},
-  {"(:y 9007199254740994)",false},
- } {
-  _,_,err:=RootLoadTextForm([]byte(v.text),TableTextFormDefaultLimits())
-  if (err==nil)!=v.valid { t.Errorf("%s: valid=%t, err=%v",v.text,v.valid,err) }
- }
+	for _, v := range []struct {
+		text string
+		valid bool
+	}{
+		{"(:x -9007199254740993 :y 9007199254740993)", true},
+		{"(:x 9007199254740993)", true},
+		{"(:upper 9007199254740995)", true},
+		{"(:x -9007199254740994)", false},
+		{"(:x 9007199254740994)", false},
+		{"(:y 9007199254740994)", false},
+		{"(:upper 9007199254740996)", false},
+	} {
+		_, _, err := RootLoadTextForm([]byte(v.text), TableTextFormDefaultLimits())
+		if (err == nil) != v.valid {
+			t.Errorf("%s: valid=%t, err=%v", v.text, v.valid, err)
+		}
+	}
 }
 `})
+		})
+	}
 }
