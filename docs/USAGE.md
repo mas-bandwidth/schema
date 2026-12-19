@@ -994,6 +994,22 @@ A variable-wire `bool` a Go table writer saves always holds `0` or `1`; a read
 that meets any other byte on the variable wire refuses the whole load
 (`wire_damaged`, §3, §6.5).
 
+**One opt-in for C packets: `schema generate --lang c --c-bounds refuse`.**
+C is an assert leg (SPEC §5): by default a packet write of a ranged integer
+outside its declared range is a `serialize_assert`, gone under `NDEBUG`, and
+that default (`--c-bounds assert`, or no flag) is unchanged byte for byte. A
+consumer that proves its generated C (Frama-C WP, where an assert that
+compiles out is no guarantee) may ask the C packet writer to refuse instead:
+the write calls `serialize_write_fail`, which latches the stream's error, and
+returns 0 in every build, for every ranged integer, `int128` included. A
+struct's direct scalar ranged-integer fields are
+all checked before its first bit is written; a field reached through an array
+or a branch is checked where it is written. Enums, flags, fixed-point,
+strings, counts and the table writers keep their asserts; reads are the same
+in both modes (a read refusal latches the stream); any other `--lang` refuses
+the flag by name. The wire is
+unchanged for every in-range value.
+
 Do not build on any of it. **Keep your values inside their declared bounds on
 the write side** — your simulation already knows they are, and that is the only
 assumption the wire makes. The C++ behaviour in particular is the right one for

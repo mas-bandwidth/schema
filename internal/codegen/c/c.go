@@ -50,9 +50,30 @@ import (
 	"github.com/mas-bandwidth/schema/v3/ir"
 )
 
+// Config holds the C backend's opt-in emission modes. The zero value is the
+// default output, byte for byte.
+type Config struct {
+	// RefuseBounds turns the write-side integer range assert (SPEC §5, gone
+	// under NDEBUG; for int128, serialize_write_int128's own assert) into a
+	// refusal in every build: serialize_write_fail
+	// latches the stream's error and the write returns 0. A struct's direct
+	// scalar ranged-integer fields are all checked before its first bit is
+	// written; a field reached only through an array or a branch is checked
+	// where it is written. Reads are the same in both modes: a read refuses
+	// an out-of-range value in every build and latches the stream
+	// (serialize_read_fail). Enums, flags, fixed-point, strings and counts
+	// keep their asserts.
+	RefuseBounds bool
+}
+
 // Generate returns filename -> contents for the unit: a header and a source
 // file per schema file, plus the wire functions.
 func Generate(u *ir.Unit) (map[string][]byte, error) {
+	return GenerateWith(u, Config{})
+}
+
+// GenerateWith is Generate under an explicit Config.
+func GenerateWith(u *ir.Unit, cfg Config) (map[string][]byte, error) {
 	bases := map[string]bool{}
 	for _, f := range u.Files {
 		bases[f.Base] = true
@@ -72,12 +93,12 @@ func Generate(u *ir.Unit) (map[string][]byte, error) {
 
 	var errs []error
 	for _, f := range u.Files {
-		g := &gen{unit: u, file: f, deps: sortedDeps(deps[f.Base])}
+		g := &gen{unit: u, file: f, deps: sortedDeps(deps[f.Base]), refuseBounds: cfg.RefuseBounds}
 		g.emitDataHeader(f.Base == home)
 		out[f.Base+".h"] = g.assembleHeader()
 		errs = append(errs, g.errs...)
 
-		w := &gen{unit: u, file: f, deps: sortedDeps(deps[f.Base])}
+		w := &gen{unit: u, file: f, deps: sortedDeps(deps[f.Base]), refuseBounds: cfg.RefuseBounds}
 		w.emitWireHeader()
 		out[f.Base+"Wire.h"] = w.assembleWireHeader()
 		errs = append(errs, w.errs...)
@@ -115,6 +136,11 @@ type gen struct {
 	// the C++ backend consults, reloaded per function so it never outlives
 	// its struct
 	bulkBytes map[*ir.Field]bool
+
+	// Config.RefuseBounds, and the fields of the struct being written whose
+	// range the write function already refused at its top
+	refuseBounds bool
+	prechecked   map[*ir.Field]bool
 
 	// consts of this file #defined so far (symbolic-reference safety): the
 	// preprocessor expands a reference at use, so a use may only render
@@ -765,8 +791,37 @@ func (g *gen) emitWriteFunc(st *ir.Struct) {
 	// is byte-identical (the same switch, off the same analysis, as the C++
 	// backend)
 	g.bulkBytes = ir.AlignedFixedByteArrays(st)
-	g.pf("/* Writes %s. */\n", st.Name)
+	g.prechecked = nil
+	var refusals []string
+	if g.refuseBounds {
+		g.prechecked = map[*ir.Field]bool{}
+		for _, item := range st.Items {
+			fi, ok := item.(*ir.FieldItem)
+			if !ok {
+				continue
+			}
+			f := fi.F
+			if f.Array != ir.ArrayNone || f.Type.Optional || f.Type.Pointer || f.Type.Kind != ir.TInt || !f.HasIntRange {
+				continue
+			}
+			if f.Type.Width == 128 && !f.Type.Signed {
+				continue // uint128 is not ranged (SPEC §4.3)
+			}
+			g.prechecked[f] = true
+			if cond := g.rangeOutside(f, "value->"+f.Name); cond != "" {
+				refusals = append(refusals, cond)
+			}
+		}
+	}
+	if len(refusals) > 0 {
+		g.pf("/* Writes %s. Refuses a field outside its declared range in every build:\n   serialize_write_fail latches the stream's error before any bit is written. */\n", st.Name)
+	} else {
+		g.pf("/* Writes %s. */\n", st.Name)
+	}
 	g.pf("static SCHEMA_UNUSED SCHEMA_C_WRITE_INLINE int write_%s( serialize_write_stream_t * stream, const %s * value )\n{\n", snake(st.Name), st.Name)
+	if len(refusals) > 0 {
+		g.pf("    if ( %s )\n    {\n        return serialize_write_fail( stream );\n    }\n", strings.Join(refusals, " ||\n         "))
+	}
 	// The early-out is keyed on ITEMS, not fields: a struct whose only items
 	// are reserved/const/align has no storage but DOES have wire bits, and
 	// keying on fields made C write nothing where C++ wrote the reserved

@@ -28,13 +28,24 @@ func (t cTarget) Generate(u *ir.Unit, opts Options) (map[string][]byte, error) {
 // unit's lock once (compiler/lineage.go) and hands the lineage down as DATA, so
 // ctable opens no file and a build ships a reader for every layout the lock
 // records.
-func (cTarget) GenerateLineage(u *ir.Unit, _ Options, lineage *FixedLineage) (map[string][]byte, error) {
+func (cTarget) GenerateLineage(u *ir.Unit, opts Options, lineage *FixedLineage) (map[string][]byte, error) {
+	// --c-bounds: how a packet write meets an integer outside its declared
+	// range. The default is the SPEC §5 assert; `refuse` is the opt-in for a
+	// consumer whose proofs need the range held in every build (SPEC §5).
+	var cfg cgen.Config
+	switch opts["c-bounds"] {
+	case "", "assert":
+	case "refuse":
+		cfg.RefuseBounds = true
+	default:
+		return nil, fmt.Errorf("c-bounds %q is not a C bounds mode — assert (the default) or refuse", opts["c-bounds"])
+	}
 	// every declared type is emitted under its marker (cqualify.Escape), so
 	// the qualification below can tell the unit's names from the C library's
 	// and the emitters' own: a `type uint8_t`, `type memcpy` or `type NULL`
 	// respells the user's declaration and never the platform's name
 	esc, table := cqualify.Escape(u, func(string) bool { return true })
-	files, err := emitC(esc, lineage)
+	files, err := emitC(esc, lineage, cfg)
 	if err != nil {
 		return nil, table.Err(err)
 	}
@@ -47,7 +58,7 @@ func (cTarget) GenerateLineage(u *ir.Unit, _ Options, lineage *FixedLineage) (ma
 // package qualifies it — valid C on its own, and the form the emitter-shape
 // tests read, so a test of WHAT is emitted does not also restate HOW the
 // namespace spells it.
-func emitC(u *ir.Unit, lineage *FixedLineage) (map[string][]byte, error) {
+func emitC(u *ir.Unit, lineage *FixedLineage, cfg cgen.Config) (map[string][]byte, error) {
 	if err := refuseUnported(u, "c"); err != nil {
 		return nil, err
 	}
@@ -60,7 +71,7 @@ func emitC(u *ir.Unit, lineage *FixedLineage) (map[string][]byte, error) {
 	if err := refuseLists(u, "c"); err != nil {
 		return nil, err
 	}
-	files, err := cgen.Generate(u)
+	files, err := cgen.GenerateWith(u, cfg)
 	if err != nil {
 		return nil, err
 	}

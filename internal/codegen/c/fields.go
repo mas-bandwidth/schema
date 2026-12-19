@@ -215,6 +215,15 @@ func (g *gen) emitWriteRangedInt(f *ir.Field, expr, ind string) {
 // guard that is merely redundant on clang is a build failure on gcc. The C++
 // backend elides the same way; it just gets there by casting to int64_t.
 func (g *gen) emitRangeAssertWrite(f *ir.Field, expr, ind string) {
+	if g.refuseBounds {
+		if g.prechecked[f] {
+			return // refused at the top of the write function
+		}
+		if cond := g.rangeOutside(f, expr); cond != "" {
+			g.pf("%sif ( %s )\n%s{\n%s    return serialize_write_fail( stream );\n%s}\n", ind, cond, ind, ind, ind)
+		}
+		return
+	}
 	loNeeded, hiNeeded := true, true
 	if lo, hi, ok := storageRange(f); ok {
 		if f.IntMin.Cmp(lo) <= 0 {
@@ -247,6 +256,70 @@ func (g *gen) emitRangeAssertWrite(f *ir.Field, expr, ind string) {
 		cond = fmt.Sprintf("(%s) %s <= %s", cast, expr, hi)
 	}
 	g.pf("%sserialize_assert( %s );\n", ind, cond)
+}
+
+// rangeOutside is the C condition that holds when expr is OUTSIDE the field's
+// declared range (Config.RefuseBounds, --c-bounds refuse), with the same
+// vacuous-half elision as emitRangeAssertWrite; empty when the declared range
+// is the storage range.
+func (g *gen) rangeOutside(f *ir.Field, expr string) string {
+	if f.Type.Width == 128 {
+		return g.rangeOutside128(f, expr)
+	}
+	loNeeded, hiNeeded := true, true
+	if lo, hi, ok := storageRange(f); ok {
+		if f.IntMin.Cmp(lo) <= 0 {
+			loNeeded = false
+		}
+		if f.IntMax.Cmp(hi) >= 0 {
+			hiNeeded = false
+		}
+	}
+	cast := "serialize_int64_t"
+	suffix := "LL"
+	if !f.Type.Signed && f.Type.Width >= 64 {
+		cast = "serialize_uint64_t"
+		suffix = "ULL"
+	}
+	lo := g.renderIntSuffixed(f.IntMinExpr, f.IntMin, suffix)
+	hi := g.renderIntSuffixed(f.IntMaxExpr, f.IntMax, suffix)
+	switch {
+	case loNeeded && hiNeeded:
+		return fmt.Sprintf("(%s) %s < %s || (%s) %s > %s", cast, expr, lo, cast, expr, hi)
+	case loNeeded:
+		return fmt.Sprintf("(%s) %s < %s", cast, expr, lo)
+	case hiNeeded:
+		return fmt.Sprintf("(%s) %s > %s", cast, expr, hi)
+	}
+	return ""
+}
+
+// rangeOutside128 is rangeOutside for a ranged int128 (two 64-bit lanes in
+// serialize.c, compared through serialize_int128_compare): a degenerate range
+// is one value, and a half at the storage bound is vacuous and left out.
+func (g *gen) rangeOutside128(f *ir.Field, expr string) string {
+	if f.IntMin == nil || f.IntMax == nil {
+		return ""
+	}
+	lo := g.int128Literal(f.IntMinExpr, f.IntMin)
+	if f.IntMin.Cmp(f.IntMax) == 0 {
+		return fmt.Sprintf("!serialize_int128_equal( %s, %s )", expr, lo)
+	}
+	hi := g.int128Literal(f.IntMaxExpr, f.IntMax)
+	loNeeded, hiNeeded := true, true
+	if slo, shi, ok := storageRange(f); ok {
+		loNeeded = f.IntMin.Cmp(slo) > 0
+		hiNeeded = f.IntMax.Cmp(shi) < 0
+	}
+	switch {
+	case loNeeded && hiNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) < 0 || serialize_int128_compare( %s, %s ) > 0", expr, lo, expr, hi)
+	case loNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) < 0", expr, lo)
+	case hiNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) > 0", expr, hi)
+	}
+	return ""
 }
 
 // storageRange is the inclusive range the field's STORAGE type can hold. A
@@ -696,7 +769,17 @@ func (g *gen) emitWrite128(f *ir.Field, expr, ind string) {
 		g.unsupported("int128 field %s has no resolved range — int128 is always ranged (SPEC §4.3)", f.Name)
 		return
 	}
+	if g.refuseBounds && !g.prechecked[f] {
+		// --c-bounds refuse: serialize_write_int128's own range check is a
+		// serialize_assert, so the refusal is emitted here, in every build
+		if cond := g.rangeOutside128(f, expr); cond != "" {
+			g.pf("%sif ( %s )\n%s{\n%s    return serialize_write_fail( stream );\n%s}\n", ind, cond, ind, ind, ind)
+		}
+	}
 	if f.IntMin.Cmp(f.IntMax) == 0 {
+		if g.refuseBounds {
+			return // degenerate range: zero bits, refused above or at the top
+		}
 		// degenerate range: ZERO bits — the §5 misuse assert only, the same
 		// guard the C++ backend folds in (SPEC §4.6)
 		g.pf("%sserialize_assert( serialize_int128_equal( %s, %s ) );\n",

@@ -2693,6 +2693,24 @@ check runs in every leg, in every build (§4). (docs/rulings.json `write-refusal
 | Goose | none | every build | `SaveRefuseInvalidValue`, named by `save_refusal_name`; a packet `Write` returns a `SERIALIZE_ERROR_*` kind (value out of range, invalid UTF-8, embedded NUL) |
 | Lobster | `assert` (packets; `--runtime-no-asserts` removes it) | debug packets; every build tables | `SaveChecked`'s `TableRefuseInvalidValue`; `save_reasoned`'s reason. The packet `Write` is a Lobster `assert`: the default JIT traps on it and the release configuration `--runtime-no-asserts` removes it, the assert placement the `write-refusal` ruling gives Lobster's packets alone; its table writers refuse in every build |
 
+**One opt-in, for C packets: `--c-bounds refuse`.** The C packet writer has
+one generator option that moves its ranged-integer check from the assert to a
+refusal in every build: under `schema generate --lang c --c-bounds refuse`, a
+packet write of an integer field (`int128` included, whose
+`serialize_write_int128` range check is itself an assert) outside its declared
+`min`/`max` returns 0 through `serialize_write_fail`, which latches the
+stream's error. A struct's
+direct scalar ranged-integer fields are all checked before its first bit is
+written, so a refused write leaves no bit of that struct on the stream; a field
+reached through an array or a union arm is checked where it is written. The
+option changes nothing else: enums, flags, fixed-point, text, counts and the
+table writers keep their asserts, reads are unchanged, and the wire of every
+in-range value is the same bytes. The default (no flag, or `--c-bounds
+assert`) is the assert leg above, byte for byte; no other leg has the option,
+and the flag is refused for any other `--lang`. It exists for a consumer that
+proves its generated C, where an assert that compiles out proves nothing
+(addendum: [C packets under `--c-bounds refuse`](SPEC-CONFORMANCE.md#c-packets-under---c-bounds-refuse)).
+
 **What each writer holds today.** The numbers are the contract's rows; "debug"
 is the leg's assert, "every build" its refusal. These tables record the code as
 it stands, not the contract: an "every build" entry in an assert leg is a
