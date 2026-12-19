@@ -215,6 +215,15 @@ func (g *gen) emitWriteRangedInt(f *ir.Field, expr, ind string) {
 // guard that is merely redundant on clang is a build failure on gcc. The C++
 // backend elides the same way; it just gets there by casting to int64_t.
 func (g *gen) emitRangeAssertWrite(f *ir.Field, expr, ind string) {
+	if g.refuseBounds {
+		if g.prechecked[f] {
+			return // refused at the top of the write function
+		}
+		if cond := g.rangeOutside(f, expr); cond != "" {
+			g.pf("%sif ( %s )\n%s{\n%s    return serialize_write_fail( stream );\n%s}\n", ind, cond, ind, ind, ind)
+		}
+		return
+	}
 	loNeeded, hiNeeded := true, true
 	if lo, hi, ok := storageRange(f); ok {
 		if f.IntMin.Cmp(lo) <= 0 {
@@ -247,6 +256,39 @@ func (g *gen) emitRangeAssertWrite(f *ir.Field, expr, ind string) {
 		cond = fmt.Sprintf("(%s) %s <= %s", cast, expr, hi)
 	}
 	g.pf("%sserialize_assert( %s );\n", ind, cond)
+}
+
+// rangeOutside is the C condition that holds when expr is OUTSIDE the field's
+// declared range (Config.RefuseBounds, --c-bounds refuse), with the same
+// vacuous-half elision as emitRangeAssertWrite; empty when the declared range
+// is the storage range.
+func (g *gen) rangeOutside(f *ir.Field, expr string) string {
+	loNeeded, hiNeeded := true, true
+	if lo, hi, ok := storageRange(f); ok {
+		if f.IntMin.Cmp(lo) <= 0 {
+			loNeeded = false
+		}
+		if f.IntMax.Cmp(hi) >= 0 {
+			hiNeeded = false
+		}
+	}
+	cast := "serialize_int64_t"
+	suffix := "LL"
+	if !f.Type.Signed && f.Type.Width >= 64 {
+		cast = "serialize_uint64_t"
+		suffix = "ULL"
+	}
+	lo := g.renderIntSuffixed(f.IntMinExpr, f.IntMin, suffix)
+	hi := g.renderIntSuffixed(f.IntMaxExpr, f.IntMax, suffix)
+	switch {
+	case loNeeded && hiNeeded:
+		return fmt.Sprintf("(%s) %s < %s || (%s) %s > %s", cast, expr, lo, cast, expr, hi)
+	case loNeeded:
+		return fmt.Sprintf("(%s) %s < %s", cast, expr, lo)
+	case hiNeeded:
+		return fmt.Sprintf("(%s) %s > %s", cast, expr, hi)
+	}
+	return ""
 }
 
 // storageRange is the inclusive range the field's STORAGE type can hold. A

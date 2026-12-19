@@ -1409,3 +1409,28 @@ elements only, so no shared case can see a slot past the count yet. The
 case is open until a surface reads element slots past the count; the C#,
 JavaScript and Dart legs answer the refusal correctly by direct probe
 (2026-11-24).
+
+### C packets under `--c-bounds refuse`
+
+SPEC §5 ("One opt-in, for C packets"): with `--c-bounds refuse` the C packet
+writer refuses a ranged integer outside its declared range in every build.
+Declare `type Point { x int16 | min = 0, max = 18  y int16 | min = 0, max = 18 }`
+and `type Lows { n uint8 = 3 | min = 3, max = 255  xs [4]int16 | min = -5, max = 5 }`.
+Built with `-DNDEBUG` (no asserts) and `-Werror -Wtype-limits`:
+
+- `write_point` with `x = 19`, or with `y = -1`, returns 0, the stream's
+  `serialize_write_error` is set, and `serialize_write_bits_processed` is 0
+  (no bit of `Point` precedes the refusal);
+- `write_lows` with `n = 2` (only the low half of `n`'s guard can be false, so
+  only it is emitted), and with `xs[2] = 6` (refused inside the array), returns 0
+  and latches the error;
+- an in-range `Point` (18, 7) is written and reads back unchanged.
+
+Without the flag the output is byte-identical to the default, and the probe
+above fails every refusal line: the default's `serialize_assert` is gone under
+`NDEBUG`. The readers are the same text in both modes. Run, with a C compiler
+and the serialize.c checkout:
+
+```sh
+SCHEMA_SLOW=1 SERIALIZE_C=<serialize.c> go test -count=1 -v ./internal/codegen/c -run '^TestRefuseBounds'
+```
