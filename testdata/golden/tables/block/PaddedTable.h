@@ -9184,7 +9184,7 @@ BLOCKDEMO_TABLE_INLINE bool PaddedFrameSaveBody( TableWriter & w, TableIds & ids
         for ( int32_t elem_i = 0; elem_i < value.rows_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 64 ? elem_cache[elem_i] : PaddedRowMeasureBody( ids, value.rows[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !PaddedRowSaveBody( w, ids, value.rows[elem_i] ) ) return false;

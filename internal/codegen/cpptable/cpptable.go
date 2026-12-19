@@ -189,8 +189,12 @@ type tableGen struct {
 	//
 	// Empty everywhere else, INCLUDING every measure with no write beside it:
 	// a measure emitted on its own has nobody to hand the number to.
-	elemCache         string
-	elemCacheSlots    int64
+	elemCache      string
+	elemCacheSlots int64
+	// elemCacheCovers says the cache has a slot for every element the field
+	// can hold (its declared bound is at most kElemCacheSlots), so the write
+	// loop reads the cache and emits no fallback measure past its last slot.
+	elemCacheCovers   bool
 	elemNonDefaultVar string
 }
 

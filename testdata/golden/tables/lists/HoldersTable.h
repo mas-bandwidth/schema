@@ -14660,7 +14660,7 @@ inline bool DeckSaveBodyFields( const Ctx & ctx, const TableNumbering & numberin
         for ( int32_t elem_i = 0; elem_i < value.hands_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 3 ? elem_cache[elem_i] : RowMeasureBody( ctx, numbering, ids, value.hands[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !RowSaveBody( ctx, numbering, w, ids, value.hands[elem_i] ) ) return false;

@@ -13681,7 +13681,7 @@ TABLEDEMO_TABLE_INLINE bool LoadoutConfigSaveBody( TableWriter & w, TableIds & i
         for ( int32_t elem_i = 0; elem_i < 2; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 2 ? elem_cache[elem_i] : WeaponConfigMeasureBody( ids, value.backups[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !WeaponConfigSaveBody( w, ids, value.backups[elem_i] ) ) return false;
@@ -13712,7 +13712,7 @@ TABLEDEMO_TABLE_INLINE bool LoadoutConfigSaveBody( TableWriter & w, TableIds & i
         for ( int32_t elem_i = 0; elem_i < value.attachments_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 8 ? elem_cache[elem_i] : AttachmentMeasureBody( ids, value.attachments[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !AttachmentSaveBody( w, ids, value.attachments[elem_i] ) ) return false;
@@ -17531,7 +17531,7 @@ TABLEDEMO_TABLE_INLINE bool RootConfigSaveBody( TableWriter & w, TableIds & ids,
         for ( int32_t elem_i = 0; elem_i < value.weapons_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 8 ? elem_cache[elem_i] : WeaponConfigMeasureBody( ids, value.weapons[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !WeaponConfigSaveBody( w, ids, value.weapons[elem_i] ) ) return false;
@@ -17562,7 +17562,7 @@ TABLEDEMO_TABLE_INLINE bool RootConfigSaveBody( TableWriter & w, TableIds & ids,
         for ( int32_t elem_i = 0; elem_i < value.profiles_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 4 ? elem_cache[elem_i] : ProfileConfigMeasureBody( ids, value.profiles[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !ProfileConfigSaveBody( w, ids, value.profiles[elem_i] ) ) return false;

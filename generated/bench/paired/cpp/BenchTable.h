@@ -13538,7 +13538,7 @@ BENCH_TABLE_INLINE bool BenchMixedSaveBody( TableWriter & w, TableIds & ids, con
         for ( int32_t elem_i = 0; elem_i < value.entities_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 8 ? elem_cache[elem_i] : MixedEntityMeasureBody( ids, value.entities[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !MixedEntitySaveBody( w, ids, value.entities[elem_i] ) ) return false;

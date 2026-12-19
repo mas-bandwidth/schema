@@ -12760,7 +12760,7 @@ inline bool SceneSaveBodyFields( const Ctx & ctx, const TableNumbering & numberi
         for ( int32_t elem_i = 0; elem_i < value.layers_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 4 ? elem_cache[elem_i] : LayerMeasureBody( ctx, numbering, ids, value.layers[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !LayerSaveBody( ctx, numbering, w, ids, value.layers[elem_i] ) ) return false;

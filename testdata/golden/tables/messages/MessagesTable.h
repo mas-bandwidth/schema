@@ -18489,7 +18489,7 @@ MESSAGEDEMO_TABLE_INLINE bool TransactionSaveBody( TableWriter & w, TableIds & i
         for ( int32_t elem_i = 0; elem_i < value.edits_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 3 ? elem_cache[elem_i] : EditMeasureBody( ids, value.edits[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !EditSaveBody( w, ids, value.edits[elem_i] ) ) return false;
@@ -18737,7 +18737,7 @@ MESSAGEDEMO_TABLE_INLINE bool TransactionSaveBody( TableWriter & w, TableIds & i
         for ( int32_t elem_i = 0; elem_i < 2; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 2 ? elem_cache[elem_i] : SelectionMeasureBody( ids, value.snapshots[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !SelectionSaveBody( w, ids, value.snapshots[elem_i] ) ) return false;
@@ -21830,7 +21830,7 @@ MESSAGEDEMO_TABLE_INLINE bool ToolMessageSaveBody( TableWriter & w, TableIds & i
         for ( int32_t elem_i = 0; elem_i < value.trace_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 3 ? elem_cache[elem_i] : ScriptMeasureBody( ids, value.trace[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !ScriptSaveBody( w, ids, value.trace[elem_i] ) ) return false;

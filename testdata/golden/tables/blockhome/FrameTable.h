@@ -7378,7 +7378,7 @@ BLOCKHOME_TABLE_INLINE bool PartFrameSaveBody( TableWriter & w, TableIds & ids, 
         for ( int32_t elem_i = 0; elem_i < value.parts_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 32 ? elem_cache[elem_i] : PartRowMeasureBody( ids, value.parts[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !PartRowSaveBody( w, ids, value.parts[elem_i] ) ) return false;

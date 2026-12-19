@@ -757,6 +757,44 @@ with `-std=c++17 -fsyntax-only` when included alone.
 `TestEveryGeneratedTableHeaderCompilesStandalone` sweeps that corpus and is red
 on the old generator for all four one-check units (`ranged_fixed`, `ranged_int`, `ranged_bits`, `ranged_float`).
 
+### A generated C++ save loop indexes no element past its bound
+
+A C++ table header's save code contains no branch, live or dead, that indexes
+a bounded array field's storage at or past its declared bound
+([SPEC-TABLES §13.9](SPEC-TABLES.md), the dialect: no dead branch indexes past
+a declared bound; §3, the array body). The element length cache once emitted,
+for a field whose bound fits the cache, the write-loop fallback
+`elem_i < N ? elem_cache[elem_i] : ...Measure( value.x[elem_i] )`, and gcc 15
+at `-O2 -DNDEBUG -Werror` refused the header it was instantiated from with
+`array subscript N is above array bounds`.
+
+```schema
+package elemcache
+table Part
+{
+    m [6]fixed(48, 16) | min = 0, max = 10000
+}
+table Inner
+{
+    counted [..6]Part
+    four [4]Part
+    wide [..100]Part
+}
+table Root
+{
+    inner Inner
+}
+```
+
+Expected: the write loops of `counted` and `four` read the cache alone (no
+fallback); `wide`, whose bound of 100 exceeds the 64-slot cache, keeps it; a
+probe that saves a `Root` compiles with gcc at `-O2 -DNDEBUG -Wall
+-Warray-bounds -Werror` and saves. The wire bytes are unchanged (the table
+goldens move only in the emitted text). `TestElemCacheCoveredFieldEmitsNoFallback`
+holds the emission and `TestElemCacheCoveredFieldCompilesUnderArrayBounds`
+(`SCHEMA_SLOW=1`, gcc) the compile; both are red on the old emitter. A new
+C++ implementation holds the same rule for its own save loops.
+
 ### Rows held after the 2026-11-24 SCHEMA_SLOW reds
 
 Four tests went red on main under `SCHEMA_SLOW=1` because a rule landed
