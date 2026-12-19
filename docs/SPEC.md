@@ -2696,8 +2696,10 @@ check runs in every leg, in every build (§4). (docs/rulings.json `write-refusal
 **One opt-in, for C packets: `--c-bounds refuse`.** The C packet writer has
 one generator option that moves its ranged-integer check from the assert to a
 refusal in every build: under `schema generate --lang c --c-bounds refuse`, a
-packet write of an integer field outside its declared `min`/`max` returns 0
-through `serialize_write_fail`, which latches the stream's error. A struct's
+packet write of an integer field (`int128` included, whose
+`serialize_write_int128` range check is itself an assert) outside its declared
+`min`/`max` returns 0 through `serialize_write_fail`, which latches the
+stream's error. A struct's
 direct scalar ranged-integer fields are all checked before its first bit is
 written, so a refused write leaves no bit of that struct on the stream; a field
 reached through an array or a union arm is checked where it is written. The

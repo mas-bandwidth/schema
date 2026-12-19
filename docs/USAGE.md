@@ -1001,7 +1001,8 @@ that default (`--c-bounds assert`, or no flag) is unchanged byte for byte. A
 consumer that proves its generated C (Frama-C WP, where an assert that
 compiles out is no guarantee) may ask the C packet writer to refuse instead:
 the write calls `serialize_write_fail`, which latches the stream's error, and
-returns 0 in every build. A struct's direct scalar ranged-integer fields are
+returns 0 in every build, for every ranged integer, `int128` included. A
+struct's direct scalar ranged-integer fields are
 all checked before its first bit is written; a field reached through an array
 or a branch is checked where it is written. Enums, flags, fixed-point,
 strings, counts and the table writers keep their asserts; reads are the same

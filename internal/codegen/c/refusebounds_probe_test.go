@@ -11,7 +11,8 @@ import (
 )
 
 // refuseProbe holds the refuse mode by behaviour: under -DNDEBUG, where the
-// default mode's serialize_assert is gone, an out-of-range write returns 0,
+// default mode's serialize_assert is gone (serialize_write_int128's own range
+// check included), an out-of-range write returns 0,
 // latches the stream's error and writes no bit of the struct; an in-range
 // write still round-trips. Built with the C corpus flags (-Werror
 // -Wtype-limits), so a vacuous half of a guard fails the build here too.
@@ -57,6 +58,41 @@ int main( void )
     l.n = 3; l.xs[2] = 6;
     check( write_lows( &w, &l ) == 0, "xs[2] = 6 (above max 5) is refused" );
     check( serialize_write_error( &w ) != 0, "the array refusal latches the stream" );
+
+    {
+        Wide wd;
+        memset( &wd, 0, sizeof( wd ) );
+        wd.d = serialize_int128_from_int64( 7 );
+        wd.u = 1;
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.h = serialize_int128_from_int64( 6 );
+        check( write_wide( &w, &wd ) == 0, "int128 h = 6 (above max 5) is refused" );
+        check( serialize_write_error( &w ) != 0 && serialize_write_bits_processed( &w ) == 0, "the int128 refusal latches and writes no bit" );
+
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.h = serialize_int128_from_int64( -6 );
+        check( write_wide( &w, &wd ) == 0, "int128 h = -6 (below min -5) is refused" );
+
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.h = serialize_int128_from_int64( 0 );
+        wd.d = serialize_int128_from_int64( 8 );
+        check( write_wide( &w, &wd ) == 0, "a degenerate int128 d = 8 (only 7) is refused" );
+
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.d = serialize_int128_from_int64( 7 );
+        wd.u = 1001;
+        check( write_wide( &w, &wd ) == 0, "uint64 u = 1001 (above max 1000) is refused" );
+
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.u = 1;
+        wd.hs[1] = serialize_int128_from_int64( 6 );
+        check( write_wide( &w, &wd ) == 0, "int128 hs[1] = 6 (above max 5) is refused in place" );
+        check( serialize_write_error( &w ) != 0, "the int128 array refusal latches the stream" );
+
+        serialize_write_stream_init( &w, buffer, (int) sizeof( buffer ) );
+        wd.hs[1] = serialize_int128_from_int64( -5 );
+        check( write_wide( &w, &wd ) == 1 && serialize_write_error( &w ) == 0, "an in-range Wide is written" );
+    }
 
     {
         serialize_read_stream_t r;

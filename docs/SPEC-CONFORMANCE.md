@@ -1424,6 +1424,12 @@ Built with `-DNDEBUG` (no asserts) and `-Werror -Wtype-limits`:
 - `write_lows` with `n = 2` (only the low half of `n`'s guard can be false, so
   only it is emitted), and with `xs[2] = 6` (refused inside the array), returns 0
   and latches the error;
+- `type Wide { h int128 | min = -5, max = 5  d int128 = 7 | min = 7, max = 7
+  u uint64 = 1 | min = 1, max = 1000  hs [2]int128 | min = -5, max = 5 }`:
+  `write_wide` with `h = 6` or `h = -6` (refused before any bit), with the
+  degenerate `d = 8`, with `u = 1001`, and with `hs[1] = 6` (refused in place)
+  returns 0 and latches the error, though `serialize_write_int128`'s own range
+  check is an assert; an in-range `Wide` is written;
 - an in-range `Point` (18, 7) is written and reads back unchanged.
 
 Without the flag the output is byte-identical to the default, and the probe

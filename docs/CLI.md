@@ -51,7 +51,7 @@ option `runtime=standalone` embeds that machinery in the unit instead
 default.
 
 `generate --lang c --c-bounds refuse` makes the C packet writers refuse a
-ranged integer outside its declared range in every build (`serialize_write_fail`,
+ranged integer (`int128` included) outside its declared range in every build (`serialize_write_fail`,
 before any bit of the struct for a direct scalar field) instead of the default
 `serialize_assert` (SPEC §5, "One opt-in, for C packets"); `--c-bounds assert`
 is the default. Any other value, or the flag with any other `--lang`, is

@@ -54,7 +54,8 @@ import (
 // default output, byte for byte.
 type Config struct {
 	// RefuseBounds turns the write-side integer range assert (SPEC §5, gone
-	// under NDEBUG) into a refusal in every build: serialize_write_fail
+	// under NDEBUG; for int128, serialize_write_int128's own assert) into a
+	// refusal in every build: serialize_write_fail
 	// latches the stream's error and the write returns 0. A struct's direct
 	// scalar ranged-integer fields are all checked before its first bit is
 	// written; a field reached only through an array or a branch is checked
@@ -800,8 +801,11 @@ func (g *gen) emitWriteFunc(st *ir.Struct) {
 				continue
 			}
 			f := fi.F
-			if f.Array != ir.ArrayNone || f.Type.Optional || f.Type.Pointer || f.Type.Kind != ir.TInt || f.Type.Width == 128 || !f.HasIntRange {
+			if f.Array != ir.ArrayNone || f.Type.Optional || f.Type.Pointer || f.Type.Kind != ir.TInt || !f.HasIntRange {
 				continue
+			}
+			if f.Type.Width == 128 && !f.Type.Signed {
+				continue // uint128 is not ranged (SPEC §4.3)
 			}
 			g.prechecked[f] = true
 			if cond := g.rangeOutside(f, "value->"+f.Name); cond != "" {

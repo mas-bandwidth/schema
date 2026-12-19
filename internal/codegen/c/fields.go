@@ -263,6 +263,9 @@ func (g *gen) emitRangeAssertWrite(f *ir.Field, expr, ind string) {
 // vacuous-half elision as emitRangeAssertWrite; empty when the declared range
 // is the storage range.
 func (g *gen) rangeOutside(f *ir.Field, expr string) string {
+	if f.Type.Width == 128 {
+		return g.rangeOutside128(f, expr)
+	}
 	loNeeded, hiNeeded := true, true
 	if lo, hi, ok := storageRange(f); ok {
 		if f.IntMin.Cmp(lo) <= 0 {
@@ -287,6 +290,34 @@ func (g *gen) rangeOutside(f *ir.Field, expr string) string {
 		return fmt.Sprintf("(%s) %s < %s", cast, expr, lo)
 	case hiNeeded:
 		return fmt.Sprintf("(%s) %s > %s", cast, expr, hi)
+	}
+	return ""
+}
+
+// rangeOutside128 is rangeOutside for a ranged int128 (two 64-bit lanes in
+// serialize.c, compared through serialize_int128_compare): a degenerate range
+// is one value, and a half at the storage bound is vacuous and left out.
+func (g *gen) rangeOutside128(f *ir.Field, expr string) string {
+	if f.IntMin == nil || f.IntMax == nil {
+		return ""
+	}
+	lo := g.int128Literal(f.IntMinExpr, f.IntMin)
+	if f.IntMin.Cmp(f.IntMax) == 0 {
+		return fmt.Sprintf("!serialize_int128_equal( %s, %s )", expr, lo)
+	}
+	hi := g.int128Literal(f.IntMaxExpr, f.IntMax)
+	loNeeded, hiNeeded := true, true
+	if slo, shi, ok := storageRange(f); ok {
+		loNeeded = f.IntMin.Cmp(slo) > 0
+		hiNeeded = f.IntMax.Cmp(shi) < 0
+	}
+	switch {
+	case loNeeded && hiNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) < 0 || serialize_int128_compare( %s, %s ) > 0", expr, lo, expr, hi)
+	case loNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) < 0", expr, lo)
+	case hiNeeded:
+		return fmt.Sprintf("serialize_int128_compare( %s, %s ) > 0", expr, hi)
 	}
 	return ""
 }
@@ -738,7 +769,17 @@ func (g *gen) emitWrite128(f *ir.Field, expr, ind string) {
 		g.unsupported("int128 field %s has no resolved range — int128 is always ranged (SPEC §4.3)", f.Name)
 		return
 	}
+	if g.refuseBounds && !g.prechecked[f] {
+		// --c-bounds refuse: serialize_write_int128's own range check is a
+		// serialize_assert, so the refusal is emitted here, in every build
+		if cond := g.rangeOutside128(f, expr); cond != "" {
+			g.pf("%sif ( %s )\n%s{\n%s    return serialize_write_fail( stream );\n%s}\n", ind, cond, ind, ind, ind)
+		}
+	}
 	if f.IntMin.Cmp(f.IntMax) == 0 {
+		if g.refuseBounds {
+			return // degenerate range: zero bits, refused above or at the top
+		}
 		// degenerate range: ZERO bits — the §5 misuse assert only, the same
 		// guard the C++ backend folds in (SPEC §4.6)
 		g.pf("%sserialize_assert( serialize_int128_equal( %s, %s ) );\n",

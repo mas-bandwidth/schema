@@ -340,7 +340,7 @@ func main() {
 		out := fs.String("out", "generated", "output directory")
 		surface := fs.String("surface", "", "for --lang go or python: the table surfaces to emit, comma-separated from wire,fixed,json,cook,block,view,message,retain (default: all; SPEC-TABLES.md §8.8)")
 		runtime := fs.String("runtime", "", "for --lang go: the table runtime, shared (default) or standalone (SPEC-TABLES.md §8.4)")
-		cBounds := fs.String("c-bounds", "", "for --lang c: a WRITE of an integer field outside its declared range is `assert` (the default: a serialize_assert, gone under NDEBUG; SPEC §5) or `refuse` (in every build: serialize_write_fail latches the stream and the write returns 0, before any bit of the struct when the field is a direct scalar)")
+		cBounds := fs.String("c-bounds", "", "for --lang c, the `mode` of a packet WRITE of an integer field (int128 included) outside its declared range: assert (the default: a serialize_assert, gone under NDEBUG; SPEC §5) or refuse (in every build: serialize_write_fail latches the stream and the write returns 0, before any bit of the struct when the field is a direct scalar)")
 		fs.BoolVar(&verbose, "verbose", false, "list the files emitted")
 		limit := fs.Int64("fixed-record-limit", 0, "refuse any FIXED table whose record body exceeds this many `bytes` (0 = no refusal; §3.4 warns at 4096 and drops the form at 65536 regardless)")
 		_ = fs.Parse(os.Args[2:]) // ExitOnError: Parse never returns an error

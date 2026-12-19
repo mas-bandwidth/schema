@@ -22,6 +22,13 @@ type Lows {
     n  uint8 = 3 | min = 3, max = 255
     xs [4]int16 | min = -5, max = 5
 }
+
+type Wide {
+    h  int128 | min = -5, max = 5
+    d  int128 = 7 | min = 7, max = 7
+    u  uint64 = 1 | min = 1, max = 1000
+    hs [2]int128 | min = -5, max = 5
+}
 `
 
 func TestRefuseBoundsDefaultUnchanged(t *testing.T) {
@@ -60,12 +67,19 @@ func TestRefuseBoundsRefuses(t *testing.T) {
 		"    if ( (serialize_int64_t) value->n < 3 )\n    {\n        return serialize_write_fail( stream );\n    }\n",
 		// inside an array: refused where it is written
 		"if ( (serialize_int64_t) value->xs[i] < -5 || (serialize_int64_t) value->xs[i] > 5 )",
+		// int128: serialize_write_int128's own check is an assert, so the
+		// refusal is emitted: at the top for a direct field (a degenerate
+		// range included), in place inside an array
+		"serialize_int128_compare( value->h, serialize_int128_from_int64( -5 ) ) < 0 || serialize_int128_compare( value->h, serialize_int128_from_int64( 5 ) ) > 0",
+		"!serialize_int128_equal( value->d, serialize_int128_from_int64( 7 ) )",
+		"(serialize_uint64_t) value->u < 1 || (serialize_uint64_t) value->u > 1000 )",
+		"if ( serialize_int128_compare( value->hs[i], serialize_int128_from_int64( -5 ) ) < 0",
 	} {
 		if !strings.Contains(wire, want) {
 			t.Fatalf("missing %q in:\n%s", want, wire)
 		}
 	}
-	if strings.Contains(wire, "serialize_assert( (serialize_int64_t) value->") {
+	if strings.Contains(wire, "serialize_assert( (serialize_int64_t) value->") || strings.Contains(wire, "serialize_assert( serialize_int128_equal(") {
 		t.Fatalf("refuse mode still asserts a range:\n%s", wire)
 	}
 	// the refusal precedes the first write of Point
