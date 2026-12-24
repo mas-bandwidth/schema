@@ -181,10 +181,10 @@ name: CI fast nightly
 
 on:
   # NIGHTLY AND DISPATCH ONLY (the owner, 2026-11-25). No push and no
-  # pull_request: those run ci-fast.yml, the per-PR happy path. 01:53 UTC is
-  # an hour no other schedule in .github/workflows uses.
+  # pull_request: those run ci-fast.yml, the per-PR happy path. The slot is
+  # inside the fleet's nightly window (internal/ci/nightly_window_test.go).
   schedule:
-    - cron: '53 1 * * *'
+    - cron: '7 6 * * *'
   workflow_dispatch:
 
 # A superseded push cancels its predecessor: this lane is for the tip of a

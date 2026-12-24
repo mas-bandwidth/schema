@@ -166,7 +166,7 @@ def answer(name, type_name, verdict, bits)
   nil
 end
 
-File.readlines(File.join(PINS, "cases.txt")).each do |line|
+File.readlines(File.join(PINS, "cases.txt"), encoding: "UTF-8").each do |line|
   fields = line.split
   next if fields.empty? || fields[0].start_with?("#")
 

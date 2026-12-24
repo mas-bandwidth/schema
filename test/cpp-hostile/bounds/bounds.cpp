@@ -23,6 +23,7 @@
 //
 // Exit 0 when every case holds; each failure names its case.
 #include "ScalarsTable.h"
+#include <dlfcn.h>
 #include <pthread.h>
 #include <cstdio>
 #include <cstdlib>
@@ -35,6 +36,27 @@ using namespace scalardemo;
 
 static uint64_t g_memset_bytes = 0;
 static uint64_t g_memcmp_calls = 0;
+
+#if defined( __APPLE__ )
+
+// Apple's linker has no --wrap. A definition here is the one this program's own
+// objects bind to, and RTLD_NEXT is the C library's.
+
+extern "C" void * memset( void * dst, int c, size_t n )
+{
+    static void * ( * const real )( void *, int, size_t ) = (void * (*)( void *, int, size_t )) dlsym( RTLD_NEXT, "memset" );
+    g_memset_bytes += n;
+    return real( dst, c, n );
+}
+
+extern "C" int memcmp( const void * a, const void * b, size_t n )
+{
+    static int ( * const real )( const void *, const void *, size_t ) = (int (*)( const void *, const void *, size_t )) dlsym( RTLD_NEXT, "memcmp" );
+    g_memcmp_calls++;
+    return real( a, b, n );
+}
+
+#else
 
 extern "C" void * __real_memset( void * dst, int c, size_t n );
 extern "C" int __real_memcmp( const void * a, const void * b, size_t n );
@@ -50,6 +72,8 @@ extern "C" int __wrap_memcmp( const void * a, const void * b, size_t n )
     g_memcmp_calls++;
     return __real_memcmp( a, b, n );
 }
+
+#endif
 
 static int g_failures = 0;
 

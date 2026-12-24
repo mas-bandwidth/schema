@@ -52,6 +52,7 @@ jobs:
           rm -rf serialize.js
           git clone --quiet --depth 1 --branch "$SERIALIZE_JS_TAG" https://github.com/mas-bandwidth/serialize.js.git serialize.js
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: runner.environment == 'github-hosted'
         with:
           go-version-file: go.mod
           # no Actions cache: the fleet runner keeps its own warm Go cache
@@ -77,6 +78,7 @@ jobs:
           rm -rf serialize.js
           git clone --quiet --depth 1 --branch "$SERIALIZE_JS_TAG" https://github.com/mas-bandwidth/serialize.js.git serialize.js
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: runner.environment == 'github-hosted'
         with:
           go-version-file: go.mod
           cache: false

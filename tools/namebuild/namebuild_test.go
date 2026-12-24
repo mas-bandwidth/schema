@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mas-bandwidth/schema/v3/internal/codegen/ruby/rubyrun"
 	"github.com/mas-bandwidth/schema/v3/internal/slowtest"
 	"github.com/mas-bandwidth/schema/v3/internal/testproc"
 )
@@ -119,9 +120,15 @@ func TestNameBuildability(t *testing.T) {
 		}
 		return filepath.Join(absRoot, "..", def)
 	}
+	// $RUBY, else the pin make dist-ruby builds, never a ruby off PATH: the
+	// fleet has none there.
+	ruby := rubyrun.Interpreter(t)
 	env := Env{
 		Root: absRoot,
 		Tool: func(name, def string) string {
+			if name == "RUBY" {
+				return ruby
+			}
 			if v := os.Getenv(name); v != "" {
 				return v
 			}

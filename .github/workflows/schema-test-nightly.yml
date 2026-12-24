@@ -20,7 +20,7 @@ name: schema test nightly
 
 on:
   schedule:
-    - cron: '41 2 * * *'
+    - cron: '37 6 * * *'
   workflow_dispatch:
 
 concurrency:
