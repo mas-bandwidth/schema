@@ -372,10 +372,7 @@ func writeRefusalGoSet(owner, fv reflect.Value, name, kind, text string) error {
 		if err := writeRefusalGoStore(typ, tag); err != nil {
 			return err
 		}
-		if payload, ok := writeRefusalGoField(fv, "Payload"); ok {
-			payload.Set(reflect.Zero(payload.Type()))
-		}
-		return nil
+		return writeRefusalGoClearArms(name, fv)
 	case "float", "real":
 		// float names a non-finite value; real a finite decimal, `-0` included
 		v, err := writeRefusalGoFloat(text)
@@ -405,6 +402,24 @@ func writeRefusalGoSet(owner, fv reflect.Value, name, kind, text string) error {
 		return nil
 	}
 	return fmt.Errorf("%s: unknown kind %q", name, kind)
+}
+
+// writeRefusalGoClearArms zeroes the storage a union's arms share, so a newly
+// selected arm never reads the bytes of the arm it replaces: the reference
+// leg's Select<Arm> starts the arm fresh as well. The record keeps that
+// storage in the unexported field schema_payload (gotable/unions.go), which
+// reflect reaches only by address. A union whose storage this does not find is
+// an error: skipping it would send the old arm's bytes to the writer.
+func writeRefusalGoClearArms(name string, union reflect.Value) error {
+	payload := union.FieldByName("schema_payload")
+	if payload.IsValid() {
+		reflect.NewAt(payload.Type(), unsafe.Pointer(payload.UnsafeAddr())).Elem().SetZero()
+		return nil
+	}
+	if union.Type().Size() > union.FieldByName("Type").Type().Size() {
+		return fmt.Errorf("%s: %s carries arms and no schema_payload to clear", name, union.Type())
+	}
+	return nil // every arm is payload-free
 }
 
 // writeRefusalGoToken reads a row's decimal integer at any width, so the token

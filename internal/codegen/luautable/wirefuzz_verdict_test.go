@@ -22,14 +22,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/mas-bandwidth/schema/v3/compiler"
-	"github.com/mas-bandwidth/schema/v3/internal/codegen/luau"
-	"github.com/mas-bandwidth/schema/v3/internal/codegen/luautable"
 	"github.com/mas-bandwidth/schema/v3/internal/slowtest"
 	"github.com/mas-bandwidth/schema/v3/internal/tabletext"
 
@@ -37,18 +36,15 @@ import (
 	"github.com/mas-bandwidth/schema/v3/internal/testproc"
 )
 
-// luauFuzzPipeUnits is the subset of the corpus the verdict-pipe tests stage:
-// backenddemo (fixed-class roots) beside list/map/stream (variable-class roots),
-// all with small wires so the enumerated pass stays quick.
-var luauFuzzPipeUnits = []string{"backenddemo", "listdemo", "mapdemo", "streamdemo"}
-
-// luauFuzzStagePipeUnits stages the named units into a temporary tree matching
-// the layout test/conformance/luau/wirefuzz.luau resolves relative to itself
-// (test/conformance/luau/wirefuzz.luau, build/luau-driver/units.luau, and
-// build/conformance-luau/<unit>/). edit, when non-nil, patches the emitted
-// schema_load.luau of every unit (the negative control). It returns the staged
-// root directory and the staged groups.
-func luauFuzzStagePipeUnits(t *testing.T, keys []string, edit func([]byte) []byte) (string, []*luauFuzzGroup) {
+// luauFuzzStageCorpus stages every unit of the manifest into a temporary tree
+// matching the layout test/conformance/luau/wirefuzz.luau resolves relative to
+// itself (test/conformance/luau/wirefuzz.luau, build/luau-driver/units.luau,
+// and build/conformance-luau/<unit>/). Every unit, because the harness refuses
+// a root the leg does not answer (docs/SPEC-CONFORMANCE.md W-ROSTER). edit,
+// when non-nil, patches the emitted schema_load.luau of every unit (the
+// negative control). It returns the staged root directory and the staged
+// groups.
+func luauFuzzStageCorpus(t *testing.T, edit func([]byte) []byte) (string, []*luauFuzzGroup) {
 	t.Helper()
 	units, _ := readManifest(t)
 	byUnit := map[string][]reportRow{}
@@ -74,12 +70,8 @@ func luauFuzzStagePipeUnits(t *testing.T, keys []string, edit func([]byte) []byt
 	unitsLuau.WriteString("return {\n")
 
 	var groups []*luauFuzzGroup
-	for _, uname := range keys {
-		paths, ok := units[uname]
-		if !ok {
-			continue
-		}
-		schemaPaths, err := compiler.GatherPaths(prefix(paths))
+	for _, uname := range slices.Sorted(maps.Keys(units)) {
+		schemaPaths, err := compiler.GatherPaths(prefix(units[uname]))
 		if err != nil {
 			t.Fatalf("unit %s: %v", uname, err)
 		}
@@ -87,15 +79,10 @@ func luauFuzzStagePipeUnits(t *testing.T, keys []string, edit func([]byte) []byt
 		if err != nil {
 			t.Fatalf("unit %s does not load: %v", uname, err)
 		}
-		files, err := luau.Generate(u)
+		files, err := compiler.New().Generate(u, "luau", nil)
 		if err != nil {
-			continue
+			t.Fatalf("unit %s: %v", uname, err)
 		}
-		tables, err := luautable.Generate(u)
-		if err != nil {
-			continue
-		}
-		maps.Copy(files, tables)
 		if edit != nil {
 			src, ok := files["schema_load.luau"]
 			if !ok {
@@ -245,11 +232,11 @@ func luauFuzzPipeCoverage(groups []*luauFuzzGroup) (fixed, variable int) {
 }
 
 // TestLuauWireFuzzVerdictPipe is the verdict-pipe differential: the real driver
-// on its pipe, through the real harness, over staged fixed and variable roots,
+// on its pipe, through the real harness, over every fixed and variable root,
 // with zero divergences (docs/SPEC-TABLES.md §4.2).
 func TestLuauWireFuzzVerdictPipe(t *testing.T) {
 	slowtest.Gate(t, luauFuzzCost+" over the verdict pipe (test/conformance/luau/wirefuzz.luau)")
-	stageDir, groups := luauFuzzStagePipeUnits(t, luauFuzzPipeUnits, nil)
+	stageDir, groups := luauFuzzStageCorpus(t, nil)
 	fixed, variable := luauFuzzPipeCoverage(groups)
 	if fixed == 0 || variable == 0 {
 		t.Fatalf("the staged corpus covers %d fixed and %d variable roots; the gate must cover both classes", fixed, variable)
@@ -281,7 +268,7 @@ func TestLuauWireFuzzVerdictPipeNegativeControl(t *testing.T) {
 		}
 		return []byte(strings.Replace(string(src), luauFuzzPipeUTF8Anchor, sabotaged, 1))
 	}
-	stageDir, _ := luauFuzzStagePipeUnits(t, luauFuzzPipeUnits, edit)
+	stageDir, _ := luauFuzzStageCorpus(t, edit)
 	out := runLuauWireFuzzVerdictPipe(t, stageDir, 200, false)
 	if !regexp.MustCompile(`FAILED after .*: read acceptance differs: the leg says true, the oracle says false`).MatchString(out) {
 		t.Fatalf("NEGATIVE CONTROL FAILED: the verdict pipe went red, but not on an acceptance divergence:\n%s", out)

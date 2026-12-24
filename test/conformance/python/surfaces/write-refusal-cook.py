@@ -5,7 +5,7 @@ cook writer raises its InvalidValue (FL-28 data_cycle, SF-29, SF-37)."""
 
 from importlib import import_module
 
-from _common import absent, entries, root_class, supported, unit_package, write_bytes
+from _common import absent, entries, no_codec, root_class, supported, unit_package, write_bytes
 from _mutate import UNREPRESENTABLE, fresh_or_load
 
 
@@ -15,7 +15,7 @@ def run(manifest, outdir):
         case, unit, root, wire, path, rule, token = row[1:8]
         cls = root_class(unit, root)
         if cls is None:
-            absent(outdir, case, "unit not generated for python")
+            no_codec(outdir, case)
             continue
         if not supported(cls):
             absent(outdir, case, "the python table runtime does not carry this construct")

@@ -30,8 +30,8 @@ const priorManifest = "prior-connection p_past tblprior 0x01 ann.bin\n" +
 const priorStandIn = "printf 'p_past refused out_of_range\\np_inside 0a0b\\n'\n"
 
 // priorTree is a scratch repository root holding the committed driver of leg
-// (and the extra committed files named), the manifest, and the fixtures it
-// names.
+// (and the extra committed files named), the answer writer every shim ends in
+// (test/conformance/answer-lines.pl), the manifest, and the fixtures it names.
 func priorTree(t *testing.T, leg string, extra ...string) (dir, manifest, out string) {
 	t.Helper()
 	for _, tool := range []string{"sh", "perl", "awk"} {
@@ -41,12 +41,16 @@ func priorTree(t *testing.T, leg string, extra ...string) (dir, manifest, out st
 	}
 	root := filepath.Join("..", "..", "..")
 	dir = t.TempDir()
-	for _, rel := range append([]string{"driver"}, extra...) {
-		src, err := os.ReadFile(filepath.Join(root, "test", "conformance", leg, rel))
+	committed := []string{"answer-lines.pl", filepath.Join(leg, "driver")}
+	for _, rel := range extra {
+		committed = append(committed, filepath.Join(leg, rel))
+	}
+	for _, rel := range committed {
+		src, err := os.ReadFile(filepath.Join(root, "test", "conformance", rel))
 		if err != nil {
 			t.Fatal(err)
 		}
-		dst := filepath.Join(dir, "test", "conformance", leg, rel)
+		dst := filepath.Join(dir, "test", "conformance", rel)
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -120,7 +124,7 @@ func TestLuauDriverWritesPriorRefused(t *testing.T) {
 func TestMooDriverWritesPriorRefused(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "sh and perl (it runs the MOO conformance driver)")
-	dir, manifest, out := priorTree(t, "moo", "main.moo", "stage.pl", "split.pl")
+	dir, manifest, out := priorTree(t, "moo", "main.moo", "stage.pl")
 	if err := os.MkdirAll(filepath.Join(dir, "gen", "tblprior"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +146,7 @@ func TestMooDriverWritesPriorRefused(t *testing.T) {
 func TestLobsterDriverWritesPriorRefused(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "sh, awk and perl (it runs the Lobster conformance driver)")
-	dir, manifest, out := priorTree(t, "lobster", "main.lobster")
+	dir, manifest, out := priorTree(t, "lobster", "main.lobster", "hooks.lobster")
 	unit := filepath.Join(dir, "units", "tblprior")
 	if err := os.MkdirAll(unit, 0o755); err != nil {
 		t.Fatal(err)
@@ -150,11 +154,14 @@ func TestLobsterDriverWritesPriorRefused(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(unit, "schema_tables.lobster"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// the stand-in answers `list` with the surface and every unit run with the
-	// two lines; the driver joins each prior-message to its unit
-	lobster := standIn(t, dir, "lobster", `for a; do last=$prev; prev=$a; done
-if [ "$last" = list ]; then echo message-prior; exit 0; fi
-[ "$prev" = tblprior ] || { echo "stand-in: ran unit $prev" >&2; exit 1; }
+	// the driver runs the program with <root> <manifest> <surface> <unit> <case>
+	// last, and reads its answers after the marker line. The stand-in answers
+	// `list` with the surface and every unit run with the two lines; the driver
+	// joins each prior-message to its unit
+	lobster := standIn(t, dir, "lobster", `while [ $# -gt 3 ]; do shift; done
+echo '%%answers-begin%%'
+if [ "$1" = list ]; then echo message-prior; exit 0; fi
+[ "$2" = tblprior ] || { echo "stand-in: ran unit $2" >&2; exit 1; }
 `+priorStandIn)
 	runPriorDriver(t, dir, "lobster", manifest, out, "LOBSTER="+lobster, "LOBSTER_CONFORMANCE_UNITS=units")
 	mustPriorAnswers(t, "lobster", out)

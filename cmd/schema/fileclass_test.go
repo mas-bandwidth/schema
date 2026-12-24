@@ -26,7 +26,22 @@ import (
 // the first line `check` prints about one saved file.
 func checkLine(t *testing.T, bin, path string) string {
 	t.Helper()
-	out := run(t, bin, "check", path)
+	return checkLineOf(t, path, run(t, bin, "check", path))
+}
+
+// refusedLine is checkLine for a file whose leading byte `check` refuses: the
+// line is the same and the exit is 1.
+func refusedLine(t *testing.T, bin, path string) string {
+	t.Helper()
+	code, out := runExit(t, bin, "check", path)
+	if code != 1 {
+		t.Errorf("`schema check %s` refused the file and exited %d, want 1\n%s", path, code, out)
+	}
+	return checkLineOf(t, path, out)
+}
+
+func checkLineOf(t *testing.T, path, out string) string {
+	t.Helper()
 	first, _, _ := strings.Cut(strings.TrimSpace(out), "\n")
 	if !strings.HasPrefix(first, path+": ") {
 		t.Errorf("the line must name the file it is about: %q", first)
@@ -319,8 +334,8 @@ func TestCheckNamesEveryFileTheToolWrites(t *testing.T) {
 	}
 
 	for _, f := range files {
-		line := checkLine(t, bin, f.path)
 		if f.headerless {
+			line := refusedLine(t, bin, f.path)
 			for _, w := range f.want {
 				if !strings.Contains(line, w) {
 					t.Errorf("%s: %q does not carry %q", f.what, line, w)
@@ -328,6 +343,7 @@ func TestCheckNamesEveryFileTheToolWrites(t *testing.T) {
 			}
 			continue
 		}
+		line := checkLine(t, bin, f.path)
 		wantAll(t, f.what, line, f.want...)
 		// the command the line points at accepts the file it was printed for
 		if code, out := runExit(t, bin, f.validate...); code != 0 {
@@ -358,7 +374,7 @@ func TestCheckRefusesUnknownLeadingBytesAndListsTheKnown(t *testing.T) {
 		if err := os.WriteFile(p, row.bytes, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		line := run(t, bin, "check", p)
+		line := refusedLine(t, bin, p)
 		for _, w := range []string{row.want, "recognised leading bytes", "form byte 1 (the variable form)", "form byte 2 (the message form)",
 			"form byte 3 (the fixed form)", "SCHMCOOK or KOOCMHCS (the cook)", "SCHMABLK or KLBAMHCS (the block form)"} {
 			if !strings.Contains(line, w) {

@@ -14,7 +14,7 @@ def self.run(manifest, outdir)
     cls = RubyConformance.root_class(conn[2], root)
     has_msg = !pkg.nil? && pkg.respond_to?(:load_messages) && pkg.const_defined?(:MessageVocabulary, false)
     if pkg.nil? || cls.nil? || !has_msg
-      RubyConformance.absent(outdir, case_name, 'message form is not emitted for this root')
+      RubyConformance.no_codec(outdir, case_name)
       next
     end
     vocab = pkg::MessageVocabulary.new

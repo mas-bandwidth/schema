@@ -17,7 +17,7 @@ func TestWireFuzzAbsentRootsAreNamed(t *testing.T) {
 	var seeds []*wireSeed
 	seedRoot := map[*wireSeed]int{}
 	for ri, n := range []int{2, 3, 2} {
-		for i := 0; i < n; i++ {
+		for range n {
 			s := &wireSeed{}
 			seeds = append(seeds, s)
 			seedRoot[s] = ri

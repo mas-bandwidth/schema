@@ -11,6 +11,9 @@
 # in copies of the bench corpus, and requires each red by name.
 .PHONY: python-readiness python-readiness-negative-control
 PYTHON_CI_SUPPORT_GROUPS += python-readiness python-readiness-negative-control
+# make/wire-fuzz-release.mk adds this leg's row to test-python; that file is
+# read after make/python.mk, so the row is registered here.
+PYTHON_CI_SUPPORT_GROUPS += tables-wire-eof-python
 python-readiness: python-toolchain-check
 	SCHEMA_SLOW=1 go test -count=1 -timeout 600s -tags schema_leg_python -run '^TestPythonReadiness$$' ./internal/codegen/pythontable/
 python-readiness-negative-control: python-toolchain-check

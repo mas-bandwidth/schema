@@ -18,6 +18,7 @@ public final class MixedEventVariable {
         public MixedHitEventVariable.Value hit = new MixedHitEventVariable.Value();
         public MixedChatEventVariable.Value chat = new MixedChatEventVariable.Value();
         public MixedPickupEventVariable.Value pickup = new MixedPickupEventVariable.Value();
+
         public Value() {}
     }
 
@@ -455,7 +456,7 @@ public final class MixedEventVariable {
             java.lang.StringBuilder b, TableVariable.NodeGraph graph, Value v, int depth) {
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         b.append('{');
         switch (v.tag) {

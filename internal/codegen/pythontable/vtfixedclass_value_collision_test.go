@@ -10,16 +10,33 @@ import (
 	"github.com/mas-bandwidth/schema/v3/internal/slowtest"
 )
 
-// TestPythonVtFixedClassValueModuleCollision preserves public enum, flags and
-// constant exports when their source modules have the same names.
+// TestPythonVtFixedClassValueModuleCollision: a public enum, flags set or
+// constant whose name is its own source file's would meet that file's module in
+// the package. schema check refuses all three for every target (SPEC §4.6), so
+// the test holds the refusals, and holds the public value API of the unit whose
+// files have names of their own.
 func TestPythonVtFixedClassValueModuleCollision(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "the pinned Python interpreters and strict analyzer")
+	for name, text := range map[string]string{
+		"Shade":  "enum Shade { Red, Blue }",
+		"Access": "flags Access { Read, Write }",
+		"Rate":   "const Rate = 7",
+	} {
+		same := filepath.Join(t.TempDir(), name+".schema")
+		if err := os.WriteFile(same, []byte("package collision\n"+text+"\ntable Root { a int32 }\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, errs := checkUnitPaths(t, same)
+		if len(errs) == 0 || !strings.Contains(errs[0].Error(), "collides with") || !strings.Contains(errs[0].Error(), name) {
+			t.Errorf("%s declared in %s.schema: %v; want the refusal by name that keeps its module and its value apart", name, name, errs)
+		}
+	}
 	src := t.TempDir()
 	for name, text := range map[string]string{
-		"Shade.schema":  "package collision\nenum Shade { Red, Blue }\n",
-		"Access.schema": "package collision\nflags Access { Read, Write }\n",
-		"Rate.schema":   "package collision\nconst Rate = 7\n",
+		"Shades.schema": "package collision\nenum Shade { Red, Blue }\n",
+		"Rights.schema": "package collision\nflags Access { Read, Write }\n",
+		"Speeds.schema": "package collision\nconst Rate = 7\n",
 		"Root.schema":   "package collision\ntable Root { shade Shade\n access Access }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o600); err != nil {
@@ -54,11 +71,11 @@ print('value-public-api')
 	if err != nil {
 		t.Fatal(err)
 	}
-	anchor := "from .Shade import Shade\n"
+	anchor := "from .Shades import Shade\n"
 	if strings.Count(string(init), anchor) != 1 {
 		t.Fatal("value collision control anchor changed")
 	}
-	if err := os.WriteFile(name, []byte(strings.Replace(string(init), anchor, "from . import Shade\n"+anchor, 1)), 0o600); err != nil {
+	if err := os.WriteFile(name, []byte(strings.Replace(string(init), anchor, "from . import Shades as Shade\n"+anchor, 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := pyrun.Analyze(t, dir, "collision"); err == nil || !strings.Contains(out, `Name "Shade" already defined`) {

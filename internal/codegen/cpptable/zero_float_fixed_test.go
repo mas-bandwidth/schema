@@ -1,6 +1,7 @@
 package cpptable
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,10 +12,10 @@ import (
 
 	"github.com/mas-bandwidth/schema/v3/internal/check"
 	"github.com/mas-bandwidth/schema/v3/internal/codegen/cpp"
-	"github.com/mas-bandwidth/schema/v3/ir"
 	"github.com/mas-bandwidth/schema/v3/internal/parser"
 	"github.com/mas-bandwidth/schema/v3/internal/slowtest"
 	"github.com/mas-bandwidth/schema/v3/internal/testproc"
+	"github.com/mas-bandwidth/schema/v3/ir"
 )
 
 // TestFloatFreeFixedSchemaEmitsZeroFloatBoilerplate verifies that a schema unit
@@ -57,12 +58,8 @@ fixed table Config {
 	}
 
 	allFiles := map[string][]byte{}
-	for name, data := range cppFiles {
-		allFiles[name] = data
-	}
-	for name, data := range tableFiles {
-		allFiles[name] = data
-	}
+	maps.Copy(allFiles, cppFiles)
+	maps.Copy(allFiles, tableFiles)
 
 	// Forbidden float tokens outside comments and string literals.
 	// Note: TableMessageQuantization is retained in float-free units as a pure
@@ -289,7 +286,7 @@ func stripCppCommentsAndStrings(src string) string {
 		}
 		if i+1 < len(src) && src[i] == '/' && src[i+1] == '*' {
 			i += 2
-			for i+1 < len(src) && !(src[i] == '*' && src[i+1] == '/') {
+			for i+1 < len(src) && (src[i] != '*' || src[i+1] != '/') {
 				i++
 			}
 			if i+1 < len(src) {
@@ -319,7 +316,6 @@ func stripCppCommentsAndStrings(src string) string {
 	}
 	return b.String()
 }
-
 
 // TestFloatStripMarkersUnique exercises every float-stripping entry point to
 // guarantee every cut marker matches uniquely (Count == 1) and never silently
@@ -610,7 +606,6 @@ int main()
 		t.Fatalf("run foreign float probe failed: %v\n%s", err, out)
 	}
 }
-
 
 // TestViewHeaderCoexistenceAndFloatBearingUnchanged verifies that a float-bearing
 // unit's *View.h and a float-free unit's *View.h can both be #included in the

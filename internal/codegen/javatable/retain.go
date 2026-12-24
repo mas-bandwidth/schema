@@ -472,7 +472,7 @@ func writeFieldSaveRetain(b *strings.Builder, u *ir.Unit, st *ir.Struct, f *ir.F
 			// declared bound of Nones whenever the field was absent, since a
 			// fixed array is always its bound long (nightly 45130315968).
 			m := varMember(f)
-			fmt.Fprintf(b, "        boolean rides_%s=false;for(int i=0;i<v.%s.size();i++)if(!(%s)){rides_%s=true;break;}\n", m, m, variableDefaultTest(variableElement(f), "v."+m+".get(i)"), m)
+			fmt.Fprintf(b, "        boolean rides_%s=false;for(int i=0;i<v.%s.size();i++){if(!(%s)){rides_%s=true;break;}}\n", m, m, variableDefaultTest(variableElement(f), "v."+m+".get(i)"), m)
 			condition = "rides_" + m
 		} else if f.Array != ir.ArrayNone {
 			condition = variableRidesGuard(b, f, "v")
@@ -950,7 +950,8 @@ public final class TableRetain {
             return false;
         }
         switch (kind) {
-            case 31: // held by name, never written (R17): met only as damage
+            // kind 31 is held by name, never written (R17): met only as damage
+            case 31:
             case 17:
                 return false;
             case 13:
@@ -1226,7 +1227,8 @@ public final class TableRetain {
             int end,
             int kind) {
         switch (kind) {
-            case 31: // held by name, never written (R17): met only as damage
+            // kind 31 is held by name, never written (R17): met only as damage
+            case 31:
                 return false;
             case 13:
                 return emitBody(w, retain, report, b, at, end);

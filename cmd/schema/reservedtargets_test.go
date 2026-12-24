@@ -150,6 +150,16 @@ func TestGenerateGoCompilesGoOnlyWords(t *testing.T) {
 	}
 	sort.Strings(words)
 
+	// Words another target refuses as a TABLE's name, so no unit may use them
+	// there (SPEC §4.6): each is a Python builtin or, capitalized, a Ruby
+	// constant. They are built as a field's name alone.
+	notATable := map[string]bool{"comparable": true, "complex": true, "len": true, "max": true, "min": true, "print": true, "range": true}
+	for w := range notATable {
+		if !slices.Contains(words, w) {
+			t.Errorf("notATable names %q, which is not a Go-only word", w)
+		}
+	}
+
 	// The checkout, for the shared Go runtime a table unit imports
 	// (tables/goruntime: shared is the default, docs/SPEC-TABLES.md §8.4).
 	checkout, err := filepath.Abs(filepath.Join("..", ".."))
@@ -204,16 +214,29 @@ func (s *ReadStream) Err() error { return s.err }
 				fail("%v", err)
 				return
 			}
-			src := fmt.Sprintf("package t\ntable %s {\n  %s int32\n}\n", w, w)
-			if err := os.WriteFile(filepath.Join(dir, "W.schema"), []byte(src), 0o644); err != nil {
+			file := filepath.Join(dir, "W.schema")
+			src := fmt.Sprintf("package words\ntable %s {\n  %s int32\n}\n", w, w)
+			if err := os.WriteFile(file, []byte(src), 0o644); err != nil {
 				fail("%v", err)
 				return
+			}
+			if notATable[w] {
+				o, err := exec.Command(bin, "generate", "--lang", "go", "--out", out, dir).CombinedOutput()
+				if err == nil || !strings.Contains(string(o), "target cannot express a name in this unit") {
+					fail("as a table name it is no longer refused for another target; take it out of notATable: %v\n%s", err, o)
+					return
+				}
+				src = fmt.Sprintf("package words\ntable Holder {\n  %s int32\n}\n", w)
+				if err := os.WriteFile(file, []byte(src), 0o644); err != nil {
+					fail("%v", err)
+					return
+				}
 			}
 			if outBytes, err := exec.Command(bin, "generate", "--lang", "go", "--out", out, dir).CombinedOutput(); err != nil {
 				fail("generate: %s", outBytes)
 				return
 			}
-			mod := fmt.Sprintf("module t\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\n\nreplace (\n\tgithub.com/mas-bandwidth/schema/v3 => %s\n\tgithub.com/mas-bandwidth/serialize.go/v2 => %s\n)\n", checkout, runtime)
+			mod := fmt.Sprintf("module words\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\n\nreplace (\n\tgithub.com/mas-bandwidth/schema/v3 => %s\n\tgithub.com/mas-bandwidth/serialize.go/v2 => %s\n)\n", checkout, runtime)
 			if err := os.WriteFile(filepath.Join(out, "go.mod"), []byte(mod), 0o644); err != nil {
 				fail("%v", err)
 				return

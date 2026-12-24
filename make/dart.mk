@@ -797,7 +797,8 @@ test-dart: tables-dart-cookwrite-negative-control
 # `go build -overlay` (under build/, never committed), regenerates RT1 into a
 # copy of the generated corpus, and the driver compiled against it must turn
 # `retain-save` red — the retained fields no longer come back to their bodies,
-# and `retain` with it where the id list's loss moves — while every other
+# and `retain` with it where the id list's loss moves, and `retain-refusal`,
+# whose cases save what a retaining load kept — while every other
 # surface stays green, so the red is the retention and nothing else. The run is one substituted leg (--drivers), as the harness
 # README says a substituted registry is.
 .PHONY: tables-dart-retain-negative-control
@@ -827,10 +828,10 @@ tables-dart-retain-negative-control: build/conformance-harness build/conformance
 	fi
 	@grep -qE '^retain-save +FAIL' build/dart-retain-nc/log || \
 		{ cat build/dart-retain-nc/log; echo "NEGATIVE CONTROL FAILED: retain-save did not go red"; exit 1; }
-	@if grep -E '^[a-z-]+ +FAIL' build/dart-retain-nc/log | grep -vE '^retain(-save)? ' >/dev/null; then \
-		cat build/dart-retain-nc/log; echo "NEGATIVE CONTROL FAILED: a surface other than the two retain surfaces went red"; exit 1; \
+	@if grep -E '^[a-z-]+ +FAIL' build/dart-retain-nc/log | grep -vE '^retain(-save|-refusal)? ' >/dev/null; then \
+		cat build/dart-retain-nc/log; echo "NEGATIVE CONTROL FAILED: a surface other than the three retain surfaces went red"; exit 1; \
 	fi
-	@grep -E '^retain(-save)? ' build/dart-retain-nc/log
+	@grep -E '^retain(-save|-refusal)? ' build/dart-retain-nc/log
 	@echo "negative control: a Dart retaining save that re-emits no retained record turns the retain surfaces RED and only them"
 
 # ---------------------------------------------------------------------------

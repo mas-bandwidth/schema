@@ -53,6 +53,8 @@ class BindingNames(unittest.TestCase):
     def test_predefined_types_as_values(self):
         self.run_consumer("Values")
 
+    # symbol is not among them: Ruby's Symbol is a core constant, so schema check
+    # refuses a flags named symbol for every target (SPEC §4.6)
     def test_predefined_types_as_flags(self):
         self.run_consumer("Flags")
 

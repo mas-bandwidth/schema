@@ -1147,14 +1147,24 @@ jobs:
         if: matrix.ruby != ''
 
       # The generated-Go golangci-lint controls probe for the pinned binary
-      # (make/schema-go-generated-golangci-lint-gate.mk GOLANGCI_LINT_VERSION);
-      # a hosted runner has none, so the row that runs them installs exactly
-      # that release, the same action and SHA ci-full.yml's lint job uses.
-      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+      # (make/schema-go-generated-golangci-lint-gate.mk GOLANGCI_LINT_VERSION).
+      # The fleet install carries it; golangci-lint-action would unpack its
+      # download into the runner's home, which is read-only there.
+      - name: the fleet golangci-lint at the row's version
         if: matrix.golangci != ''
-        with:
-          version: v${{ matrix.golangci }}
-          install-only: true
+        env:
+          GOLANGCI: ${{ matrix.golangci }}
+        run: |
+          export PATH="$HOME/sdk/bin:/opt/nova/sdk/bin:$PATH"
+          command -v golangci-lint >/dev/null 2>&1 || {
+            echo "TOOL-MISSING: golangci-lint $GOLANGCI (not on PATH; the fleet install is ~/sdk/bin/golangci-lint)"
+            exit 1
+          }
+          golangci-lint version 2>/dev/null | grep -F "$GOLANGCI" >/dev/null || {
+            echo "TOOL-MISSING: golangci-lint $GOLANGCI (found: $(golangci-lint version 2>&1 | head -1))"
+            exit 1
+          }
+          dirname "$(command -v golangci-lint)" >> "$GITHUB_PATH"
 
       # The Lobster pin, at the row's version (make dist-lobster), with the two
       # GL libraries the linux release binary links.

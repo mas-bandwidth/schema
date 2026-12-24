@@ -11,11 +11,6 @@ flags bigint
     c
 }
 
-flags symbol
-{
-    d
-}
-
 flags unknown
 {
     e
@@ -29,10 +24,18 @@ flags never
 type Packet
 {
     n number
-    s symbol
 }
 
 table Row
+{
+    n number
+    b bigint
+    u unknown
+    v never
+}
+
+// a fixed root: the unit's table modules hold the fixed form alone
+fixed table Pinned
 {
     n number
     b bigint

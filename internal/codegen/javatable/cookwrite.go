@@ -71,8 +71,10 @@ public final class TableCookWrite {
         private Node[] slotNodes = new Node[16];
         private int slotCount;
         public long total;
-        /** the first enum slot the plan found holding an ordinal it may not cook,
-         *  as "<field>=<ordinal>"; null when there is none. write asserts it. */
+        /**
+         * the first enum slot the plan found holding an ordinal it may not cook, as
+         * "<field>=<ordinal>"; null when there is none. write asserts it.
+         */
         java.lang.String unwritable;
         private long dataLength;
         private long alignment;

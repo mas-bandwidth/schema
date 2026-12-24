@@ -315,13 +315,13 @@ func TestGeneratedMessageDepthBoundary(t *testing.T) {
 		replaced := false
 		for name, data := range files {
 			s := string(data)
-			if strings.Contains(s, "if depth > 128") {
-				files[name] = []byte(strings.ReplaceAll(s, "if depth > 128", "if depth > 256"))
+			if strings.Contains(s, "if schema_depth > 128") {
+				files[name] = []byte(strings.ReplaceAll(s, "if schema_depth > 128", "if schema_depth > 256"))
 				replaced = true
 			}
 		}
 		if !replaced {
-			t.Fatalf("expected generated Rust files to contain 'if depth > 128'")
+			t.Fatalf("expected generated Rust files to contain 'if schema_depth > 128'")
 		}
 	})
 	if shiftedErr == nil {

@@ -192,8 +192,8 @@ func TestRustAnnouncementSkipFieldIsBounded(t *testing.T) {
 		for name, data := range files {
 			sabotaged[name] = append([]byte{}, data...)
 		}
-		const bounded = "if !ok || n > (bytes.len() - *at) as u64 {"
-		const additive = "if !ok || *at + (n as usize) > bytes.len() {"
+		const bounded = "if !ok || schema_n > (bytes.len() - *schema_at) as u64 {"
+		const additive = "if !ok || *schema_at + (schema_n as usize) > bytes.len() {"
 		hit := false
 		for name, data := range sabotaged {
 			if strings.Contains(string(data), bounded) {

@@ -172,7 +172,14 @@ func driverSurfaceContract(t *testing.T, driver, surfacesDir, dir string) error 
 	if err != nil {
 		return fmt.Errorf("%s list: %w\n%s", driver, err, out)
 	}
-	listed := strings.Fields(string(out))
+	// a line of two words, `unit <name>`, names a corpus unit the leg
+	// carries (test/conformance/harness/optin.go); every other line is a surface
+	var listed []string
+	for line := range strings.Lines(string(out)) {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "unit ") {
+			listed = append(listed, line)
+		}
+	}
 	if len(listed) == 0 {
 		return fmt.Errorf("%s list returned no surfaces", driver)
 	}

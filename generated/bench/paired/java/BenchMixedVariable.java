@@ -2292,7 +2292,7 @@ public final class BenchMixedVariable {
             java.lang.StringBuilder b, TableVariable.NodeGraph graph, Value v, int depth) {
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         b.append('{');
         boolean empty = jsonFieldsBody(b, graph, v, depth + 1, true);
@@ -2420,7 +2420,7 @@ public final class BenchMixedVariable {
         b.append(": ");
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         if (v.entities.size() < 1 || v.entities.size() > 8) {
             throw new TableJson.Refused("count_over_bound");
@@ -2448,7 +2448,7 @@ public final class BenchMixedVariable {
         b.append(": ");
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         if (v.stats.size() < 0 || v.stats.size() > 80) {
             throw new TableJson.Refused("count_over_bound");
@@ -2490,7 +2490,7 @@ public final class BenchMixedVariable {
             for (int j = 0; j < 4; j++) padded.add(j < v.loadout.size() ? v.loadout.get(j) : 0);
             if (depth > TableJson.In.MAX_JSON_DEPTH) {
                 throw new TableJson.Refused(
-                        "a container past the cap: the write counts every container the read does");
+                        "a container past the depth cap, counted as the read counts it");
             }
             if (padded.size() > 4) {
                 throw new TableJson.Refused("count_over_bound");

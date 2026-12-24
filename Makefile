@@ -731,8 +731,8 @@ tables-doctags: bin/schema test/tables/doctags_main.cpp
 tables-doctags-negative-controls: bin/schema test/tables/doctags_main.cpp
 	@rm -rf build/doctags-null && mkdir -p build/doctags-null
 	./bin/schema generate --lang cpp --out build/doctags-null tables/examples
-	@sed -i.bak 's|", TableDocNone, 0, NULL, false, false, 0, 0, false }|", NULL, 0, NULL, false, false, 0, 0, false }|' build/doctags-null/TablesTable.h
-	@grep -q '", NULL, 0, NULL, false, false, 0, 0, false }' build/doctags-null/TablesTable.h || \
+	@sed -i.bak 's|", TableDocNone, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|", NULL, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|' build/doctags-null/TablesTable.h
+	@grep -q '", NULL, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }' build/doctags-null/TablesTable.h || \
 		{ echo "NEGATIVE CONTROL: the NULL-doc sabotage did not apply"; exit 1; }
 	$(CXX) $(CXXFLAGS) -Ibuild/doctags-null -DVIEW_HEADER='"TabledemoView.h"' -DVIEW_NAMESPACE=tabledemo \
 		test/tables/doctags_main.cpp build/doctags-null/TablesTable.cpp build/doctags-null/TabledemoView.cpp -o build/schema_test_doctags_null
@@ -742,8 +742,8 @@ tables-doctags-negative-controls: bin/schema test/tables/doctags_main.cpp
 	@echo "doc/tags negative control 1: a NULL doc column takes the gate down"
 	@rm -rf build/doctags-inline && mkdir -p build/doctags-inline
 	./bin/schema generate --lang cpp --out build/doctags-inline tables/examples
-	@sed -i.bak 's|, TableDocNone, 0, NULL, false, false, 0, 0, false }|, "", 0, NULL, false, false, 0, 0, false }|' build/doctags-inline/TablesTable.h
-	@grep -q ', "", 0, NULL, false, false, 0, 0, false }' build/doctags-inline/TablesTable.h || \
+	@sed -i.bak 's|, TableDocNone, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|, "", 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|' build/doctags-inline/TablesTable.h
+	@grep -q ', "", 0, NULL, false, false, 0, 0, false, 0, 0, NULL }' build/doctags-inline/TablesTable.h || \
 		{ echo "NEGATIVE CONTROL: the inline-empty sabotage did not apply"; exit 1; }
 	$(CXX) $(CXXFLAGS) -Ibuild/doctags-inline -DVIEW_HEADER='"TabledemoView.h"' -DVIEW_NAMESPACE=tabledemo \
 		test/tables/doctags_main.cpp build/doctags-inline/TablesTable.cpp build/doctags-inline/TabledemoView.cpp -o build/schema_test_doctags_inline
@@ -1165,8 +1165,8 @@ BLOCK_FUZZ_SED_CPP_extent := /rows > (uint64_t) bytes - offset_of/d; /padding > 
 BLOCK_FUZZ_SED_CS_extent := /rows > (ulong)bytes - offsetOf/d; /padding > bytes - used/d
 BLOCK_FUZZ_SED_CPP_maximum := /past the DECLARED MAXIMUM: Begin refuses/,/count > (uint64_t) %sBlock/d
 BLOCK_FUZZ_SED_CS_maximum := /count > (ulong)%sMax/d
-BLOCK_FUZZ_SED_RUST_extent := /rows > bytes as u64 - offset_of/d; /padding > bytes - used/d
-BLOCK_FUZZ_SED_RUST_maximum := /if count > Self::%s_MAX as u64 {/,/on a count the maximum does not bound/d
+BLOCK_FUZZ_SED_RUST_extent := /schema_rows > bytes as u64 - schema_offset_of/d; /schema_padding > bytes - schema_used/d
+BLOCK_FUZZ_SED_RUST_maximum := /if schema_count > Self::%s_MAX as u64 {/,/on a count the maximum does not bound/d
 
 # how a sabotage is built: $(1) is its name, and the two sed programs above
 # named by it are what come out of each emitter. The replacement files take a
@@ -1448,7 +1448,7 @@ tables-cpp-usage-build:
 	@mkdir -p $(CPP_USAGE_OUT)
 	@for pair in $(CPP_USAGE_FRAGMENTS); do \
 		out=$${pair%%:*}; marker=$${pair#*:}; \
-		sed -n "/<!-- $$marker -->/,/<!-- \/$$marker -->/p" docs/USAGE.md | sed '1,2d' | sed '$$d' | sed '$$d' \
+		sed -n "/<!-- $$marker -->/,/<!-- \/$$marker -->/p" docs/USAGE.md | sed -n '/^```/,/^```/{/^```/!p;}' \
 			| sed '/^#include/d' > $(CPP_USAGE_OUT)/$$out.inc; \
 		test -s $(CPP_USAGE_OUT)/$$out.inc || { echo "MISSING: docs/USAGE.md carries no $$marker example"; exit 1; }; \
 	done
@@ -2292,7 +2292,7 @@ tables-json-keyed-dup-negative-control: bin/schema test/tables/json_keyed_dup_ne
 	@rm -rf build/json-dup-sabotage && mkdir -p build/json-dup-sabotage
 	./bin/schema generate --lang cpp --out build/json-dup-sabotage tables/examples
 	@sed -i.bak \
-		-e '/if ( in\.key_length\[i\] == length/,/^ *}/ { s/in.report->refused = true;/\/\* sabotaged: no refusal *\//; s/in.report->refuse_reason = malformed;//; }' \
+		-e '/in\.key_length\[i\] == length/,/^ *}/ { s/in.report->refused = true;/\/\* sabotaged: no refusal *\//; s/in.report->refuse_reason = malformed;//; }' \
 		-e '/if ( ( seen\[slot >> 6\] \& bit ) != 0 )/,/^ *}/ { s/in.report->refused = true;/\/\* sabotaged: no refusal *\//; s/in.report->refuse_reason = malformed;//; }' \
 		build/json-dup-sabotage/KeyedTable.cpp
 	@[ "$$(grep -c 'sabotaged: no refusal' build/json-dup-sabotage/KeyedTable.cpp)" -ge 2 ] || { echo "NEGATIVE CONTROL: the sabotage did not apply to both the key-spelling and the slot check"; exit 1; }
@@ -2682,7 +2682,7 @@ tables-keyed-max-refusal-negative-control: bin/schema test/tables/keyed_max_ndeb
 tables-keyed-shift-negative-control: bin/schema
 	@mkdir -p build
 	@sed -e 's|static constexpr int32_t kSlots = (int32_t) E::Max;|static constexpr int32_t kSlots = (int32_t) E::Max + 1; // SABOTAGED: None'"'"'s slot back|' \
-	     -e 's|return slots\[ (int32_t) key - 1 \];|return slots[ (int32_t) key ]; // SABOTAGED: no shift|' \
+	     -e 's|return slots\[(int32_t) key - 1\];|return slots[(int32_t) key]; // SABOTAGED: no shift|' \
 	     -e 's|Entry operator\*() const { return Entry{ (E) ( index + 1 ), slots\[index\] }; }|Entry operator*() const { return Entry{ (E) index, slots[index] }; } // SABOTAGED|' \
 	     -e 's|ConstEntry operator\*() const { return ConstEntry{ (E) ( index + 1 ), slots\[index\] }; }|ConstEntry operator*() const { return ConstEntry{ (E) index, slots[index] }; } // SABOTAGED|' \
 	     -e 's|Iterator begin() { return Iterator{ slots, 0 }; }|Iterator begin() { return Iterator{ slots, 1 }; } // SABOTAGED|' \
@@ -3558,7 +3558,7 @@ tables-json-differential: build/tables-generated/.stamp build/schema_test_json_d
 .PHONY: tables-json-differential-negative-control
 tables-json-differential-negative-control: tables-json-differential
 	@rm -rf build/json-diff-nc && mkdir -p build/json-diff-nc
-	@sed 's|if ( (double) strtof( text, NULL ) == value ) { break; }|if ( (double) strtod( text, NULL ) == value ) { break; } // SABOTAGED: an f64 round-trip decides an f32 spelling|' \
+	@sed 's|if ( (double) TableJsonStrtof( text ) == value ) { break; }|if ( TableJsonStrtod( text ) == value ) { break; } // SABOTAGED: an f64 round-trip decides an f32 spelling|' \
 		internal/codegen/cpptable/json.go > build/json-diff-nc/json.go.txt
 	@cmp -s build/json-diff-nc/json.go.txt internal/codegen/cpptable/json.go && \
 		{ echo "NEGATIVE CONTROL FAILED: the sabotage patched nothing"; exit 1; } || true
@@ -4010,7 +4010,8 @@ endef
 
 .PHONY: tables-maps-builder-cap-negative-control
 tables-maps-builder-cap-negative-control: bin/schema build/tables-generated/.stamp
-	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull ) { s.refusal = count_over_extent_cap; return false; }@if ( count > 0x7FFFFFFFull ) { return true; } // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-builder-cap-strictwalk.gotext
+	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull )$$@if ( count > 0x7FFFFFFFull ) { return true; } if ( false ) // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-builder-cap-strictwalk.gotext
+	@test "$$(grep -c SABOTAGED build/map-builder-cap-strictwalk.gotext)" = 2 || { echo "NEGATIVE CONTROL FAILED: the strict walk's two count caps were not both patched"; exit 1; }
 	@sed 's@fill.refused = nodes.carve->worker != NULL;@fill.refused = false;@' internal/codegen/cpptable/maps.go > build/map-builder-cap.gotext
 	@cmp -s build/map-builder-cap.gotext internal/codegen/cpptable/maps.go && { echo "NEGATIVE CONTROL FAILED: the builder-cap sabotage patched nothing"; exit 1; } || true
 	@printf '{"Replace":{"%s/internal/codegen/cpptable/maps.go":"%s/build/map-builder-cap.gotext","%s/internal/codegen/cpptable/strictwalk.go":"%s/build/map-builder-cap-strictwalk.gotext"}}\n' "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" > build/map-builder-cap-overlay.json
@@ -4124,7 +4125,8 @@ tables-maps-fit-negative-control: bin/schema build/tables-generated/.stamp
 # the L check.
 .PHONY: tables-maps-cap-negative-control
 tables-maps-cap-negative-control: bin/schema build/tables-generated/.stamp
-	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull ) { s.refusal = count_over_extent_cap; return false; }@if ( count > 0x7FFFFFFFull ) { return true; } // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-cap-strictwalk.gotext
+	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull )$$@if ( count > 0x7FFFFFFFull ) { return true; } if ( false ) // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-cap-strictwalk.gotext
+	@test "$$(grep -c SABOTAGED build/map-cap-strictwalk.gotext)" = 2 || { echo "NEGATIVE CONTROL FAILED: the strict walk's two count caps were not both patched"; exit 1; }
 	@sed '/reason = count_over_extent_cap;/,/return false;/ s@return false;@(void) 0; // SABOTAGED@' internal/codegen/cpptable/maps.go > build/map-cap.gotext
 	@cmp -s build/map-cap.gotext internal/codegen/cpptable/maps.go && { echo "NEGATIVE CONTROL FAILED: the cap sabotage patched nothing"; exit 1; } || true
 	@printf '{"Replace":{"%s/internal/codegen/cpptable/maps.go":"%s/build/map-cap.gotext","%s/internal/codegen/cpptable/strictwalk.go":"%s/build/map-cap-strictwalk.gotext"}}\n' "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" > build/map-cap-overlay.json
@@ -4238,10 +4240,12 @@ tables-maps-key-length-negative-control: bin/schema build/tables-generated/.stam
 # A KEY THE SCAN COULD NOT HOLD WHOLE IS NOT A SHORTER KEY (§2.8). The EdgeRow
 # row meets it: with the check dropped, two 256-byte keys that share 255 bytes
 # merge into one entry keyed by a prefix the text never spelled, and the `names`
-# bound of 300 is wide enough that the declared bound catches neither.
+# bound of 300 is wide enough that the declared bound catches neither. Three
+# edits put the old reader back: a wide key gets neither of the two buffers
+# sized for it, and the key the walker's own buffer cut short is not refused.
 .PHONY: tables-maps-key-identity-negative-control
 tables-maps-key-identity-negative-control: bin/schema build/tables-generated/.stamp
-	$(call map_negative_control,keyidentity,'s@else if ( !key->unbounded && ( key_over || token_length > key->array_bound ) )@else if ( !key->unbounded \&\& ( token_length > key->array_bound ) )@',internal/codegen/cpptable/json.go,truncating a key into the walker buffer left the map gate GREEN)
+	$(call map_negative_control,keyidentity,'s@else if ( !key->unbounded && ( key_over || token_length > key->array_bound ) )@else if ( !key->unbounded \&\& ( token_length > key->array_bound ) )@; s@( key->unbounded || key->array_bound >= kTableJsonMaxKey )@& \&\& false@; s@key->array_bound >= (int64_t) kTableJsonMaxKey@& \&\& false@',internal/codegen/cpptable/json.go,truncating a key into the walker buffer left the map gate GREEN)
 
 # THE TARGET DOMAIN IS ESTABLISHED BEFORE THE CAST (§16.2). The uint64 key rows
 # meet it: read through the interpreter's own signed lane, a magnitude in the
@@ -4369,7 +4373,7 @@ tables-float-nan-negative-control: bin/schema build/tables-generated/.stamp
 	@sed -e 's@^inline bool TableBitsFinite32( uint32_t bits ) { return .*@inline bool TableBitsFinite32( uint32_t bits ) { (void) bits; return true; } // SABOTAGED: the read never refuses@' \
 		-e 's@^inline bool TableBitsFinite64( uint64_t bits ) { return .*@inline bool TableBitsFinite64( uint64_t bits ) { (void) bits; return true; } // SABOTAGED@' \
 		internal/codegen/cpptable/cpptable.go > build/float-nan-control/cpptable.go.txt
-	@sed -e 's@if ( non_finite32 || non_finite64 ) { s.refusal = non_finite_float; return false; }@(void) non_finite32; (void) non_finite64; (void) s; // SABOTAGED: strict walk never refuses@' \
+	@sed -e 's@if ( non_finite32 || non_finite64 )$$@if ( ( non_finite32 || non_finite64 ) \&\& false ) // SABOTAGED: strict walk never refuses@' \
 		internal/codegen/cpptable/strictwalk.go > build/float-nan-control/strictwalk.go.txt
 	@test "$$(grep -c 'SABOTAGED' build/float-nan-control/cpptable.go.txt)" = 2 && \
 	 test "$$(grep -c 'SABOTAGED' build/float-nan-control/strictwalk.go.txt)" = 1 || \
@@ -6084,13 +6088,16 @@ tables-cpp-retain-refusal-negative-control:
 	@echo "negative control: removing the reset turns TestRefusedLoadsHandBackNothingCPP RED"
 
 # A REFUSED FIXED BATCH KEEPS NOTHING (docs/SPEC-TABLES.md §4, §6.5): the control
-# removes the no_layout reset from a COPY of fixedform.go, so record 0 of a
-# batch refused at record 1 stays decoded.
+# removes the resets from a COPY of fixedform.go, the walk's own of the records
+# before the refused one AND the two of every row around the walk (any one of
+# them alone covers for the others), so record 0 of a batch refused at record 1
+# stays decoded.
 TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR := build/tables-cpp-fixed-refusal-negative-control
 .PHONY: tables-cpp-fixed-refusal-negative-control
 tables-cpp-fixed-refusal-negative-control:
 	@rm -rf $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR) && mkdir -p $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)
-	@sed -e 's|for ( int64_t j = 0; j < k; ++j ) { %sReset( values\[j\] ); }|for ( int64_t j = 0; j < 0; ++j ) { %sReset( values[j] ); } // NEGATIVE CONTROL: the reset is gone|' \
+	@sed -e 's|for ( int64_t j = 0; j < k; ++j ) { %sReset( values\[j\] ); }|for ( int64_t j = 0; j < 0; ++j ) { %sReset( values[j] ); } /* NEGATIVE CONTROL: the reset is gone */|' \
+		-e 's|for ( int64_t k = 0; k < capacity; ++k ) { %sReset( values\[k\] ); }|for ( int64_t k = 0; k < 0; ++k ) { %sReset( values[k] ); } /* NEGATIVE CONTROL: the reset is gone */|' \
 		internal/codegen/cpptable/fixedform.go > $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)/copy.go.txt
 	@cmp -s internal/codegen/cpptable/fixedform.go $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)/copy.go.txt && \
 		{ echo "NEGATIVE CONTROL: the sabotage patched nothing"; exit 1; } || true
@@ -6208,7 +6215,7 @@ define retain_fuzz_control
 		"$(CURDIR)" "$(CURDIR)" > build/wire-fuzz-nc-$(1)/overlay.json
 	go build -overlay build/wire-fuzz-nc-$(1)/overlay.json -o build/wire-fuzz-nc-$(1)/schema ./cmd/schema
 	$(call tables_generate,./build/wire-fuzz-nc-$(1)/schema,build/wire-fuzz-nc-$(1)/generated)
-	$(CXX) $(TABLES_CXXFLAGS) -O1 $(call tables_includes,build/wire-fuzz-nc-$(1)/generated) \
+	$(CXX) $(TABLES_CXXFLAGS) -O1 $(subst build/tables-generated/,build/wire-fuzz-nc-$(1)/generated/,$(CONFORMANCE_INCLUDES)) -Itest/tables -I$(SERIALIZE) \
 		test/tables/wire_fuzz_main.cpp \
 		$(subst build/tables-generated/,build/wire-fuzz-nc-$(1)/generated/,$(CONFORMANCE_SOURCES)) \
 		-o build/wire-fuzz-nc-$(1)/leg
@@ -8679,7 +8686,7 @@ conformance-big-endian-smoke: bin/schema
 	./bin/schema generate --lang go --out build/be-go-smoke/uint test/tables/VOLD_uint_widen.schema
 	./bin/schema generate --lang go --out build/be-go-smoke/i16 test/tables/VOLD_int_widen.schema
 	rm -f build/be-go-smoke/uint/go.mod build/be-go-smoke/i16/go.mod
-	python3 -c 'import base64; open("build/be-go-smoke/main.go","wb").write(base64.b64decode("cGFja2FnZSBtYWluCgppbXBvcnQgKAoJImZtdCIKCSJvcyIKCglpMTYgImdpdGh1Yi5jb20vbWFzLWJhbmR3aWR0aC9zY2hlbWEvdjIvYnVpbGQvYmUtZ28tc21va2UvaTE2IgoJdSAiZ2l0aHViLmNvbS9tYXMtYmFuZHdpZHRoL3NjaGVtYS92Mi9idWlsZC9iZS1nby1zbW9rZS91aW50IgopCgpmdW5jIGZhaWwod2hhdCBzdHJpbmcpIGludCB7CglmbXQuUHJpbnRmKCJGQUlMICVzXG4iLCB3aGF0KQoJcmV0dXJuIDEKfQoKZnVuYyB3cml0ZVVpbnQocGF0aCBzdHJpbmcpIGludCB7Cgl2IDo9IHUuVWludFdpZGVue0xlYWQ6IDB4MDEwMjAzMDQsIFY6IDB4MDEwMiwgVHJhaWw6IDJ9CglidWYgOj0gbWFrZShbXWJ5dGUsIDI1NikKCW4gOj0gdS5VaW50V2lkZW5GaXhlZFNhdmUoW111LlVpbnRXaWRlbnt2fSwgYnVmKQoJaWYgbiA8PSAwIHsKCQlyZXR1cm4gZmFpbCgid3JpdGUtdWludCIpCgl9CglpZiBlcnIgOj0gb3MuV3JpdGVGaWxlKHBhdGgsIGJ1Zls6bl0sIDBvNjQ0KTsgZXJyICE9IG5pbCB7CgkJcmV0dXJuIGZhaWwoIndyaXRlLXVpbnQiKQoJfQoJZm10LlByaW50Zigid3JvdGUgdWludCAlZFxuIiwgbikKCXJldHVybiAwCn0KCmZ1bmMgY2hlY2tVaW50KHBhdGggc3RyaW5nKSBpbnQgewoJYiwgZXJyIDo9IG9zLlJlYWRGaWxlKHBhdGgpCglpZiBlcnIgIT0gbmlsIHsKCQlyZXR1cm4gZmFpbCgiY2hlY2stdWludCIpCgl9Cgl2YXIgdiBbMV11LlVpbnRXaWRlbgoJcGxhbiA6PSBtYWtlKFtddS5UYWJsZUZpeGVkRW50cnksIHUuVWludFdpZGVuRml4ZWRQbGFuLkNvdW50KQoJdmFyIHJlcG9ydCB1LlRhYmxlUmVwb3J0CglpZiB1LlVpbnRXaWRlbkZpeGVkTG9hZCh2WzpdLCBiLCBwbGFuLCAmcmVwb3J0KSAhPSAxIHx8IHZbMF0uTGVhZCAhPSAweDAxMDIwMzA0IHx8IHZbMF0uViAhPSAweDAxMDIgfHwgdlswXS5UcmFpbCAhPSAyIHsKCQlyZXR1cm4gZmFpbCgiY2hlY2stdWludCIpCgl9CglmbXQuUHJpbnRmKCJjaGVja2VkIHVpbnRcbiIpCglyZXR1cm4gMAp9CgpmdW5jIHdyaXRlSTE2KHBhdGggc3RyaW5nKSBpbnQgewoJdiA6PSBpMTYuSW50V2lkZW57TGVhZDogMSwgVjogMHgwMTAyLCBUcmFpbDogMn0KCWJ1ZiA6PSBtYWtlKFtdYnl0ZSwgMjU2KQoJbiA6PSBpMTYuSW50V2lkZW5GaXhlZFNhdmUoW11pMTYuSW50V2lkZW57dn0sIGJ1ZikKCWlmIG4gPD0gMCB7CgkJcmV0dXJuIGZhaWwoIndyaXRlLWkxNiIpCgl9CglpZiBlcnIgOj0gb3MuV3JpdGVGaWxlKHBhdGgsIGJ1Zls6bl0sIDBvNjQ0KTsgZXJyICE9IG5pbCB7CgkJcmV0dXJuIGZhaWwoIndyaXRlLWkxNiIpCgl9CglmbXQuUHJpbnRmKCJ3cm90ZSBpMTYgJWRcbiIsIG4pCglyZXR1cm4gMAp9CgpmdW5jIGNoZWNrSTE2KHBhdGggc3RyaW5nKSBpbnQgewoJYiwgZXJyIDo9IG9zLlJlYWRGaWxlKHBhdGgpCglpZiBlcnIgIT0gbmlsIHsKCQlyZXR1cm4gZmFpbCgiY2hlY2staTE2IikKCX0KCXZhciB2IFsxXWkxNi5JbnRXaWRlbgoJcGxhbiA6PSBtYWtlKFtdaTE2LlRhYmxlRml4ZWRFbnRyeSwgaTE2LkludFdpZGVuRml4ZWRQbGFuLkNvdW50KQoJdmFyIHJlcG9ydCBpMTYuVGFibGVSZXBvcnQKCWlmIGkxNi5JbnRXaWRlbkZpeGVkTG9hZCh2WzpdLCBiLCBwbGFuLCAmcmVwb3J0KSAhPSAxIHx8IHZbMF0uViAhPSAweDAxMDIgfHwgdlswXS5MZWFkICE9IDEgfHwgdlswXS5UcmFpbCAhPSAyIHsKCQlyZXR1cm4gZmFpbCgiY2hlY2staTE2IikKCX0KCWZtdC5QcmludGYoImNoZWNrZWQgaTE2XG4iKQoJcmV0dXJuIDAKfQoKZnVuYyBtYWluKCkgewoJaWYgbGVuKG9zLkFyZ3MpICE9IDMgewoJCW9zLkV4aXQoZmFpbCgidXNhZ2UiKSkKCX0KCWNtZCwgcGF0aCA6PSBvcy5BcmdzWzFdLCBvcy5BcmdzWzJdCglzd2l0Y2ggY21kIHsKCWNhc2UgIndyaXRlLXVpbnQiOgoJCW9zLkV4aXQod3JpdGVVaW50KHBhdGgpKQoJY2FzZSAiY2hlY2stdWludCI6CgkJb3MuRXhpdChjaGVja1VpbnQocGF0aCkpCgljYXNlICJ3cml0ZS1pMTYiOgoJCW9zLkV4aXQod3JpdGVJMTYocGF0aCkpCgljYXNlICJjaGVjay1pMTYiOgoJCW9zLkV4aXQoY2hlY2tJMTYocGF0aCkpCglkZWZhdWx0OgoJCW9zLkV4aXQoZmFpbCgidW5rbm93biBjb21tYW5kIikpCgl9Cn0K"))'
+	cp test/tables/be-go-smoke/main.go.txt build/be-go-smoke/main.go
 	cd build/be-go-smoke && go build -mod=readonly -o host .
 	cd build/be-go-smoke && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go build -mod=readonly -o be .
 	./build/be-go-smoke/host write-uint build/be-go-smoke/host-uint.bin

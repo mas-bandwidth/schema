@@ -168,7 +168,7 @@ func TestRustMessageQuantizedFloatIsFiniteNegativeControl(t *testing.T) {
 	t.Parallel()
 	quantRustc(t)
 
-	const planted = "entry.shape.packing == 2 || table_finite_f32(lo as u32)"
+	const planted = "schema_entry.shape.packing == 2 || table_finite_f32(schema_lo as u32)"
 	edge := quantTripleBits(3*(1<<103), math.MaxFloat32, 1e36)
 	topPeer, topBatch := quantPeer(t, 341, 341)
 	topDeclared := quantTripleBits(0, 341, 1)
@@ -185,8 +185,8 @@ func TestRustMessageQuantizedFloatIsFiniteNegativeControl(t *testing.T) {
 		for name, data := range files {
 			if strings.HasSuffix(name, "_message.rs") {
 				src := string(data)
-				if strings.Contains(src, "if table_finite_f32(lo as u32) {") {
-					files[name] = []byte(strings.Replace(src, "if table_finite_f32(lo as u32) {", "if "+planted+" {", 1))
+				if strings.Contains(src, "if table_finite_f32(schema_lo as u32) {") {
+					files[name] = []byte(strings.Replace(src, "if table_finite_f32(schema_lo as u32) {", "if "+planted+" {", 1))
 					plantedAt++
 				}
 			}

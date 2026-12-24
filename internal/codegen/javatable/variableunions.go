@@ -99,7 +99,7 @@ func generateVariableUnion(u *ir.Unit, un *ir.Union, fixed fixedClosure) string 
 			}
 		}
 	}
-	b.WriteString("        public Value() {\n")
+	b.WriteString("\n        public Value() {\n")
 	for _, f := range st.Fields {
 		if variableBornCount(f) > 0 {
 			fmt.Fprintf(&b, "            for (int i = 0; i < %d; i++) { %s.add(%s);", variableBornCount(f), varMember(f), variableDefault(variableElement(f)))

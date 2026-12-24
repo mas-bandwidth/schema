@@ -1333,7 +1333,7 @@ public final class BenchPacketVariable {
             java.lang.StringBuilder b, TableVariable.NodeGraph graph, Value v, int depth) {
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         b.append('{');
         boolean empty = jsonFieldsBody(b, graph, v, depth + 1, true);
@@ -1470,7 +1470,7 @@ public final class BenchPacketVariable {
             for (int j = 0; j < 17; j++) padded.add(j < v.blob.size() ? v.blob.get(j) : 0);
             if (depth > TableJson.In.MAX_JSON_DEPTH) {
                 throw new TableJson.Refused(
-                        "a container past the cap: the write counts every container the read does");
+                        "a container past the depth cap, counted as the read counts it");
             }
             if (padded.size() > 17) {
                 throw new TableJson.Refused("count_over_bound");

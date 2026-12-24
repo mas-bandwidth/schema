@@ -1,6 +1,6 @@
 """Read and write a batch under its connection's announcement."""
 
-from _common import absent, answering, entries, no_codec, read_bytes, root_class, unit_package, write_bytes
+from _common import answering, entries, no_codec, read_bytes, root_class, unit_package, write_bytes
 
 
 def run(manifest, outdir):
@@ -57,7 +57,7 @@ def run(manifest, outdir):
         cls = root_class(conn[2], root)
         message = getattr(getattr(package, "_schema", None), "_message_unit", None)
         if package is None or cls is None or message is None:
-            absent(outdir, case, "message form is not emitted for this root")
+            no_codec(outdir, case)
             continue
         vocab = message.MessageVocabulary()
         message.announce_read(vocab, read_bytes(conn[4]))

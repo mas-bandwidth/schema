@@ -1094,6 +1094,24 @@ func shiftCGuard(t *testing.T, files map[string][]byte) {
 	}
 }
 
+// shiftGuard moves every depth guard spelled old to new, and refuses when no
+// generated file spells one: a shift that lands nowhere proves nothing.
+func shiftGuard(old, moved string) func(*testing.T, map[string][]byte) {
+	return func(t *testing.T, files map[string][]byte) {
+		t.Helper()
+		landed := false
+		for name, data := range files {
+			if strings.Contains(string(data), old) {
+				files[name] = []byte(strings.ReplaceAll(string(data), old, moved))
+				landed = true
+			}
+		}
+		if !landed {
+			t.Fatalf("no generated file holds the depth guard %q", old)
+		}
+	}
+}
+
 func TestGeneratedMessageDepthBoundary(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "the c compiler (it compiles and runs the generated depth probe)")
@@ -1121,76 +1139,44 @@ func TestGeneratedMessageDepthBoundaryAllRuntimes(t *testing.T) {
 			shift: shiftCGuard,
 		},
 		{
-			name: "cpp",
-			run:  runAllRuntimesCpp,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if ( depth > 128 )", "if ( depth > 256 )"))
-				}
-			},
+			name:  "cpp",
+			run:   runAllRuntimesCpp,
+			shift: shiftGuard("if ( depth > 128 )", "if ( depth > 256 )"),
 		},
 		{
-			name: "csharp",
-			run:  runAllRuntimesCSharp,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if (depth > 128)", "if (depth > 256)"))
-				}
-			},
+			name:  "csharp",
+			run:   runAllRuntimesCSharp,
+			shift: shiftGuard("if (depth > 128)", "if (depth > 256)"),
 		},
 		{
-			name: "dart",
-			run:  runAllRuntimesDart,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if (depth > 128)", "if (depth > 256)"))
-				}
-			},
+			name:  "dart",
+			run:   runAllRuntimesDart,
+			shift: shiftGuard("if (depth > 128)", "if (depth > 256)"),
 		},
 		{
-			name: "elixir",
-			run:  runAllRuntimesElixir,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "when depth > 128", "when depth > 256"))
-				}
-			},
+			name:  "elixir",
+			run:   runAllRuntimesElixir,
+			shift: shiftGuard("when depth > 128", "when depth > 256"),
 		},
 		{
-			name: "go",
-			run:  runAllRuntimesGo,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if depth > 128", "if depth > 256"))
-				}
-			},
+			name:  "go",
+			run:   runAllRuntimesGo,
+			shift: shiftGuard("if depth > 128", "if depth > 256"),
 		},
 		{
-			name: "java",
-			run:  runAllRuntimesJava,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if (depth > 128", "if (depth > 256"))
-				}
-			},
+			name:  "java",
+			run:   runAllRuntimesJava,
+			shift: shiftGuard("if (depth > 128", "if (depth > 256"),
 		},
 		{
-			name: "js",
-			run:  runAllRuntimesJS,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if (depth > 128)", "if (depth > 256)"))
-				}
-			},
+			name:  "js",
+			run:   runAllRuntimesJS,
+			shift: shiftGuard("if (depth > 128)", "if (depth > 256)"),
 		},
 		{
-			name: "rust",
-			run:  runAllRuntimesRust,
-			shift: func(t *testing.T, files map[string][]byte) {
-				for name, data := range files {
-					files[name] = []byte(strings.ReplaceAll(string(data), "if depth > 128", "if depth > 256"))
-				}
-			},
+			name:  "rust",
+			run:   runAllRuntimesRust,
+			shift: shiftGuard("if schema_depth > 128", "if schema_depth > 256"),
 		},
 	}
 

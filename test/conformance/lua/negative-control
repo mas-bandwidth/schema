@@ -8,10 +8,12 @@
 # required red on the named surface with its neighbours green. No tracked
 # file is written, so an interrupt leaves no sabotaged tree.
 #
-#   report  load.lua refuses every unknown field as damaged: the three surfaces
+#   report  load.lua refuses every unknown field as damaged: the surfaces
 #           that carry variable-form wires with unknown fields red
-#           (`lua / framing`, `lua / retain`, and `lua / retain-save`) and
-#           nothing else; `wire`, `json-read` and `cook-write` green.
+#           (`lua / framing`, `lua / report`, `lua / retain`, `lua /
+#           retain-save`, `lua / retain-refusal`, whose rows each open with a
+#           lawful retaining read, and `lua / read-into`, whose ri_retain row
+#           reads RT2's wire through the RT1 root) and nothing else; `wire`, `json-read` and `cook-write` green.
 #   walk    json.lua's field-key match never matches the first declared
 #           field: the text READER's three surfaces red (`lua / json-read`,
 #           `lua / json-hostile`, and `lua / cook-write`, which reads through
@@ -30,9 +32,9 @@
 #   write   descriptor.lua's write-contract walk (D.refuse_invalid, docs/SPEC.md
 #           §5.1) answers nil: a value off its declaration is written instead
 #           of refused, so every writer behind that walk goes red
-#           (`lua / write-refusal`, `-fixed`, `-message`, `-json`, and the
-#           cook and block writers' `-cook` and `-block`, on exactly their
-#           rows the walk guards) and nothing else; `wire` and `report` green.
+#           (`lua / write-refusal`, `-fixed`, `-message`, `-json`, `-shape`,
+#           and the cook and block writers' `-cook` and `-block`, on exactly
+#           their rows the walk guards) and nothing else; `wire` and `report` green.
 #
 # usage: test/conformance/lua/negative-control <report|walk|framing|cycle|write>
 set -eu
@@ -96,11 +98,11 @@ if build/conformance-harness run --drivers "$out/drivers.txt" --work "$out/work"
 fi
 red=$(grep -oE '^ *lua / [a-z-]+' "$out/log" | sed 's/^ *lua \/ //' | sort -u | tr '\n' ' ')
 case "$mode" in
-report) want="framing report retain retain-save " ; green="wire json-read cook-write" ;;
+report) want="framing read-into report retain retain-refusal retain-save " ; green="wire json-read cook-write" ;;
 walk)   want="cook-write json-hostile json-read " ; green="wire json-write" ;;
 framing) want="framing " ; green="wire report" ;;
 cycle)  want="framing " ; green="wire report" ;;
-write)  want="write-refusal write-refusal-block write-refusal-cook write-refusal-fixed write-refusal-json write-refusal-message " ; green="wire report" ;;
+write)  want="write-refusal write-refusal-block write-refusal-cook write-refusal-fixed write-refusal-json write-refusal-message write-refusal-shape " ; green="wire report" ;;
 esac
 if [ "$red" != "$want" ]; then
     echo "NEGATIVE CONTROL FAILED: the lua $mode sabotage turned [${red}] red; it must turn exactly [${want}] red" >&2

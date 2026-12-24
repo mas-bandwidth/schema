@@ -49,13 +49,14 @@ func TestWireFuzzMessageAdaptersAnswerThePublicVerdict(t *testing.T) {
 			t.Errorf("main.mjs:%d: a verdict reads a counter: %s", i+1, strings.TrimSpace(line))
 		}
 	}
-	// the two recipes that run a copy of the driver copy its verdict module too
+	// the recipes that run a copy of the driver copy every module beside it, the
+	// verdict among them: a list of names goes stale at the next import
 	mk, err := os.ReadFile(filepath.Join("..", "..", "..", "make", "js.mk"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	copies := strings.Count(string(mk), "test/conformance/js/main.mjs > build/$@/main.mjs") + strings.Count(string(mk), "cp test/conformance/js/main.mjs build/$@/main.mjs")
-	if verdicts := strings.Count(string(mk), "cp test/conformance/js/messageverdict.mjs build/$@/messageverdict.mjs"); copies == 0 || verdicts != copies {
-		t.Errorf("make/js.mk copies the driver %d time(s) and messageverdict.mjs %d time(s): a copy without it cannot load", copies, verdicts)
+	runs := strings.Count(string(mk), "$(CURDIR)/build/$@/main.mjs")
+	if copies := strings.Count(string(mk), "@cp test/conformance/js/*.mjs build/$@/\n"); runs != 2 || copies != runs {
+		t.Errorf("make/js.mk runs a copied driver in %d recipe(s), want 2, and copies its modules in %d: a copy without them cannot load", runs, copies)
 	}
 }

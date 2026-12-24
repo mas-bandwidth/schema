@@ -772,7 +772,9 @@ func (g *fixedGen) emitStorageField(f *ir.Field) []string {
 			if n := f.BornCount(); n > 0 {
 				g.pf("        public int %sCount = %d;\n", name, n)
 			} else {
-				g.pf("        public int %sCount;\n", name)
+				// the blank line a documented member owes, laid down here:
+				// java.Canonical finds none after a declaration it broke
+				g.pf("\n        public int %sCount;\n", name)
 			}
 		}
 		return ctor

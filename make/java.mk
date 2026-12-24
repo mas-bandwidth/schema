@@ -1594,7 +1594,7 @@ tables-java-usage-run:
 	@rm -rf $(JAVA_USAGE_DIR) && mkdir -p $(JAVA_USAGE_DIR)
 	printf 'package graphdemo;\n\nimport java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic final class Usage {\n    static int used;\n\n    static void use(int value) { used++; }\n\n    public static void main(String[] args) throws Exception {\n        byte[] bytes = Files.readAllBytes(Path.of(args[0]));\n\n' > $(JAVA_USAGE_DIR)/Usage.java
 	sed -n '/<!-- java-table-usage -->/,/<!-- \/java-table-usage -->/p' docs/USAGE.md \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(JAVA_USAGE_DIR)/Usage.java
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(JAVA_USAGE_DIR)/Usage.java
 	printf '\n        if (used == 0) { throw new IllegalStateException("the cook walk read no node"); }\n        System.out.println("usage: docs/USAGE.md Java cook example opened the Scene cook and walked " + used + " node(s)");\n    }\n}\n' >> $(JAVA_USAGE_DIR)/Usage.java
 	grep -q 'SceneCook.open' $(JAVA_USAGE_DIR)/Usage.java || \
 		{ echo "MISSING: docs/USAGE.md carries no java-table-usage example"; exit 1; }
@@ -1872,7 +1872,7 @@ test-java: tables-java-wire-fuzz
 # spellings, so the differential must go red on the read report, and the
 # unplanted gate above must be green.
 JAVA_WIRE_FUZZ_UNITS := examples pointers blobs maps arms scalars scalars2 tblfixedevo tblvarevo1 tblvarevo2 tblvarevo3 cooktorture cooktorturewide messages widelist stream lists rt1 \
-	block v1 v2 w1 w2 r1 r2 p1 p2 p3 m1 m2 a1 a2 g1 k1 k2 backend vocab vocab9 \
+	block v1 v2 w1 w2 r1 r2 p1 p2 p3 m1 m2 a1 a2 g1 k1 k2 backend vocab vocab9 prior shapes surfaces packetunions valuedefaults \
 	$(if $(wildcard testdata/conformance/feature-witnesses/full/Features.schema),featurewitnesses)
 JAVA_WIRE_FUZZ_SABOTAGE := build/java-wire-sabotage
 tables-java-wire-fuzz-negative-control: tables-java-wire-fuzz
@@ -2135,7 +2135,7 @@ conformance-negative-control-java-block: build/conformance-harness build/tables-
 # it CHECKS.
 CONFORMANCE_NEGATIVE_JAVA_WALK := build/conformance-negative-java-walk
 .PHONY: conformance-negative-control-java-walk
-conformance-negative-control-java-walk: build/conformance-harness
+conformance-negative-control-java-walk: build/conformance-harness build/tables-generated-java/.stamp
 	@rm -rf $(CONFORMANCE_NEGATIVE_JAVA_WALK) && mkdir -p $(CONFORMANCE_NEGATIVE_JAVA_WALK)
 	@go run ./tools/sabotage -name java-text-walk-field-match \
 		-out $(CONFORMANCE_NEGATIVE_JAVA_WALK)/variableform.go.txt internal/codegen/javatable/variableform.go
@@ -2182,6 +2182,12 @@ conformance-negative-control-java-walk: build/conformance-harness
 	$(CONFORMANCE_NEGATIVE_JAVA_WALK)/schema generate --lang java --out $(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/backend tables/backend
 	$(CONFORMANCE_NEGATIVE_JAVA_WALK)/schema generate --lang java --out $(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/vocab tables/vocab
 	$(CONFORMANCE_NEGATIVE_JAVA_WALK)/schema generate --lang java --out $(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/vocab9 tables/vocab9
+	# the driver names more units than the text battery reads (the surfaces, the prior writer): link the rest from the leg's own build
+	@for d in build/tables-generated-java/*; do \
+		[ -d "$$d" ] || continue; \
+		u=$$(basename "$$d"); \
+		[ -e "$(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/$$u" ] || ln -s "$(CURDIR)/$$d" "$(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/$$u"; \
+	done
 	@grep -lq SABOTAGED $(CONFORMANCE_NEGATIVE_JAVA_WALK)/generated/*/*.java || \
 		{ echo "NEGATIVE CONTROL FAILED: the sabotaged emitter emitted an unsabotaged fromJson"; exit 1; }
 	$(JAVAC) --release 17 -nowarn -d $(CONFORMANCE_NEGATIVE_JAVA_WALK)/classes \

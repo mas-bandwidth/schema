@@ -414,7 +414,7 @@ tables-js-usage: bin/schema build/cook-open/.stamp docs/USAGE.md
 	printf 'let used = 0;\n' >> $(JS_USAGE_DIR)/usage.mjs
 	printf 'function use(v) { used++; }\n' >> $(JS_USAGE_DIR)/usage.mjs
 	sed -n '/<!-- js-table-usage -->/,/<!-- \/js-table-usage -->/p' docs/USAGE.md \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(JS_USAGE_DIR)/usage.mjs
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(JS_USAGE_DIR)/usage.mjs
 	printf 'if (used === 0) { throw new Error("the cook walk read no node"); }\n' >> $(JS_USAGE_DIR)/usage.mjs
 	printf 'console.log("usage: docs/USAGE.md JavaScript cook example opened the Scene cook and walked " + used + " node(s)");\n' >> $(JS_USAGE_DIR)/usage.mjs
 	grep -q 'SceneCook.Open' $(JS_USAGE_DIR)/usage.mjs || \
@@ -1766,10 +1766,8 @@ tables-js-release-negative-control: bin/schema build/tables-generated-js/.stamp 
 JS_ABSENT_PROBE := instance absent_probe nothere Root testdata/wire/tables/blob_small.bin no-text
 conformance-negative-control-js-absent: build/conformance-harness build/tables-generated-js/.stamp
 	@rm -rf build/$@ && mkdir -p build/$@
+	@cp test/conformance/js/*.mjs build/$@/
 	@sed '/\.absent"/s/writeFileSync(/void (/' test/conformance/js/main.mjs > build/$@/main.mjs
-	@cp test/conformance/js/fixed.mjs build/$@/fixed.mjs
-	@cp test/conformance/js/writerefusal.mjs build/$@/writerefusal.mjs
-	@cp test/conformance/js/messageverdict.mjs build/$@/messageverdict.mjs
 	@[ "$$(grep -c 'void (join(outDir' build/$@/main.mjs)" = "$$(grep -c 'writeFileSync(join(outDir.*\.absent"' test/conformance/js/main.mjs)" ] && \
 		[ "$$(grep -c 'void (join(outDir' build/$@/main.mjs)" -gt 0 ] || \
 		{ echo "NEGATIVE CONTROL FAILED: the sabotage did not reach every absent writer"; exit 1; }
@@ -1789,9 +1787,7 @@ conformance-negative-control-js-absent: build/conformance-harness build/tables-g
 # must turn the wire surface RED on a fixed root's golden.
 conformance-negative-control-js-fixed: build/conformance-harness build/tables-generated-js/.stamp
 	@rm -rf build/$@ && mkdir -p build/$@
-	@cp test/conformance/js/main.mjs build/$@/main.mjs
-	@cp test/conformance/js/writerefusal.mjs build/$@/writerefusal.mjs
-	@cp test/conformance/js/messageverdict.mjs build/$@/messageverdict.mjs
+	@cp test/conformance/js/*.mjs build/$@/
 	@sed 's/  if (row === undefined) { return codec; }/  if (row !== null) { return codec; }/' test/conformance/js/fixed.mjs > build/$@/fixed.mjs
 	@! cmp -s test/conformance/js/fixed.mjs build/$@/fixed.mjs || { echo "NEGATIVE CONTROL FAILED: the sabotage changed nothing"; exit 1; }
 	@printf '#!/bin/sh\nexec "$${NODE:-node}" $(CURDIR)/build/$@/main.mjs "$$@"\n' > build/$@/driver && chmod +x build/$@/driver

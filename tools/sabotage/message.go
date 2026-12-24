@@ -345,7 +345,7 @@ var messageColdReadSabotages = map[string][]edit{
 	// read: narrow to int32 first and a count of 2^31 + 1 is negative, which
 	// passes the signed test against the bound and lands in caller storage.
 	"message-emitter-narrow-count-before-clamp": {{
-		old: "\tg.pf(\"%s    int32_t kept%s = 0;\\n\", ind, sfx)\n\tg.pf(\"%[1]s    if ( n%[2]s > (uint64_t) %[3]d )\\n%[1]s    {\\n%[1]s        kept%[4]s = %[5]d;\\n%[1]s        report->refused = true;\\n%[1]s        report->refuse_reason = out_of_range;\\n%[1]s        } else { kept%[6]s = (int32_t) n%[7]s;\\n%[1]s    }\\n\", ind, sfx, f.ArrayBound, sfx, f.ArrayBound, sfx, sfx)\n",
+		old: "\tg.pf(\"%s    int32_t kept%s = 0;\\n\", ind, sfx)\n\tg.pf(\"%[1]s    if ( n%[2]s > (uint64_t) %[3]d )\\n%[1]s    {\\n%[1]s        kept%[4]s = %[5]d;\\n%[1]s        report->refused = true;\\n%[1]s        report->refuse_reason = out_of_range;\\n%[1]s    }\\n%[1]s    else\\n%[1]s    {\\n%[1]s        kept%[6]s = (int32_t) n%[7]s;\\n%[1]s    }\\n\", ind, sfx, f.ArrayBound, sfx, f.ArrayBound, sfx, sfx)\n",
 		new: "\tg.pf(\"%s    int32_t kept%s = (int32_t) n%s;\\n\", ind, sfx, sfx) // SABOTAGED: narrowed before the bound\n\tg.pf(\"%[1]s    if ( kept%[2]s > %[3]d )\\n%[1]s    {\\n%[1]s        kept%[2]s = %[3]d;\\n%[1]s        report->refused = true;\\n%[1]s        report->refuse_reason = out_of_range;\\n%[1]s    }\\n\", ind, sfx, f.ArrayBound)\n",
 	}},
 }

@@ -42,6 +42,7 @@ conformance-rust-feature-witnesses: build/conformance-harness build/conformance-
 # answered absent; the same verdict must go red on it, naming feature_full.
 conformance-rust-feature-witnesses-negative-control: build/conformance-harness build/tables-generated-rust/.stamp $(RUST_FEATURE_WITNESSES_CRATES)/.stamp
 	@rm -rf $(RUST_FEATURE_WITNESSES_CONTROL) && mkdir -p $(RUST_FEATURE_WITNESSES_CONTROL)/driver/src
+	@cp test/conformance/rust/src/*.rs $(RUST_FEATURE_WITNESSES_CONTROL)/driver/src/
 	@sed -e 's|("featurewitnesses", "Root")|("featurewitnesses", "SABOTAGED: the lookup misses")|' \
 		test/conformance/rust/src/main.rs > $(RUST_FEATURE_WITNESSES_CONTROL)/driver/src/main.rs
 	@[ "$$(grep -c 'SABOTAGED: the lookup misses' $(RUST_FEATURE_WITNESSES_CONTROL)/driver/src/main.rs)" = 2 ] || \

@@ -363,17 +363,17 @@ var sabotages = map[string][]edit{
 	// element k's slot while the bound test reads past the live count.
 	"arms-slot-index-shadows": {{
 		old: `		g.pf("    for ( int32_t k = 0; k < %s && k < %d; k++ ) // %s: [..%d]*%s\n    {\n", count, f.ArrayBound, f.Name, f.ArrayBound, f.Type.Name)
-		body(base.index("k", 8))
+		g.armIndented("", func() { body(base.index("k", 8)) }) // the loop's body is one level in
 		g.pf("    }\n")
 	case ir.ArrayFixed:
 		g.pf("    for ( int32_t k = 0; k < %d; k++ ) // %s: [%d]*%s\n    {\n", f.ArrayBound, f.Name, f.ArrayBound, f.Type.Name)
-		body(base.index("k", 8))`,
+		g.armIndented("", func() { body(base.index("k", 8)) }) // the loop's body is one level in`,
 		new: `		g.pf("    for ( int32_t i = 0; i < %s && i < %d; i++ ) // %s: [..%d]*%s\n    {\n", count, f.ArrayBound, f.Name, f.ArrayBound, f.Type.Name) // SABOTAGED: the slot loop reuses the element index
-		body(base.index("i", 8))
+		g.armIndented("", func() { body(base.index("i", 8)) })
 		g.pf("    }\n")
 	case ir.ArrayFixed:
 		g.pf("    for ( int32_t i = 0; i < %d; i++ ) // %s: [%d]*%s\n    {\n", f.ArrayBound, f.Name, f.ArrayBound, f.Type.Name)
-		body(base.index("i", 8))`,
+		g.armIndented("", func() { body(base.index("i", 8)) })`,
 	}},
 
 	// the same walk on the C# leg's Open

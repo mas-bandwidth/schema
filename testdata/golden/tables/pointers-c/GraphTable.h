@@ -20071,9 +20071,9 @@ static SCHEMA_UNUSED const graphdemo_list_node_t * graphdemo_list_node_load_reta
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_list_node_load_graph_retain_( &reader, (graphdemo_list_node_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_list_node_load_graph_retain_( &reader, (graphdemo_list_node_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;
@@ -20367,9 +20367,9 @@ static SCHEMA_UNUSED const graphdemo_tree_node_t * graphdemo_tree_node_load_reta
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_tree_node_load_graph_retain_( &reader, (graphdemo_tree_node_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_tree_node_load_graph_retain_( &reader, (graphdemo_tree_node_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;
@@ -20663,9 +20663,9 @@ static SCHEMA_UNUSED const graphdemo_layer_t * graphdemo_layer_load_retain( uint
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_layer_load_graph_retain_( &reader, (graphdemo_layer_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_layer_load_graph_retain_( &reader, (graphdemo_layer_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;
@@ -20976,9 +20976,9 @@ static SCHEMA_UNUSED const graphdemo_scene_t * graphdemo_scene_load_retain( uint
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_scene_load_graph_retain_( &reader, (graphdemo_scene_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_scene_load_graph_retain_( &reader, (graphdemo_scene_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;
@@ -21275,9 +21275,9 @@ static SCHEMA_UNUSED const graphdemo_depot_t * graphdemo_depot_load_retain( uint
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_depot_load_graph_retain_( &reader, (graphdemo_depot_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_depot_load_graph_retain_( &reader, (graphdemo_depot_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;
@@ -21588,9 +21588,9 @@ static SCHEMA_UNUSED const graphdemo_album_t * graphdemo_album_load_retain( uint
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_album_load_graph_retain_( &reader, (graphdemo_album_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_album_load_graph_retain_( &reader, (graphdemo_album_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;

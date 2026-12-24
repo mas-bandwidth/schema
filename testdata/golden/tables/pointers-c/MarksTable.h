@@ -10485,9 +10485,9 @@ static SCHEMA_UNUSED const graphdemo_marker_t * graphdemo_marker_load_retain( ui
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = graphdemo_table_retain_root( region, 1 );
-    if ( !schema_graphdemo_marker_load_graph_retain_( &reader, (graphdemo_marker_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_graphdemo_marker_load_graph_retain_( &reader, (graphdemo_marker_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || graphdemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         graphdemo_table_retain_reset( retain, NULL, NULL );
         return NULL;

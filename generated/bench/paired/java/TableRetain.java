@@ -450,8 +450,8 @@ public final class TableRetain {
             return false;
         }
         switch (kind) {
+            // kind 31 is held by name, never written (R17): met only as damage
             case 31:
-                // held by name, never written (R17): met only as damage
             case 17:
                 return false;
             case 13:
@@ -727,8 +727,8 @@ public final class TableRetain {
             int end,
             int kind) {
         switch (kind) {
+            // kind 31 is held by name, never written (R17): met only as damage
             case 31:
-                // held by name, never written (R17): met only as damage
                 return false;
             case 13:
                 return emitBody(w, retain, report, b, at, end);

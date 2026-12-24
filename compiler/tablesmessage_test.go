@@ -94,7 +94,7 @@ using namespace probe;
 #define REQUIRE(x) do { if (!(x)) { fprintf(stderr,"announcement failed at line %%d: %%s\n",__LINE__,#x); return 1; } } while(0)
 int main()
 {
-    static_assert( sizeof( TableMessageEntry ) == 96, "the resolved entry is pinned at 96 bytes" );
+    static_assert( sizeof( TableMessageEntry ) == 144, "the resolved entry is pinned at 144 bytes" );
     // the compiler's own announcement, read back through its own AnnounceRead
     uint8_t own[ kTableAnnounceBytes ];
     REQUIRE( Announce( own, (int64_t) sizeof( own ) ) == (int64_t) sizeof( own ) );

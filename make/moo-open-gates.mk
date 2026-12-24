@@ -61,7 +61,7 @@ tables-moo-usage: toolchain-moo build/schema-moo $(USAGE_DOC)
 	./build/schema-moo generate --lang moo --out $(USAGE_MOO_DIR) tables/examples
 	printf 'local seen = {}\nlocal function use(x) seen[#seen + 1] = x end\n' > $(USAGE_MOO_DIR)/usage.moo
 	sed -n '/<!-- moo-table-usage -->/,/<!-- \/moo-table-usage -->/p' $(USAGE_DOC) \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(USAGE_MOO_DIR)/usage.moo
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(USAGE_MOO_DIR)/usage.moo
 	printf 'if #seen ~= 3 or seen[2] ~= 0x41C80000 then error("the walk read " .. #seen .. " turret(s), Missile " .. tostring(seen[2])) end\n' >> $(USAGE_MOO_DIR)/usage.moo
 	printf 'print("usage: docs/USAGE.md moo example saved, read back and walked " .. #seen .. " turret(s)")\n' >> $(USAGE_MOO_DIR)/usage.moo
 	grep -q 'S.keyed' $(USAGE_MOO_DIR)/usage.moo || \

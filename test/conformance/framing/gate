@@ -29,6 +29,9 @@ rc=0
 ./build/conformance-harness run --drivers "$work/drivers.txt" --work "$work/run" > "$work/log" 2>&1 || rc=$?
 line=$(grep -E '^framing ' "$work/log" || true)
 if [ -z "$want_red" ]; then
+	# the wrapper lists framing alone, so a leg that owes the shape rows is red
+	# on those and on nothing else
+	if [ $rc -ne 0 ] && sh test/conformance/shape-owed-only.sh "$lang" "$work/log"; then rc=0; fi
 	if [ $rc -ne 0 ] || ! echo "$line" | grep -Eq "^framing +pass $rows/$rows *\$"; then
 		cat "$work/log"
 		echo "FRAMING GATE FAILED: the $lang leg does not answer all $rows framing rows (got: ${line:-no framing line})"

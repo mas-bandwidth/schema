@@ -26,7 +26,9 @@ const javaNegZeroCorpus = "../../../testdata/conformance/feature-witnesses/compr
 // TestJavaCompressedFloatStoresAreGuarded is the fast half: it reads the
 // generated source rather than running it. Every bit pattern taken of a
 // float value (elision and the fixed store) and every text spelling of one
-// goes through the +0 test for a compressed float and not for the plain one;
+// goes through the +0 test for a compressed float and not for the plain one,
+// except where elision compares it with a default other than zero, which neither
+// zero equals;
 // the ranged put the variable form writes through, and the cook, normalise it
 // in the runtime.
 func TestJavaCompressedFloatStoresAreGuarded(t *testing.T) {
@@ -42,6 +44,7 @@ func TestJavaCompressedFloatStoresAreGuarded(t *testing.T) {
 	use := regexp.MustCompile(`(floatToRawIntBits\(|TableJson\.writeFloat\(b, )\s*`)
 	guard := regexp.MustCompile(`^\([^()]*(\([^()]*\))? == 0\.0f \? 0\.0f : `)
 	literal := regexp.MustCompile(`^(0\.0f\)|0\.05f\)|(java\.lang\.)?Float\.intBitsToFloat\()`)
+	elided := regexp.MustCompile(`^v\.\w+\)\s*!= (java\.lang\.)?Float\.floatToRawIntBits\(\s*(0\.05f|(java\.lang\.)?Float\.intBitsToFloat\([^()]*\))\s*\)`)
 	guarded, plain := 0, 0
 	var runtime strings.Builder
 	for name, data := range files {
@@ -57,6 +60,7 @@ func TestJavaCompressedFloatStoresAreGuarded(t *testing.T) {
 			case strings.HasPrefix(rest, "v.p)") || strings.HasPrefix(rest, "v.p,"):
 				plain++
 			case literal.MatchString(rest):
+			case elided.MatchString(rest):
 			case guard.MatchString(rest):
 				guarded++
 			default:

@@ -87,12 +87,8 @@ func instrumentComparisons(t *testing.T, src string) string {
 	replaced := false
 	for _, pair := range [][2]string{
 		{
-			"if read_u64(data, end + (i as usize) * 8) == read_u64(data, end + (j as usize) * 8) {",
-			"if id_eq(read_u64(data, end + (i as usize) * 8), read_u64(data, end + (j as usize) * 8)) {",
-		},
-		{
-			"if probe_slots[h] == id {",
-			"if id_eq(probe_slots[h], id) {",
+			"if schema_probe_slots[schema_h] == id {",
+			"if id_eq(schema_probe_slots[schema_h], id) {",
 		},
 	} {
 		if strings.Contains(src, pair[0]) {
@@ -212,11 +208,11 @@ func TestRustAnnouncementIdTableBound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	boundIdx := strings.Index(body, "trailer_count > ID_TABLE_PROBE_BOUND as u64")
+	boundIdx := strings.Index(body, "schema_trailer_count > ID_TABLE_PROBE_BOUND as u64")
 	if boundIdx < 0 {
 		t.Fatalf("announce_read_once is missing the ID_TABLE_PROBE_BOUND refusal")
 	}
-	probeIdx := strings.Index(body, "let mut probe_slots = [0u64; ID_TABLE_PROBE_SLOTS];")
+	probeIdx := strings.Index(body, "let mut schema_probe_slots = [0u64; ID_TABLE_PROBE_SLOTS];")
 	if probeIdx < 0 {
 		t.Fatalf("announce_read_once is missing the ID_TABLE_PROBE_SLOTS fixed probe array")
 	}
@@ -227,7 +223,7 @@ func TestRustAnnouncementIdTableBound(t *testing.T) {
 	if boundIdx > probeIdx || boundIdx > hashIdx {
 		t.Errorf("announce_read_once checks ID_TABLE_PROBE_BOUND after the probe walk")
 	}
-	for _, forbidden := range []string{"for j in 0..i", "ids.contains"} {
+	for _, forbidden := range []string{"for schema_j in 0..schema_i", "schema_ids.contains"} {
 		if strings.Contains(body, forbidden) {
 			t.Errorf("announce_read_once still carries %q", forbidden)
 		}

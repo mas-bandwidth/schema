@@ -676,20 +676,20 @@ func TestRustFiniteFloatNegativeControl(t *testing.T) {
 			{"if !table_retained_float_finite(kind,", "if false && !table_retained_float_finite(kind,"},
 		}, []string{"retain/non-finite-unknown-refuses/", "retain/plain-read-refuses/"}},
 		{"message-read", [][2]string{
-			{"if table_finite_f32(lo as u32) {", "if true /* SABOTAGED */ {"},
-			{"else if table_finite_f64(lo) {", "else if true /* SABOTAGED */ {"},
+			{"if table_finite_f32(schema_lo as u32) {", "if true /* SABOTAGED */ {"},
+			{"else if table_finite_f64(schema_lo) {", "else if true /* SABOTAGED */ {"},
 		}, []string{"message/read-refuses/"}},
 		{"message-writer", [][2]string{
 			{".is_finite() { return false; }", ".is_finite() && false { return false; }"},
 		}, []string{"message/writer-refuses/"}},
 		{"fixed-read", [][2]string{
-			{"        if !why.is_empty() {\n            report.widened = widened_before;\n            return report.refuse_non_finite(why);", "        if false && !why.is_empty() {\n            report.widened = widened_before;\n            return report.refuse_non_finite(why);"},
+			{"        if !schema_why.is_empty() {\n            schema_report.widened = schema_widened_before;\n            return schema_report.refuse_non_finite(schema_why);", "        if false && !schema_why.is_empty() {\n            schema_report.widened = schema_widened_before;\n            return schema_report.refuse_non_finite(schema_why);"},
 		}, []string{"fixed/read-refuses/"}},
 		{"fixed-writer", [][2]string{
-			{"if values.iter().any(|value| !", "if false && values.iter().any(|value| !"},
+			{"if schema_values.iter().any(|schema_value| !", "if false && schema_values.iter().any(|schema_value| !"},
 		}, []string{"fixed/writer-refuses/"}},
 		{"cook-writer", [][2]string{
-			{"if f.storage == TableCookStorage::Float\n", "if false && f.storage == TableCookStorage::Float\n"},
+			{"if schema_f.storage == TableCookStorage::Float\n", "if false && schema_f.storage == TableCookStorage::Float\n"},
 		}, []string{"cook/writer-refuses/"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

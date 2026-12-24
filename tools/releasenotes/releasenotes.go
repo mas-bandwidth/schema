@@ -216,8 +216,7 @@ func chars(s string) int { return len([]rune(s)) }
 func git(args ...string) (string, error) {
 	out, err := exec.Command("git", args...).Output()
 	if err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
+		if ee, ok := errors.AsType[*exec.ExitError](err); ok {
 			return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, ee.Stderr)
 		}
 		return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)

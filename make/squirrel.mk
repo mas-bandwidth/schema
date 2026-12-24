@@ -157,7 +157,7 @@ tables-squirrel-usage: toolchain-squirrel bin/schema $(USAGE_DOC)
 	./bin/schema generate --lang squirrel --out $(USAGE_SQUIRREL_DIR) tables/pointers
 	printf 'local used = { n = 0 };\nlocal use = function(x) { used.n++; };\n' > $(USAGE_SQUIRREL_DIR)/usage.nut
 	sed -n '/<!-- squirrel-table-usage -->/,/<!-- \/squirrel-table-usage -->/p' $(USAGE_DOC) \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(USAGE_SQUIRREL_DIR)/usage.nut
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(USAGE_SQUIRREL_DIR)/usage.nut
 	printf 'if (used.n != 2) throw "the walk reached " + used.n + " node(s), want 2";\n' >> $(USAGE_SQUIRREL_DIR)/usage.nut
 	printf 'print("usage: docs/USAGE.md Squirrel example saved the Scene and walked " + used.n + " node(s)\\n");\n' >> $(USAGE_SQUIRREL_DIR)/usage.nut
 	grep -q 'SceneLoad' $(USAGE_SQUIRREL_DIR)/usage.nut || \

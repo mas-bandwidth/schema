@@ -87,12 +87,12 @@ func TestRustWideBlobFixedLoaderNegativeControl(t *testing.T) {
 		red      string
 	}{
 		{"ceiling", [2]string{
-			"    if data[0] == TABLE_FIXED_FORM {\n        return report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }",
-			"    if false && data[0] == TABLE_FIXED_FORM {\n        return report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }",
+			"    if data[0] == TABLE_FIXED_FORM {\n        return schema_report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }",
+			"    if false && data[0] == TABLE_FIXED_FORM {\n        return schema_report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }",
 		}, "ceiling-form3"},
 		{"previous-form", [2]string{
-			"        return report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }\n    report.refuse(match data[0] {\n        1 => TableFixedReason::PreviousForm,",
-			"        return report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }\n    report.refuse(match data[0] {\n        1 => TableFixedReason::NewerForm,",
+			"        return schema_report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }\n    schema_report.refuse(match data[0] {\n        1 => TableFixedReason::PreviousForm,",
+			"        return schema_report.refuse(TableFixedReason::LayoutRecordTooLarge);\n    }\n    schema_report.refuse(match data[0] {\n        1 => TableFixedReason::NewerForm,",
 		}, "previous-form"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

@@ -749,23 +749,26 @@ func boundsDeclaredProbe(ns string, ids map[string]uint64) string {
 
 // boundsProbeSchema is the root the bounds probes bind their hand-built
 // announcements to: one field per (placeholder, announced kind) pair the
-// probes spell, each declaring that kind, so no entry is a kind mismatch.
-// The bound write holds each declared field to its own write rule
-// (docs/SPEC.md §5.1), so the declarations admit every value the probes
-// write: the arrays hold tables, whose elements carry no integer rule (the
-// probes write :name, :none and small integers under the peer's element
-// kinds), and note is wide enough for the 70,000-byte text.
+// probes spell, each declaring that kind and, for an array, the element kind
+// the entry announces, so no entry is a kind mismatch. The zero-width element
+// is the one a declaration can announce: a ranged integer whose min equals its
+// max, here a uint16 of zero bits at base 7 (a uint8 array aligns to a byte
+// first). The declarations admit every value
+// the probes write (docs/SPEC.md §5.1), so note is wide enough for the
+// 70,000-byte text.
 const boundsProbeSchema = `package boundsprobe
 
 fixed table Bounds
 {
     text  string(255)
-    list  [..255]Cell
+    list  [..255]uint16
     small uint8
     note  string(70000)
-    run   [..255]Cell
+    run   [..255]uint16
 }
 
+// Bounds is past the fixed record ceiling; a unit grows the message module for
+// a table under it.
 fixed table Cell
 {
     e int32
@@ -1016,17 +1019,19 @@ const boundsValueFns = boundsElixirHelpers + `
     uints = entry(0x1000, <<14>> <> leb(3) <> leb(3) <> <<6, 0>>) <> entry(0x1001, <<6, 0>>)
     round_trip(read!(uints), [{1, [9, 8, 7]}, {2, 4}])
 
-    names = entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<0>>) <> entry(0x1001, <<6, 0>>)
-    round_trip(read!(names), [{1, [:name, :name]}, {2, 5}])
+    # an element kind this reader's declaration does not carry refuses the
+    # batch whatever its width (docs/SPEC-TABLES.md §4): kinds 0 and 32 are
+    # no element any declaration announces
+    for elem <- [0, 32] do
+      foreign = read!(entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<elem>>) <> entry(0x1001, <<6, 0>>))
+      check(M.load_messages(foreign, <<2, 0, 1, 0>>) == {:error, :kind_mismatch}, "element kind #{elem} read")
+    end
 
-    none = entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<32>>) <> entry(0x1001, <<6, 0>>)
-    round_trip(read!(none), [{1, [:none, :none]}, {2, 6}])
-
-    empty = entry(0x1000, <<14>> <> leb(0) <> leb(0) <> <<0>>) <> entry(0x1001, <<6, 0>>)
+    empty = entry(0x1000, <<14>> <> leb(0) <> leb(0) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<6, 0>>)
     round_trip(read!(empty), [{1, []}, {2, 8}])
 
-    one = entry(0x1000, <<14>> <> leb(1) <> leb(1) <> <<0>>) <> entry(0x1001, <<6, 0>>)
-    round_trip(read!(one), [{1, [:name]}, {2, 8}])
+    one = entry(0x1000, <<14>> <> leb(1) <> leb(1) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<6, 0>>)
+    round_trip(read!(one), [{1, [7]}, {2, 8}])
 
     ranged =
       entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<6, 1>> <> leb(0) <> leb(7)) <>
@@ -1036,18 +1041,14 @@ const boundsValueFns = boundsElixirHelpers + `
   end
 
   defp wide_counts do
-    kind0 = read!(entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<0>>))
-    ceiling(kind0)
-    refuse_wide(kind0)
-
-    kind32 = read!(entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<32>>))
-    ceiling(kind32)
-    refuse_wide(kind32)
+    wide = read!(entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<7, 1, 0, 7>>))
+    ceiling(wide)
+    refuse_wide(wide)
 
     # An unbounded list (min = 0, max = 0xFFFFFFFF) carrying a hostile wire
     # count (9 elements in a 6-byte batch with only 7 trailing bits) is
     # refused without allocating the list.
-    unbounded = read!(entry(0x1000, <<14>> <> leb(0) <> leb(0xFFFFFFFF) <> <<0>>))
+    unbounded = read!(entry(0x1000, <<14>> <> leb(0) <> leb(0xFFFFFFFF) <> <<7, 1, 0, 7>>))
 
     case M.load_messages(unbounded, <<2, 0, 19, 0, 0, 0, 0>>) do
       {:malformed, 0, []} -> :ok
@@ -1060,7 +1061,7 @@ const boundsValueFns = boundsElixirHelpers + `
     # so the 1-bit reference and 32-bit count leave seven bits.
     case M.load_messages(unbounded, <<2, 0, 15, 0, 0, 0, 0>>) do
       {:ok, [[{1, seven}]]} ->
-        if seven == List.duplicate(:name, 7) do
+        if seven == List.duplicate(7, 7) do
           :ok
         else
           check(false, "unbounded count at the bit bound #{inspect_small({:ok, [[{1, seven}]]})}")
@@ -1078,7 +1079,7 @@ const boundsValueFns = boundsElixirHelpers + `
 
   defp nested_counts do
     wide =
-      entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<14>> <> leb(0) <> leb(0) <> <<0>>)
+      entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<14>> <> leb(0) <> leb(0) <> <<7, 1, 0, 7>>)
 
     case M.announce_read(announce(wide)) do
       {:error, :malformed, _} -> :ok
@@ -1086,7 +1087,7 @@ const boundsValueFns = boundsElixirHelpers + `
     end
 
     small =
-      entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<14>> <> leb(2) <> leb(2) <> <<0>>) <>
+      entry(0x1000, <<14>> <> leb(2) <> leb(2) <> <<14>> <> leb(2) <> leb(2) <> <<7, 1, 0, 7>>) <>
         entry(0x1001, <<6, 0>>)
 
     case M.announce_read(announce(small)) do
@@ -1098,7 +1099,7 @@ const boundsValueFns = boundsElixirHelpers + `
   defp second_body_damage do
     words =
       entry(0x1000, <<12>> <> leb(15)) <>
-        entry(0x2000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<0>>)
+        entry(0x2000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<7, 1, 0, 7>>)
 
     vocab = read!(words)
 
@@ -1115,12 +1116,12 @@ const boundsValueFns = boundsElixirHelpers + `
   end
 
   defp fixed_nine_last_field do
-    nine = List.duplicate(:name, 9)
+    nine = List.duplicate(7, 9)
 
     # A fixed zero-width array with no following payload: the body is the
     # reference bit, the elements and the terminator, so fewer bits remain than
     # the announced count. The run is damage, not a list.
-    words = entry(0x1000, <<14>> <> leb(9) <> leb(9) <> <<0>>)
+    words = entry(0x1000, <<14>> <> leb(9) <> leb(9) <> <<7, 1, 0, 7>>)
     vocab = read!(words)
 
     case M.save_messages(vocab, [[{1, nine}]]) do
@@ -1135,7 +1136,7 @@ const boundsValueFns = boundsElixirHelpers + `
     end
 
     # The same run followed by a field whose bits back it loads exactly.
-    backed = entry(0x1000, <<14>> <> leb(9) <> leb(9) <> <<0>>) <> entry(0x1001, <<6, 0>>)
+    backed = entry(0x1000, <<14>> <> leb(9) <> leb(9) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<6, 0>>)
     backed_vocab = read!(backed)
 
     case M.save_messages(backed_vocab, [[{1, nine}, {2, 7}]]) do
@@ -1153,7 +1154,7 @@ const boundsValueFns = boundsElixirHelpers + `
     # writes 1 ref bit + 4 count bits + 1 terminator bit + 2 pad bits =
     # <<2, 0, 19>>: only 3 bits remain after the count, fewer than the nine
     # announced elements, so the run is damage.
-    bounded = read!(entry(0x1000, <<14>> <> leb(0) <> leb(9) <> <<0>>))
+    bounded = read!(entry(0x1000, <<14>> <> leb(0) <> leb(9) <> <<7, 1, 0, 7>>))
 
     case M.save_messages(bounded, [[{1, nine}]]) do
       {:ok, <<2, 0, 19>>} ->
@@ -1168,7 +1169,7 @@ const boundsValueFns = boundsElixirHelpers + `
 
     # Followed by a field whose bits back it, the same bounded run loads.
     bounded_backed =
-      entry(0x1000, <<14>> <> leb(0) <> leb(9) <> <<0>>) <> entry(0x1001, <<6, 0>>)
+      entry(0x1000, <<14>> <> leb(0) <> leb(9) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<6, 0>>)
 
     bounded_vocab = read!(bounded_backed)
 
@@ -1189,11 +1190,11 @@ const boundsValueFns = boundsElixirHelpers + `
     # count: a run above the 65_536-byte default is materialized when the bits
     # the batch still holds back it.
     n = 70_000
-    names = List.duplicate(:name, n)
+    names = List.duplicate(7, n)
     text = :binary.copy(<<65>>, n)
 
     words =
-      entry(0x1000, <<14>> <> leb(n) <> leb(n) <> <<0>>) <> entry(0x1001, <<12>> <> leb(n))
+      entry(0x1000, <<14>> <> leb(n) <> leb(n) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<12>> <> leb(n))
 
     vocab = read!(words)
 
@@ -1212,7 +1213,7 @@ const boundsValueFns = boundsElixirHelpers + `
     # not only when min equals max.
     bounded =
       read!(
-        entry(0x1000, <<14>> <> leb(0) <> leb(n) <> <<0>>) <>
+        entry(0x1000, <<14>> <> leb(0) <> leb(n) <> <<7, 1, 0, 7>>) <>
           entry(0x1001, <<12>> <> leb(n))
       )
 
@@ -1263,7 +1264,7 @@ const boundsDescendingFn = boundsElixirHelpers + `
 
 const boundsCountFn = boundsElixirHelpers + `
   defp count_control do
-    words = entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<0>>)
+    words = entry(0x1000, <<14>> <> leb(0xFFFFFFFF) <> leb(0xFFFFFFFF) <> <<7, 1, 0, 7>>)
     vocab = read!(words)
 
     try do
@@ -1295,11 +1296,11 @@ const boundsCountFn = boundsElixirHelpers + `
 const boundsDeclaredFn = boundsElixirHelpers + `
   defp declared_capacity_control do
     n = 70_000
-    names = List.duplicate(:name, n)
+    names = List.duplicate(7, n)
     text = :binary.copy(<<65>>, n)
 
     words =
-      entry(0x1000, <<14>> <> leb(n) <> leb(n) <> <<0>>) <> entry(0x1001, <<12>> <> leb(n))
+      entry(0x1000, <<14>> <> leb(n) <> leb(n) <> <<7, 1, 0, 7>>) <> entry(0x1001, <<12>> <> leb(n))
 
     vocab = read!(words)
 

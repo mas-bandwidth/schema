@@ -148,9 +148,13 @@ func (g *tableGen) emitFixedForm(members []*ir.Struct) {
 			own = append(own, st)
 		}
 	}
+	// THE SAME QUESTION writeAdmits ASKS: a member whose writers assert its
+	// write check gets the check, whichever bound it has. The read side's
+	// question (ir.TableFixedClampNeeded) leaves out a counted array's live
+	// count, so a type bounded only by one was asserted and never defined.
 	var refused []*ir.Struct
 	for _, st := range members {
-		if !g.isVar(st.Name) && !ir.TableFixedEmitted(g.unit, st) && ir.TableFixedClampNeeded(st) {
+		if !ir.TableFixedEmitted(g.unit, st) && g.writeAdmits(st) != "" {
 			refused = append(refused, st)
 		}
 	}

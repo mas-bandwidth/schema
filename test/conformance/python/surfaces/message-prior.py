@@ -5,7 +5,7 @@ The answer is what the public read returned: the batch re-saved, or
 compares (docs/rulings.json `refusal-verdict-only`).
 """
 
-from _common import absent, entries, read_bytes, root_class, unit_package, write_bytes
+from _common import entries, no_codec, read_bytes, root_class, unit_package, write_bytes
 
 
 def run(manifest, outdir):
@@ -17,7 +17,7 @@ def run(manifest, outdir):
         cls = root_class(conn[2], root)
         message = getattr(getattr(package, "_schema", None), "_message_unit", None)
         if package is None or cls is None or message is None:
-            absent(outdir, case, "message form is not emitted for this root")
+            no_codec(outdir, case)
             continue
         vocab = message.MessageVocabulary()
         message.announce_read(vocab, read_bytes(conn[4]))

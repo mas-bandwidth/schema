@@ -16,7 +16,7 @@ import importlib
 import os
 import sys
 
-from _common import ROOT, entries, read_bytes, root_class, unit_package, write_bytes
+from _common import ROOT, entries, no_codec, read_bytes, root_class, unit_package, write_bytes
 from _mutate import fresh_or_load
 
 
@@ -42,6 +42,9 @@ def _import_unit(unit):
 def run(manifest, outdir):
     for row in entries(manifest, "announce"):
         case, unit, root, mode, source = row[1:6]
+        if not os.path.isdir(os.path.join(ROOT, unit)):
+            no_codec(outdir, case)
+            continue
         if mode == "write":
             package, refusal = _import_unit(unit)
             if refusal is not None:

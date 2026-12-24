@@ -727,12 +727,14 @@ func (h *unityTableHarness) wireSurface(cases []unityTableCase) {
 		h.t.Fatal(err)
 	}
 	wantSurfaces := []string{
-		"wire", "message", "report", "framing", "retain", "retain-save",
+		"wire", "message", "message-prior", "report", "framing", "retain", "retain-save", "retain-refusal",
 		"json-read", "json-write", "json-hostile",
 		"cook", "cook-write", "cook-foreign",
 		"block", "block-foreign", "block-dump",
 		"forgery", "cook-forgery",
 		"write-refusal", "write-refusal-fixed", "write-refusal-message", "write-refusal-json",
+		"write-refusal-cook", "write-refusal-block", "write-refusal-shape",
+		"announce", "read-into", "json-write-into", "unit", "shapes",
 	}
 	if out, code := h.run(nil, manifest, "list"); code != 0 || !slices.Equal(strings.Fields(out), wantSurfaces) {
 		h.t.Errorf("list: exit %d, %q; want %v", code, out, wantSurfaces)

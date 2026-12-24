@@ -31,7 +31,7 @@ def self.run(manifest, outdir)
       next
     end
     if pkg.nil? || !pkg.respond_to?(:announce_read) || !pkg.const_defined?(:MessageVocabulary, false)
-      RubyConformance.absent(outdir, case_name, 'message form is not emitted for this unit')
+      RubyConformance.no_codec(outdir, case_name)
       next
     end
     out =

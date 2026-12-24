@@ -940,7 +940,7 @@ tables-c-usage-build:
 	@mkdir -p $(C_USAGE_OUT)
 	printf '#include "KeyedTable.h"\n\nint main( void )\n{\n' > $(C_USAGE_OUT)/usage.c
 	sed -n '/<!-- c-table-usage -->/,/<!-- \/c-table-usage -->/p' docs/USAGE.md \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(C_USAGE_OUT)/usage.c
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(C_USAGE_OUT)/usage.c
 	printf '    return 0;\n}\n' >> $(C_USAGE_OUT)/usage.c
 	grep -q '_TABLE_KEYED_AT' $(C_USAGE_OUT)/usage.c || \
 		{ echo "MISSING: docs/USAGE.md carries no c-table-usage example"; exit 1; }

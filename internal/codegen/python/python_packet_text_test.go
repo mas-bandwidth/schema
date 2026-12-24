@@ -118,7 +118,7 @@ func textCorpusMismatch(t *testing.T, python, dir string, rows []textRow) string
 	return ""
 }
 
-// textTree generates test/packet-text/Narrow.schema into dir beside the
+// textTree generates test/packet-text/Text.schema into dir beside the
 // packet-text driver.
 func textTree(t *testing.T, root string) map[string][]byte {
 	t.Helper()

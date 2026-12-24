@@ -267,7 +267,7 @@ tables-lua-usage: toolchain-lua bin/schema $(USAGE_DOC) $(SCHEMAS_TABLES_POINTER
 	printf 'local file = assert(io.open(arg[1], "rb"))\nlocal bytes = file:read("a")\nfile:close()\n' >> $(USAGE_LUA_DIR)/usage.lua
 	printf 'local used = 0\nlocal function use(_) used = used + 1 end\n' >> $(USAGE_LUA_DIR)/usage.lua
 	sed -n '/<!-- lua-table-usage -->/,/<!-- \/lua-table-usage -->/p' $(USAGE_DOC) \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(USAGE_LUA_DIR)/usage.lua
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(USAGE_LUA_DIR)/usage.lua
 	printf 'if used == 0 then error("the cook walk read no node") end\n' >> $(USAGE_LUA_DIR)/usage.lua
 	printf 'print("usage: docs/USAGE.md Lua cook example opened the Scene cook and walked " .. used .. " node(s)")\n' >> $(USAGE_LUA_DIR)/usage.lua
 	grep -q 'cook.Open' $(USAGE_LUA_DIR)/usage.lua || \

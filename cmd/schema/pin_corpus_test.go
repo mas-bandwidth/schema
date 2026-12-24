@@ -55,7 +55,7 @@ func TestPinCorpusSpellings(t *testing.T) {
 
 // TestPinCorpusSpellingsThroughTheCommand is the same through the built
 // command, as the reviewer ran it, for every case whose boundary is the one
-// this build carries: a refusal exits 1 with the file byte for byte as it
+// this build carries and every case no boundary decides: a refusal exits 1 with the file byte for byte as it
 // was and nothing beside it, an acceptance rewrites the directive under the
 // case's module path.
 func TestPinCorpusSpellingsThroughTheCommand(t *testing.T) {
@@ -66,12 +66,13 @@ func TestPinCorpusSpellingsThroughTheCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	ran := 0
+	bounded := false
 	for _, c := range cases {
-		if c.Boundary != modulemove.FirstV3ModuleTag {
+		// a case written with no boundary holds under any, unless it names a v3 tag
+		if c.Boundary != modulemove.FirstV3ModuleTag && (c.Boundary != "" || strings.HasPrefix(c.Version, "v3.")) {
 			continue
 		}
-		ran++
+		bounded = bounded || c.Boundary == modulemove.FirstV3ModuleTag
 		p := writePinPkg(t, root, c.ID, pinPkg1)
 		if c.Verdict == "accept" {
 			run(t, bin, "pin", c.Version, p)
@@ -95,7 +96,7 @@ func TestPinCorpusSpellingsThroughTheCommand(t *testing.T) {
 			t.Errorf("%s: the refusal left the package directory holding %v (err %v)", c.ID, entries, err)
 		}
 	}
-	if ran == 0 {
+	if !bounded {
 		t.Errorf("no corpus spelling has this build's boundary %q", modulemove.FirstV3ModuleTag)
 	}
 }

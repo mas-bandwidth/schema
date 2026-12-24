@@ -5,8 +5,9 @@
 # its own surfaces red:
 #
 #   1. the LOAD: every unknown field the load skips marks it malformed, so
-#      `report`, `retain`, `retain-save` and `framing` (on exactly its
-#      unknown-field rows, named) go red and nothing else;
+#      `report`, `read-into`, `retain`, `retain-refusal`, `retain-save` and
+#      `framing` (on exactly its unknown-field rows, named) go red and nothing
+#      else;
 #   2. the ACCELERATOR READERS: the cook's reserved-words clause and the
 #      block's pitch clause are cut out of Check and BlockOpen, so the two
 #      forgery batteries and the two reason surfaces go red and nothing else.
@@ -71,7 +72,7 @@ cd "$mirror" && exec env LUAU="$luau" sh test/conformance/luau/driver "\$m" "\$2
 EOF
 chmod +x "$out/driver"
 printf 'luau %s/%s/driver\n' "$root" "$out" > "$out/drivers.txt"
-reds() { grep -E '^[a-z-]+ +FAIL' "$1" | awk '{print $1}' | tr '\n' ' '; }
+reds() { grep -E '^[a-z-]+ +FAIL' "$1" | awk '{print $1}' | sort | tr '\n' ' '; }
 
 n=0
 for f in "$gen"/*/schema_load.luau; do
@@ -86,8 +87,8 @@ if build/conformance-harness run --drivers "$out/drivers.txt" --work "$out/work"
 	exit 1
 fi
 got=$(reds "$out/load.log")
-if [ "$got" != "report framing retain retain-save " ]; then
-	echo "negative control failed: the luau load sabotage turned [$got] red, want [report framing retain retain-save ]" >&2
+if [ "$got" != "framing read-into report retain retain-refusal retain-save " ]; then
+	echo "negative control failed: the luau load sabotage turned [$got] red, want [framing read-into report retain retain-refusal retain-save ]" >&2
 	cat "$out/load.log" >&2
 	exit 1
 fi
@@ -122,9 +123,9 @@ if build/conformance-harness run --drivers "$out/drivers.txt" --work "$out/work"
 	exit 1
 fi
 got=$(reds "$out/accel.log")
-if [ "$got" != "forgery cook-forgery " ]; then
-	echo "negative control failed: the luau reader sabotage turned [$got] red, want [forgery cook-forgery ]" >&2
+if [ "$got" != "cook-forgery forgery " ]; then
+	echo "negative control failed: the luau reader sabotage turned [$got] red, want [cook-forgery forgery ]" >&2
 	cat "$out/accel.log" >&2
 	exit 1
 fi
-echo "Luau table negative control: the load sabotage turns exactly report, retain, retain-save and the unknown-field framing rows red; the reader sabotage exactly forgery and cook-forgery"
+echo "Luau table negative control: the load sabotage turns exactly report, read-into, retain, retain-refusal, retain-save and the unknown-field framing rows red; the reader sabotage exactly forgery and cook-forgery"

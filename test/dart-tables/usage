@@ -27,7 +27,7 @@ mkdir -p "$out"
 ./bin/schema generate --lang dart --out "$out" tables/pointers >/dev/null
 
 sed -n '/<!-- dart-table-usage -->/,/<!-- \/dart-table-usage -->/p' docs/USAGE.md \
-    | sed '1,2d' | sed '$d' | sed '$d' > "$out/fragment.dart"
+    | sed -n '/^```/,/^```/{/^```/!p;}' > "$out/fragment.dart"
 grep -q 'sceneWireLoad' "$out/fragment.dart" || \
     { echo "MISSING: docs/USAGE.md carries no dart-table-usage example" >&2; exit 1; }
 

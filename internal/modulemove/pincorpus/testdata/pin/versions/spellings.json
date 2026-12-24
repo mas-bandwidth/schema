@@ -17,6 +17,12 @@
   {"id": "F-158-pin-refuses-v3.0.5", "finding": "F-158", "note": "with v3.0.6 as the first /v3 release, the tag cut with /v2 just below it stays refused", "version": "v3.0.5", "boundary": "v3.0.6", "verdict": "refuse", "reason": "before the module path moved to /v3"},
   {"id": "F-158-pin-accepts-v3.0.6", "finding": "F-158", "note": "control", "version": "v3.0.6", "boundary": "v3.0.6", "verdict": "accept", "path": "/v3"},
 
+  {"id": "pin-304-this-build-below", "finding": "pin-304", "note": "v3.0.15 is the boundary this build carries: the last tag cut with /v2 stays refused", "version": "v3.0.14", "boundary": "v3.0.15", "verdict": "refuse", "reason": "before the module path moved to /v3"},
+  {"id": "pin-304-this-build-prerelease-below", "finding": "pin-304", "version": "v3.0.15-rc.1", "boundary": "v3.0.15", "verdict": "refuse", "reason": "before the module path moved to /v3"},
+  {"id": "pin-304-this-build-incompatible", "finding": "pin-304", "version": "v3.0.15+incompatible", "boundary": "v3.0.15", "verdict": "refuse", "reason": "cannot resolve"},
+  {"id": "pin-304-this-build-first-tag", "finding": "pin-304", "version": "v3.0.15", "boundary": "v3.0.15", "verdict": "accept", "path": "/v3"},
+  {"id": "pin-304-this-build-later-tag", "finding": "pin-304", "version": "v3.1.0", "boundary": "v3.0.15", "verdict": "accept", "path": "/v3"},
+
   {"id": "F-159-empty-identifier", "finding": "F-159", "note": "an empty pre-release identifier", "version": "v3.0.1-rc..0.20261121185943-f397f5f7765d", "verdict": "refuse", "reason": "not a Go pseudo-version or semver tag"},
   {"id": "F-159-leading-zero-prerelease", "finding": "F-159", "note": "a numeric pre-release identifier with a leading zero", "version": "v2.5.1-beta.01", "verdict": "refuse", "reason": "not a Go pseudo-version or semver tag"},
   {"id": "F-159-leading-zero-major-v03", "finding": "F-159", "note": "a pseudo-version with a leading-zero major", "version": "v03.0.1-0.20261121185943-f397f5f7765d", "verdict": "refuse", "reason": "not a Go pseudo-version or semver tag"},

@@ -40,6 +40,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -131,12 +132,19 @@ type Env struct {
 	Serialize, SerializeC, SerializeCS, SerializeGo, SerializeRS string
 }
 
-// Case is a generated case: its basenames (Other last, which holds Holder)
+// Case is a generated case: its basenames, the one that declares Holder last
+// (Other in most rows; a row whose files are renamed declares it elsewhere),
 // and its package.
 type Case struct {
 	Bases []string
 	Pkg   string
 }
+
+// holder is the basename of the schema file that declares Holder.
+func (c Case) holder() string { return c.Bases[len(c.Bases)-1] }
+
+// holderDecl is the declaration every probe calls into.
+var holderDecl = regexp.MustCompile(`(?m)^(fixed )?(type|table) Holder\b`)
 
 // ReadCase reads a case directory's basenames and package.
 func ReadCase(dir string) (Case, error) {
@@ -145,25 +153,32 @@ func ReadCase(dir string) (Case, error) {
 		return Case{}, err
 	}
 	var c Case
+	holder := ""
 	for _, e := range ents {
 		base, ok := strings.CutSuffix(e.Name(), ".schema")
 		if !ok {
 			continue
 		}
-		if base != "Other" {
+		src, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return Case{}, err
+		}
+		if holderDecl.Match(src) {
+			holder = base
+		} else {
 			c.Bases = append(c.Bases, base)
 		}
 		if c.Pkg == "" {
-			src, err := os.ReadFile(filepath.Join(dir, e.Name()))
-			if err != nil {
-				return Case{}, err
-			}
 			first, _, _ := strings.Cut(string(src), "\n")
 			c.Pkg = strings.TrimSpace(strings.TrimPrefix(first, "package "))
 		}
 	}
 	sort.Strings(c.Bases)
-	c.Bases = append(c.Bases, "Other")
+	if holder == "" { // a refuse-at-check row may declare none; no probe is built for it
+		holder = "Other"
+		c.Bases = slices.DeleteFunc(c.Bases, func(b string) bool { return b == holder })
+	}
+	c.Bases = append(c.Bases, holder)
 	return c, nil
 }
 
@@ -323,7 +338,7 @@ func Build(run Runner, env Env, target string, c Case, dir string) error {
 		return stepEnv(run, dir, goEnv, env.Tool("GO", "go"), "vet", "./...")
 	case "java":
 		var sb strings.Builder
-		p, o := c.Pkg, "Other"
+		p, o := c.Pkg, c.holder()
 		fmt.Fprintf(&sb, "import %s.%s;\n\n", p, o)
 		fmt.Fprintf(&sb, "public final class ZzMain {\n  public static void main(String[] args) {\n")
 		fmt.Fprintf(&sb, "    %s.Holder h = new %s.Holder();\n", o, o)
@@ -348,7 +363,8 @@ func Build(run Runner, env Env, target string, c Case, dir string) error {
 		for i, f := range glob(dir, "*.js") {
 			fmt.Fprintf(&sb, "import * as m%d from %q;\n", i, "./"+filepath.Base(f))
 		}
-		sb.WriteString("import * as o from \"./Other.js\";\nconst h = new o.Holder();\no.InitHolder(h);\nconsole.log(\"ok\");\n")
+		fmt.Fprintf(&sb, "import * as o from %q;\n", "./"+c.holder()+".js")
+		sb.WriteString("const h = new o.Holder();\no.InitHolder(h);\nconsole.log(\"ok\");\n")
 		if err := put(dir, "zz_main.mjs", sb.String()); err != nil {
 			return err
 		}
@@ -374,11 +390,13 @@ func Build(run Runner, env Env, target string, c Case, dir string) error {
 		}
 		return step(env.Tool("RUBY", "ruby"), "-w", "zz_main.rb")
 	case "elixir":
-		// the support module, then the unit's files in dependency order
-		// (Other, which holds Holder, last), then anything else emitted
+		// the support modules, then the unit's files in dependency order
+		// (the one that declares Holder last), then anything else emitted
 		var order []string
-		if _, err := os.Stat(filepath.Join(dir, "PacketRuntime.ex")); err == nil {
-			order = append(order, "PacketRuntime.ex")
+		for _, f := range []string{"PacketRuntime.ex", "BuildVersion.ex"} { // the table modules read the build version as they compile
+			if _, err := os.Stat(filepath.Join(dir, f)); err == nil {
+				order = append(order, f)
+			}
 		}
 		for _, b := range c.Bases {
 			order = append(order, b+".ex")
@@ -396,14 +414,14 @@ func Build(run Runner, env Env, target string, c Case, dir string) error {
 		// Other.schema's file module is <P>.Other, or <P>.OtherFile when a
 		// declaration lowers to <P>.Other (an enum other): the emitter steps
 		// the file module aside (internal/codegen/elixir, fileModuleName),
-		// so the probe calls the module Other.ex defines
-		other, err := os.ReadFile(filepath.Join(dir, "Other.ex"))
+		// so the probe calls the module the holder's file defines
+		other, err := os.ReadFile(filepath.Join(dir, c.holder()+".ex"))
 		if err != nil {
 			return err
 		}
-		mod := P + ".Other"
-		if strings.Contains(string(other), "defmodule "+P+".OtherFile do") {
-			mod = P + ".OtherFile"
+		mod := P + "." + c.holder()
+		if strings.Contains(string(other), "defmodule "+mod+"File do") {
+			mod += "File"
 		}
 		fmt.Fprintf(&sb, "v = struct(%s.Holder)\nwire = %s.write_holder!(v)\n{:ok, r} = %s.read_holder(wire, bit_size(wire))\n^wire = %s.write_holder!(r)\nIO.puts(\"ok\")\n", P, mod, mod, mod)
 		if err := put(dir, "zz_main.exs", sb.String()); err != nil {
