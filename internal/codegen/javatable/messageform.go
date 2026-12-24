@@ -1657,10 +1657,11 @@ public final class TableMessage {
         final int[] out = new int[b.length / 4];
         for (int i = 0; i < out.length; i++) {
             final int at = i * 4;
-            out[i] = (b[at] & 0xff)
-                    | ((b[at + 1] & 0xff) << 8)
-                    | ((b[at + 2] & 0xff) << 16)
-                    | ((b[at + 3] & 0xff) << 24);
+            out[i] =
+                    (b[at] & 0xff)
+                            | ((b[at + 1] & 0xff) << 8)
+                            | ((b[at + 2] & 0xff) << 16)
+                            | ((b[at + 3] & 0xff) << 24);
         }
         return out;
     }
@@ -1670,14 +1671,15 @@ public final class TableMessage {
         final long[] out = new long[b.length / 8];
         for (int i = 0; i < out.length; i++) {
             final int at = i * 8;
-            out[i] = (b[at] & 0xffL)
-                    | ((b[at + 1] & 0xffL) << 8)
-                    | ((b[at + 2] & 0xffL) << 16)
-                    | ((b[at + 3] & 0xffL) << 24)
-                    | ((b[at + 4] & 0xffL) << 32)
-                    | ((b[at + 5] & 0xffL) << 40)
-                    | ((b[at + 6] & 0xffL) << 48)
-                    | ((b[at + 7] & 0xffL) << 56);
+            out[i] =
+                    (b[at] & 0xffL)
+                            | ((b[at + 1] & 0xffL) << 8)
+                            | ((b[at + 2] & 0xffL) << 16)
+                            | ((b[at + 3] & 0xffL) << 24)
+                            | ((b[at + 4] & 0xffL) << 32)
+                            | ((b[at + 5] & 0xffL) << 40)
+                            | ((b[at + 6] & 0xffL) << 48)
+                            | ((b[at + 7] & 0xffL) << 56);
         }
         return out;
     }
@@ -2204,13 +2206,12 @@ func messageScalarRange(f *ir.Field, expr string, lo, hi *big.Int) []string {
 		}
 	}
 	width := ir.TableFixedStorageBytes(f.Type)
-	mask := ^uint64(0)
-	if width < 8 {
-		mask = (uint64(1) << (8 * uint(width))) - 1
+	if width < 8 { // widened by sign: the unsigned value is its own bytes alone
+		expr = fmt.Sprintf("(%s) & %sL", expr, fixedHexLong((uint64(1)<<(8*uint(width)))-1))
 	}
 	return []string{
-		fmt.Sprintf("java.lang.Long.compareUnsigned((%s) & %sL, %sL) >= 0", expr, fixedHexLong(mask), fixedHexLong(lo.Uint64())),
-		fmt.Sprintf("java.lang.Long.compareUnsigned((%s) & %sL, %sL) <= 0", expr, fixedHexLong(mask), fixedHexLong(hi.Uint64())),
+		fmt.Sprintf("java.lang.Long.compareUnsigned(%s, %sL) >= 0", expr, fixedHexLong(lo.Uint64())),
+		fmt.Sprintf("java.lang.Long.compareUnsigned(%s, %sL) <= 0", expr, fixedHexLong(hi.Uint64())),
 	}
 }
 
@@ -2371,8 +2372,11 @@ func (g *messageGen) scalarOrUnionRidesExpr(f *ir.Field, expr string) string {
 	}
 	// A FLOAT RIDES BY ITS BITS (docs/SPEC-TABLES.md §3.3, the 10-15 rule): a
 	// -0 under a +0 default is not the default. A COMPRESSED float's -0 is
-	// stored as +0 (fixed-compressed-negzero), so it compares as +0.
-	expr = javaStoredFloat(f, expr)
+	// stored as +0 (fixed-compressed-negzero), so it compares as +0. Under a
+	// default other than zero both zeros ride, and the value's own bits say so.
+	if !f.HasDefault || f.DefFloat == 0 {
+		expr = javaStoredFloat(f, expr)
+	}
 	switch typ {
 	case "float":
 		return "java.lang.Float.floatToRawIntBits(" + expr + ") != java.lang.Float.floatToRawIntBits(" + def + ")"

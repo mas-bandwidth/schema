@@ -83,7 +83,7 @@ static SCHEMA_UNUSED double bench_table_json_strtod( const char * text ) { retur
 static SCHEMA_UNUSED float bench_table_json_strtof( const char * text ) { return _strtof_l( text, NULL, bench_table_json_c_locale() ); }
 static SCHEMA_UNUSED int bench_table_json_format_g( char * text, size_t size, int digits, double value )
 {
-    return _snprintf_l( text, size, "%.*g", bench_table_json_c_locale(), digits, value );
+    return _snprintf_s_l( text, size, _TRUNCATE, "%.*g", bench_table_json_c_locale(), digits, value );
 }
 #else
 static SCHEMA_UNUSED locale_t bench_table_json_c_locale( void )

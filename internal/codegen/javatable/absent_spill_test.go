@@ -92,6 +92,7 @@ func TestJavaBlobSharedConformanceDriverAnswersTheWireRefusal(t *testing.T) {
 		{"tblvarevo1", filepath.Join(repo, "test", "tables", "varevo", "VarEvo1.schema")},
 		{"tblvarevo2", filepath.Join(repo, "test", "tables", "varevo", "VarEvo2.schema")},
 		{"cooktorture", filepath.Join(repo, "test", "tables", "cooktorture", "CookTorture.schema")},
+		{"surfaces", filepath.Join(repo, "test", "tables", "surfaces", "Surfaces.schema")},
 	}
 	for _, unit := range units {
 		u := unitFromDir(t, unit.path)

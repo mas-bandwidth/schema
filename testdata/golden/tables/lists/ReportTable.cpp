@@ -130,7 +130,7 @@ inline double TableJsonStrtod( const char * text ) { return _strtod_l( text, NUL
 inline float TableJsonStrtof( const char * text ) { return _strtof_l( text, NULL, TableJsonCLocale() ); }
 inline int TableJsonFormatG( char * text, size_t size, int digits, double value )
 {
-    return _snprintf_l( text, size, "%.*g", TableJsonCLocale(), digits, value );
+    return _snprintf_s_l( text, size, _TRUNCATE, "%.*g", TableJsonCLocale(), digits, value );
 }
 #else
 inline locale_t TableJsonCLocale()

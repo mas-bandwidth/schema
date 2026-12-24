@@ -12733,9 +12733,9 @@ static SCHEMA_UNUSED const tabledemo_patrol_t * tabledemo_patrol_load_retain( ui
     memset( &retention, 0, sizeof( retention ) );
     retention.retain = retain;
     retention.path = tabledemo_table_retain_root( region, 1 );
-    if ( !schema_tabledemo_patrol_load_graph_retain_( &reader, (tabledemo_patrol_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused )
+    if ( !schema_tabledemo_patrol_load_graph_retain_( &reader, (tabledemo_patrol_t *) (void *) region, &nodes, directory, &sink, retention ) || report->refused || tabledemo_table_report_finish( report, 1 ) )
     {
-        report->refused = report->refused || refused_before;
+        report->refused = 1;
         memset( region, 0, (size_t) total );
         tabledemo_table_retain_reset( retain, NULL, NULL );
         return NULL;

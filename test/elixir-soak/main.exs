@@ -252,7 +252,9 @@ defmodule Soak do
   @unit_packages %{
     "scalars" => "scalardemo",
     "tblscalars2" => "scalardemo2",
-    "widelist" => "widelistdemo"
+    "widelist" => "widelistdemo",
+    "tblsurf" => "surfaces",
+    "packetunions" => "tblpacketunions"
   }
 
   defp cases(rows, budget) do

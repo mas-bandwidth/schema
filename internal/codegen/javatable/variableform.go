@@ -2073,10 +2073,11 @@ public final class TableVariable {
         }
         for (int i = 0; i < out.length; i++) {
             int o = i * 4;
-            out[i] = (raw[o] & 0xff)
-                    | ((raw[o + 1] & 0xff) << 8)
-                    | ((raw[o + 2] & 0xff) << 16)
-                    | ((raw[o + 3] & 0xff) << 24);
+            out[i] =
+                    (raw[o] & 0xff)
+                            | ((raw[o + 1] & 0xff) << 8)
+                            | ((raw[o + 2] & 0xff) << 16)
+                            | ((raw[o + 3] & 0xff) << 24);
         }
         return out;
     }
@@ -2096,14 +2097,15 @@ public final class TableVariable {
         }
         for (int i = 0; i < out.length; i++) {
             int o = i * 8;
-            out[i] = (raw[o] & 0xffL)
-                    | ((raw[o + 1] & 0xffL) << 8)
-                    | ((raw[o + 2] & 0xffL) << 16)
-                    | ((raw[o + 3] & 0xffL) << 24)
-                    | ((raw[o + 4] & 0xffL) << 32)
-                    | ((raw[o + 5] & 0xffL) << 40)
-                    | ((raw[o + 6] & 0xffL) << 48)
-                    | ((raw[o + 7] & 0xffL) << 56);
+            out[i] =
+                    (raw[o] & 0xffL)
+                            | ((raw[o + 1] & 0xffL) << 8)
+                            | ((raw[o + 2] & 0xffL) << 16)
+                            | ((raw[o + 3] & 0xffL) << 24)
+                            | ((raw[o + 4] & 0xffL) << 32)
+                            | ((raw[o + 5] & 0xffL) << 40)
+                            | ((raw[o + 6] & 0xffL) << 48)
+                            | ((raw[o + 7] & 0xffL) << 56);
         }
         return out;
     }
@@ -3042,7 +3044,7 @@ public final class TableJson {
     static void writeFlags(java.lang.StringBuilder b, long bits, java.lang.String[] names, int depth) {
         // a flags value is an array of names, a container the read counts, so
         // the cap counts it at its own depth, [] included (SPEC-TABLES §16.14 W2)
-        if (depth > In.MAX_JSON_DEPTH) { throw new Refused("a container past the cap: the write counts every container the read does"); }
+        if (depth > In.MAX_JSON_DEPTH) { throw new Refused("a container past the depth cap, counted as the read counts it"); }
         assert names.length >= 64 || (bits >>> names.length) == 0 : "flags value sets a bit no variant names";
         b.append('[');
         boolean first = true;
@@ -5688,7 +5690,7 @@ func jsonIntRange(f *ir.Field) (min, max string) {
 // §16.2), so the write counts the same ones in the same unit (§16.14 W2) and
 // never writes a text its own reader refuses (internal/tabletext containerCap).
 func writeJsonContainerCap(b *strings.Builder) {
-	b.WriteString("        if (depth > TableJson.In.MAX_JSON_DEPTH) { throw new TableJson.Refused(\"a container past the cap: the write counts every container the read does\"); }\n")
+	b.WriteString("        if (depth > TableJson.In.MAX_JSON_DEPTH) { throw new TableJson.Refused(\"a container past the depth cap, counted as the read counts it\"); }\n")
 }
 
 func writeJsonArrayValue(b *strings.Builder, u *ir.Unit, st *ir.Struct, f *ir.Field) {

@@ -343,9 +343,8 @@ public final class BenchMixedMessage {
         assert v.ackSequence >= 0L;
         assert v.ackSequence <= 0xffffL;
         assert v.ackBits >= 0 && v.ackBits <= 4294967295L;
-        assert java.lang.Long.compareUnsigned((v.nonce) & 0xffffffffffffffffL, 0L) >= 0;
-        assert java.lang.Long.compareUnsigned((v.nonce) & 0xffffffffffffffffL, 0xffffffffffffffffL)
-                <= 0;
+        assert java.lang.Long.compareUnsigned(v.nonce, 0L) >= 0;
+        assert java.lang.Long.compareUnsigned(v.nonce, 0xffffffffffffffffL) <= 0;
         assert v.worldTime >= 0xffffff172b5af000L;
         assert v.worldTime <= 0xe8d4a51000L;
         assert v.frameTick >= 0 && v.frameTick <= 281474976710655L;

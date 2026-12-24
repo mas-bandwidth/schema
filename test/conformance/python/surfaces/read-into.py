@@ -6,7 +6,7 @@ report and one set of caller values (FL-02, FL-03, FL-29), and fixed_load with
 omitted capacity for fixed-nocap (FL-17).
 """
 
-from _common import entries, read_bytes, root_class, unit_package, write_bytes
+from _common import entries, no_codec, read_bytes, root_class, unit_package, write_bytes
 
 
 def run(manifest, outdir):
@@ -15,7 +15,8 @@ def run(manifest, outdir):
         package = unit_package(unit)
         cls = root_class(unit, root)
         if package is None or cls is None:
-            raise RuntimeError(case + ": unit " + unit + " root " + root + " is not generated")
+            no_codec(outdir, case)
+            continue
         report = package.LoadReport()
         if form == "fixed-nocap":
             # FL-17: the fixed load with NO stated capacity

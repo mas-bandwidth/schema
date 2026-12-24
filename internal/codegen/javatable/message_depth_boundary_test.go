@@ -282,7 +282,9 @@ func runJavaDepthBoundaryProbe(t *testing.T, u *ir.Unit, ann []byte, cases []dep
                 failed = true;
             }
         } else {
-            if (count == 0 && rep.damaged && !rep.refused && (values[0].a == 0 || values[0].a == -7) && values[1].a == -7) {
+            // a refused batch resets every value handed in (docs/SPEC-TABLES.md
+            // §6.5, THE CALLER'S VALUES AFTER A REFUSAL)
+            if (count == 0 && rep.damaged && !rep.refused && values[0].a == 0 && values[1].a == 0) {
                 System.out.println("PASS " + name);
             } else {
                 System.out.println("FAIL " + name + ": count=" + count + " damaged=" + rep.damaged + " refused=" + rep.refused + " a0=" + values[0].a + " a1=" + values[1].a);

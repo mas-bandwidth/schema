@@ -83,7 +83,7 @@ static SCHEMA_UNUSED double graphdemo_table_json_strtod( const char * text ) { r
 static SCHEMA_UNUSED float graphdemo_table_json_strtof( const char * text ) { return _strtof_l( text, NULL, graphdemo_table_json_c_locale() ); }
 static SCHEMA_UNUSED int graphdemo_table_json_format_g( char * text, size_t size, int digits, double value )
 {
-    return _snprintf_l( text, size, "%.*g", graphdemo_table_json_c_locale(), digits, value );
+    return _snprintf_s_l( text, size, _TRUNCATE, "%.*g", graphdemo_table_json_c_locale(), digits, value );
 }
 #else
 static SCHEMA_UNUSED locale_t graphdemo_table_json_c_locale( void )

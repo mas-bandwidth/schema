@@ -25,7 +25,7 @@ import (
 func TestIssue611JsonUnsignedOverflowLandsCeiling(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "the Go and .NET toolchains (they compile and run the generated packages)")
-	src := `package p
+	src := `package px
 fixed table Ship
 {
     experience uint32 = 0
@@ -55,7 +55,7 @@ fixed table Ship
 		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(gomod), 0644); err != nil {
 			t.Fatal(err)
 		}
-		testSrc := `package p
+		testSrc := `package px
 
 import "testing"
 
@@ -113,7 +113,7 @@ func TestIssue611(t *testing.T) {
 		}
 		program := `using System;
 using System.Text;
-using P;
+using Px;
 
 class Program {
     static int Main() {

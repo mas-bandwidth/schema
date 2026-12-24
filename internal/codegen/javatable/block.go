@@ -573,6 +573,20 @@ func emitJavaBlockValidatePayload(b *strings.Builder, f *ir.Field, val string, r
 	}
 }
 
+// negatedCompare is the negation of one bound a compareUnsigned call tests,
+// written as the opposite comparison; any other condition is wrapped in !( ).
+func negatedCompare(cond string) string {
+	if strings.HasPrefix(cond, "java.lang.Long.compareUnsigned(") {
+		if c, ok := strings.CutSuffix(cond, " <= 0"); ok {
+			return c + " > 0"
+		}
+		if c, ok := strings.CutSuffix(cond, " >= 0"); ok {
+			return c + " < 0"
+		}
+	}
+	return "!(" + cond + ")"
+}
+
 func emitJavaBlockValidateElem(b *strings.Builder, f *ir.Field, expr string, indent, depth int) {
 	ind := strings.Repeat(" ", indent)
 	if f.Type.Kind == ir.TNamed {
@@ -612,7 +626,7 @@ func emitJavaBlockValidateElem(b *strings.Builder, f *ir.Field, expr string, ind
 		if f.HasIntRange {
 			if lo, hi, ok := ir.TableRawRange(f); ok {
 				for _, cond := range messageScalarRange(f, expr, lo, hi) {
-					fmt.Fprintf(b, "%sif (!(%s)) { return null; }\n", ind, cond)
+					fmt.Fprintf(b, "%sif (%s) { return null; }\n", ind, negatedCompare(cond))
 				}
 			}
 		}

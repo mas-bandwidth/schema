@@ -73,7 +73,7 @@ func TestElixirMessageZeroWidthRunIsBounded(t *testing.T) {
 
 fixed table Probe
 {
-    x [..2]uint8
+    x [..2]uint16
 }
 `)
 	// The announcement names the root's own field, so the bound read holds it;
@@ -83,17 +83,21 @@ fixed table Probe
 	// the batch before any run is read (docs/SPEC-TABLES.md §4), so a scalar
 	// declaration would make every refusal here hollow and the control red.
 	id := ir.TableFieldEntry(u.Tables["Probe"].Fields[0]).Id
+	// The element is a ranged uint16 of zero bits at base 7, the kind the field
+	// declares: an element kind the declaration does not carry (0, 32, a
+	// signed 2) is a kind mismatch as well and never reaches the run.
+	zeroBits := []byte{1, 0, 7}
 	flat := zeroWidthAnnouncement(
-		zeroWidthEntry(id, 14, zeroWidthArray(far, far, 0, nil)),
+		zeroWidthEntry(id, 14, zeroWidthArray(far, far, 7, zeroBits)),
 	)
 	ranged := zeroWidthAnnouncement(
-		zeroWidthEntry(id, 14, zeroWidthArray(far, far, 2, []byte{1, 0, 14})),
+		zeroWidthEntry(id, 14, zeroWidthArray(far, far, 7, []byte{1, 0, 0})),
 	)
 	nested := zeroWidthAnnouncement(
 		zeroWidthEntry(id, 14, zeroWidthArray(far, far, 14, zeroWidthArray(far, far, 0, nil))),
 	)
 	small := zeroWidthAnnouncement(
-		zeroWidthEntry(id, 14, zeroWidthArray(2, 2, 0, nil)),
+		zeroWidthEntry(id, 14, zeroWidthArray(2, 2, 7, zeroBits)),
 	)
 	tables, err := Generate(u)
 	if err != nil {
@@ -146,7 +150,7 @@ defmodule Probe do
 
     case M.load_messages(vocab, batch) do
       {:ok, [[{1, names}]]} ->
-        check(names == List.duplicate(:name, %[2]d), label <> " decoded " <> inspect(names))
+        check(names == List.duplicate(7, %[2]d), label <> " decoded " <> inspect(names))
 
       other ->
         check(false, label <> " refused " <> inspect(other))

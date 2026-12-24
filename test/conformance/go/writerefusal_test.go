@@ -80,3 +80,22 @@ func TestWriteRefusalNeverNarrowsAnOrdinalOrATag(t *testing.T) {
 		}
 	}
 }
+
+// TestWriteRefusalTagStartsItsArmFresh: a lawful tag is written. The instance
+// holds the buff arm (multiplier 3.25), and its bytes read as a debuff's
+// amount are far past that arm's range, so a driver that moves the tag and
+// leaves the storage answers `refused` for a value the row calls lawful.
+func TestWriteRefusalTagStartsItsArmFresh(t *testing.T) {
+	const wire = "testdata/conformance/tables/wire/root_full.bin"
+	for _, surface := range []string{"write-refusal", "write-refusal-fixed", "write-refusal-json", "write-refusal-shape"} {
+		out := t.TempDir()
+		row := line{surface, "probe", "tabledemo", "RootConfig", filepath.Join(repoRoot, wire), "weapons[0].effect", "tag", "2", "wrote"}
+		if err := surfaceWriteRefusal(surface, []line{row}, out); err != nil {
+			t.Fatalf("%s: %v", surface, err)
+		}
+		got, err := os.ReadFile(filepath.Join(out, "probe"))
+		if err != nil || string(got) != "wrote\n" {
+			t.Errorf("%s: tag 2 answered %q (%v), want \"wrote\"", surface, got, err)
+		}
+	}
+}

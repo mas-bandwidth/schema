@@ -63,15 +63,18 @@ conformance-ruby-case-outcomes: ruby-toolchain-check build/conformance-ruby
 	done
 
 # THE WHOLE CORPUS OVER AN EMPTY TREE (review F-086): every surface, every
-# row, through the harness, with no Ruby codec at all. The run is green (a
-# missing codec is absence, never a failure or a pass) and every answer the
+# row, through the harness, with no Ruby codec at all. A missing
+# codec is absence, never a pass, and never a failure but for the shape rows,
+# which this leg owes wherever it runs, and the harness's own line that nothing
+# was compared (shape-owed-only.sh). Every answer the
 # driver leaves is an EMPTY <case>.absent.
 conformance-ruby-empty-tree: ruby-toolchain-check build/conformance-harness build/conformance-cpp build/schema_test_cook
 	@mkdir -p build/conformance-ruby-empty-gen
 	@test -z "$$(ls -A build/conformance-ruby-empty-gen)" || { echo 'build/conformance-ruby-empty-gen is not empty'; exit 1; }
 	@RUBY=$(RUBY) RUBY_CONFORMANCE_GENERATED=build/conformance-ruby-empty-gen \
 		./build/conformance-harness run --only ruby --work build/conformance-ruby-empty > build/conformance-ruby-empty.log 2>&1 || \
-		{ echo 'conformance-ruby-empty-tree: the run over an empty tree is not green'; tail -40 build/conformance-ruby-empty.log; exit 1; }
+		sh test/conformance/shape-owed-only.sh ruby build/conformance-ruby-empty.log empty || \
+		{ echo 'conformance-ruby-empty-tree: the run over an empty tree failed on more than the shape rows it owes'; exit 1; }
 	@answers=$$(find build/conformance-ruby-empty/out/ruby -type f | wc -l | tr -d ' '); \
 	stray=$$(find build/conformance-ruby-empty/out/ruby -type f \( ! -name '*.absent' -o -size +0 \) | head -5); \
 	test "$$answers" -gt 0 || { echo 'conformance-ruby-empty-tree: the driver answered nothing'; exit 1; }; \

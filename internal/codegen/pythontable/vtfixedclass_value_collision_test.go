@@ -10,8 +10,11 @@ import (
 	"github.com/mas-bandwidth/schema/v3/internal/slowtest"
 )
 
-// TestPythonVtFixedClassValueModuleCollision preserves public enum, flags and
-// constant exports when their source modules have the same names.
+// TestPythonVtFixedClassValueModuleCollision preserves public enum and flags
+// exports when their source modules have the same names, and a constant's
+// beside them. The constant stands in a file of another name: schema check
+// refuses Rate.schema declaring Rate, whose Dart constant is the Rust crate's
+// module (SPEC §4.6).
 func TestPythonVtFixedClassValueModuleCollision(t *testing.T) {
 	t.Parallel()
 	slowtest.Gate(t, "the pinned Python interpreters and strict analyzer")
@@ -19,7 +22,7 @@ func TestPythonVtFixedClassValueModuleCollision(t *testing.T) {
 	for name, text := range map[string]string{
 		"Shade.schema":  "package collision\nenum Shade { Red, Blue }\n",
 		"Access.schema": "package collision\nflags Access { Read, Write }\n",
-		"Rate.schema":   "package collision\nconst Rate = 7\n",
+		"Speeds.schema": "package collision\nconst Rate = 7\n",
 		"Root.schema":   "package collision\ntable Root { shade Shade\n access Access }\n",
 	} {
 		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o600); err != nil {

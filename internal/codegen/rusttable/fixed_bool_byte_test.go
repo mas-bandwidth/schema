@@ -103,8 +103,10 @@ func TestFixedBoolByteIsDamageRust(t *testing.T) {
         if got.is_some() || !report.damaged || report.refused {
             failures.push(format!("{name}: a non-zero dead byte must refuse the whole load: {:?} {:?}", got, report));
         }
-        if !values[0].ok || !values[0].opt_present || values[0].flags_count != 1 || values[0].pick.tag != 1 {
-            failures.push(format!("{name}: a refused load changed the caller's destination"));
+        // a refusal leaves every row handed in at its declared defaults
+        // (docs/FIXED-FORM-ALGORITHM.md §5.3, SPEC-TABLES §6.5)
+        if values[0].ok || values[0].opt_present || values[0].flags_count != 0 || values[0].pick.tag != 0 {
+            failures.push(format!("{name}: a refused load left a caller value"));
         }
     }
     if failures.is_empty() { println!("FIXED_BOOL_BYTE ok"); }

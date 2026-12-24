@@ -295,7 +295,9 @@ func (g *tableGen) cookFieldPayload(f *ir.Field, src, at string, offset int64, i
 			// build, and a release build carries no write-side check (the
 			// ruling `write-refusal`, docs/rulings.json), as the C JSON
 			// writer's deprecated check is
-			g.pf("%sschema_assert(!(%s));\n", ind, cookEnumRefused(ref, src))
+			if refused := cookEnumRefused(ref, src); refused != "" {
+				g.pf("%sschema_assert(!(%s));\n", ind, refused)
+			}
 			g.pf("%stable_cook_put(%s,(uint64_t)%s,%d,order);\n", ind, at, src, ir.StorageBitsFor(ref.Max)/8)
 		case *ir.Flags:
 			g.pf("%stable_cook_put(%s,(uint64_t)%s,8,order);\n", ind, at, src)
@@ -414,14 +416,18 @@ func (g *tableGen) emitCookVariableRoot(st *ir.Struct) {
 // cookEnumRefused is the C condition under which a debug cook's
 // schema_assert refuses an enum value: an ordinal past the variant set, or
 // one marked `| deprecated` (docs/SPEC.md §5.1 row 5; docs/SPEC-TABLES.md
-// §2.15, §7.6).
+// §2.15, §7.6). It is "" when the enum refuses nothing: a variant set that
+// fills its storage leaves no ordinal past it, and a comparison no value
+// satisfies does not compile under -Wtype-limits.
 func cookEnumRefused(e *ir.Enum, src string) string {
-	var cond strings.Builder
-	fmt.Fprintf(&cond, "(uint64_t)(%s) > %d", src, len(e.Variants))
+	var tests []string
+	if bits := ir.StorageBitsFor(e.Max); bits == 64 || e.Max < 1<<bits-1 {
+		tests = append(tests, fmt.Sprintf("(uint64_t)(%s) > %d", src, len(e.Variants)))
+	}
 	for i := range e.Variants {
 		if i < len(e.VariantDeprecated) && e.VariantDeprecated[i] {
-			fmt.Fprintf(&cond, " || (uint64_t)(%s) == %d", src, i+1)
+			tests = append(tests, fmt.Sprintf("(uint64_t)(%s) == %d", src, i+1))
 		}
 	}
-	return cond.String()
+	return strings.Join(tests, " || ")
 }

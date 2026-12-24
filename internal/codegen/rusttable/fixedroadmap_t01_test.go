@@ -334,7 +334,7 @@ func t01Run(t *testing.T) string {
 
 // t01IdentityShape is rust/R7 (§5.3 step 8, §5.9 #20): "the identity lane is an
 // index comparison, never a recomputed hash". The emitted load selects by
-// `position(|k| k.hash == hash)` over the lock's constants, tests `found ==
+// `position(|schema_k| schema_k.hash == hash)` over the lock's constants, tests `schema_found ==
 // <OWN>` for identity, and never calls the hash function a runtime holds.
 func t01IdentityShape(t *testing.T) {
 	older := versionUnit(t, versionSchema(t, "VOLD_field_append"))
@@ -366,10 +366,10 @@ func t01IdentityShape(t *testing.T) {
 			if strings.Contains(load, "table_fixed_hash(") {
 				t.Errorf("%s %s: the load recomputes a hash; the identity lane is an index comparison (§5.3 step 8)", label, name)
 			}
-			if !strings.Contains(load, ".position(|k| k.hash == hash)") {
+			if !strings.Contains(load, ".position(|schema_k| schema_k.hash == hash)") {
 				t.Errorf("%s %s: the plan is not selected by the header's hash against the lock's constants (§5.3 step 4)", label, name)
 			}
-			if l != nil && !strings.Contains(load, "let identity = found == ") {
+			if l != nil && !strings.Contains(load, "let schema_identity = schema_found == ") {
 				t.Errorf("%s %s: identity is not an index comparison (§5.3 step 8)", label, name)
 			}
 		}

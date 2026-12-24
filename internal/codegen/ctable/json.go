@@ -144,7 +144,7 @@ static SCHEMA_UNUSED double table_json_strtod( const char * text ) { return _str
 static SCHEMA_UNUSED float table_json_strtof( const char * text ) { return _strtof_l( text, NULL, table_json_c_locale() ); }
 static SCHEMA_UNUSED int table_json_format_g( char * text, size_t size, int digits, double value )
 {
-    return _snprintf_l( text, size, "%.*g", table_json_c_locale(), digits, value );
+    return _snprintf_s_l( text, size, _TRUNCATE, "%.*g", table_json_c_locale(), digits, value );
 }
 #else
 static SCHEMA_UNUSED locale_t table_json_c_locale( void )

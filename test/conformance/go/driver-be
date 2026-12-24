@@ -27,10 +27,16 @@
 set -e
 
 if [ "$2" = "list" ]; then
-    # every byte-order-NEUTRAL surface: the wire and its message and framing
-    # forms, the read report, retention, both directions of the text form,
-    # and the two foreign refusals
-    for surface in wire message report framing retain retain-save json-read json-write json-hostile cook-foreign block-foreign; do
+    # every byte-order-NEUTRAL surface: the wire and its message, prior-writer,
+    # announcement and framing forms, the read report, a read into a used
+    # value, retention and its refusals, every direction of the text form, the
+    # writers' refusals over those same forms (write-refusal-shape is owed by
+    # this leg wherever it runs: harness/run.go, shapeLegs), and the two
+    # foreign refusals
+    for surface in wire message message-prior announce report framing read-into retain retain-save retain-refusal \
+        json-read json-write json-hostile json-write-into \
+        write-refusal write-refusal-fixed write-refusal-message write-refusal-json write-refusal-shape \
+        cook-foreign block-foreign; do
         echo "$surface"
     done
     exit 0

@@ -9,8 +9,8 @@ package luatable
 // differential (TestLuaWireFuzzAgreesWithTheGoEngine) makes with its own
 // probes: it runs the REAL committed driver on its pipe through the REAL
 // conformance wire-fuzz harness, the exact command `make tables-lua-wire-fuzz`
-// runs, over a staged subset of the corpus that carries both fixed and variable
-// roots.
+// runs, over every unit of the corpus: the harness refuses a root the leg does
+// not answer (docs/SPEC-CONFORMANCE.md W-ROSTER), so a staged subset is red.
 //
 // TestLuaWireFuzzVerdictPipe runs the pipe with zero divergences.
 // TestLuaWireFuzzVerdictPipeNegativeControl plants a fault in the real emitted
@@ -18,9 +18,11 @@ package luatable
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,17 +33,12 @@ import (
 	"github.com/mas-bandwidth/schema/v3/internal/testproc"
 )
 
-// luaFuzzPipeUnits is the subset of the corpus the verdict-pipe tests stage:
-// backends (fixed-class roots) beside list/map/stream (variable-class roots),
-// all with small wires so the enumerated pass stays quick.
-var luaFuzzPipeUnits = []string{"backenddemo", "listdemo", "mapdemo", "streamdemo"}
-
-// luaFuzzStagePipeUnits stages the named units into one generated directory
-// (the shape test/conformance/lua/wirefuzz.lua reads), one subdirectory per
-// unit key carrying the emitted module and its whole runtime. edit, when
-// non-nil, patches the emitted load.lua of every unit (the negative control).
-// It returns the directory and the staged groups.
-func luaFuzzStagePipeUnits(t *testing.T, keys []string, edit func([]byte) []byte) (string, []*luaFuzzGroup) {
+// luaFuzzStageCorpus stages every unit of the manifest into one generated
+// directory (the shape test/conformance/lua/wirefuzz.lua reads), one
+// subdirectory per unit key carrying the emitted module and its whole runtime.
+// edit, when non-nil, patches the emitted load.lua of every unit (the negative
+// control). It returns the directory and the staged groups.
+func luaFuzzStageCorpus(t *testing.T, edit func([]byte) []byte) (string, []*luaFuzzGroup) {
 	t.Helper()
 	repo := filepath.Join("..", "..", "..")
 	manifestPath := filepath.Join(repo, "testdata", "conformance", "tables", "MANIFEST.txt")
@@ -52,21 +49,15 @@ func luaFuzzStagePipeUnits(t *testing.T, keys []string, edit func([]byte) []byte
 	}
 	dir := t.TempDir()
 	var groups []*luaFuzzGroup
-	for _, uname := range keys {
-		paths, ok := units[uname]
-		if !ok {
-			continue
-		}
+	for _, uname := range slices.Sorted(maps.Keys(units)) {
 		var full []string
-		for _, p := range paths {
+		for _, p := range units[uname] {
 			full = append(full, filepath.Join(repo, p))
 		}
 		u := luarun.LoadUnit(t, full...)
-		files, err := Generate(u)
+		files, err := GenerateLineage(u, luaUnitLineage(t, u))
 		if err != nil {
-			// A UNIT THE LUA TARGET REFUSES BY NAME is out of the differential,
-			// exactly as build/conformance-lua names it refused.
-			continue
+			t.Fatalf("unit %s: %v", uname, err)
 		}
 		if edit != nil {
 			src, ok := files["load.lua"]
@@ -149,11 +140,11 @@ func luaFuzzPipeCoverage(groups []*luaFuzzGroup) (fixed, variable int) {
 }
 
 // TestLuaWireFuzzVerdictPipe is the verdict-pipe differential: the real driver
-// on its pipe, through the real harness, over staged fixed and variable roots,
+// on its pipe, through the real harness, over every fixed and variable root,
 // with zero divergences (docs/SPEC-TABLES.md §4.2).
 func TestLuaWireFuzzVerdictPipe(t *testing.T) {
 	slowtest.Gate(t, luaFuzzCost+" over the verdict pipe (test/conformance/lua/wirefuzz.lua)")
-	generated, groups := luaFuzzStagePipeUnits(t, luaFuzzPipeUnits, nil)
+	generated, groups := luaFuzzStageCorpus(t, nil)
 	fixed, variable := luaFuzzPipeCoverage(groups)
 	if fixed == 0 || variable == 0 {
 		t.Fatalf("the staged corpus covers %d fixed and %d variable roots; the gate must cover both classes", fixed, variable)
@@ -187,7 +178,7 @@ func TestLuaWireFuzzVerdictPipeNegativeControl(t *testing.T) {
 		src = []byte(strings.Replace(string(src), luaWireCheckCall, luaWireCheckOff, 1))
 		return []byte(strings.Replace(string(src), luaFuzzControlAnchor, sabotaged, 1))
 	}
-	generated, _ := luaFuzzStagePipeUnits(t, luaFuzzPipeUnits, edit)
+	generated, _ := luaFuzzStageCorpus(t, edit)
 	out := runLuaWireFuzzVerdictPipe(t, generated, 200, false)
 	if !regexp.MustCompile(`FAILED after`).MatchString(out) {
 		t.Fatalf("NEGATIVE CONTROL FAILED: the verdict pipe went red, but not on a divergence:\n%s", out)

@@ -306,7 +306,7 @@ func pythonVTMapDamagedWire(t *testing.T, u *ir.Unit, root, label string) []byte
 	t.Helper()
 	switch label {
 	case "duplicate":
-		return pythonVTMapKeyedWire(t, u, root, []int64{2, 2})
+		return pythonVTMapDuplicateWire(t, u, root)
 	case "descending":
 		const low, high = 0x3c3c0102, 0x3c3c0203
 		wire := pythonVTMapKeyedWire(t, u, root, []int64{low, high})
@@ -325,6 +325,28 @@ func pythonVTMapDamagedWire(t *testing.T, u *ir.Unit, root, label string) []byte
 	}
 	t.Fatalf("no damaged wire %q", label)
 	return nil
+}
+
+// pythonVTMapDuplicateWire is a map's wire holding the key 2 twice. The
+// engine's writer refuses a repeated key, so the second key is patched: the
+// wires of {2, 3} and {2, 4} differ in that key's low byte alone.
+func pythonVTMapDuplicateWire(t *testing.T, u *ir.Unit, root string) []byte {
+	t.Helper()
+	wire, other := pythonVTMapKeyedWire(t, u, root, []int64{2, 3}), pythonVTMapKeyedWire(t, u, root, []int64{2, 4})
+	at := -1
+	for i := range wire {
+		if len(wire) != len(other) || wire[i] != other[i] && at >= 0 {
+			t.Fatalf("the wires of {2, 3} and {2, 4} differ in more than one byte: %x, %x", wire, other)
+		}
+		if wire[i] != other[i] {
+			at = i
+		}
+	}
+	if at < 0 || wire[at] != 3 {
+		t.Fatalf("no byte of %x is the second key", wire)
+	}
+	wire[at] = 2
+	return wire
 }
 
 // pythonVTMapKeyedWire writes a map whose entries carry the keys given,

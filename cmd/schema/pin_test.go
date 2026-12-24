@@ -69,15 +69,15 @@ func TestPinWritesAPathGoCanResolve(t *testing.T) {
 
 	// Every v3 tag cut before the /v3 module move carries a go.mod naming /v2:
 	// no path resolves it, under any spelling Go reads as the same tag. That
-	// is v3.0.0 to v3.0.4 now; with no boundary set, every v3
-	// tag. And no version with build metadata resolves at all (schema has a
+	// is v3.0.0 to v3.0.14 (internal/modulemove.FirstV3ModuleTag is
+	// v3.0.15). And no version with build metadata resolves at all (schema has a
 	// go.mod at every major). Each refusal leaves the adopter's file byte for
 	// byte as it was, with its mode, and leaves no other file behind.
 	info, err := os.Stat(filepath.Join(p, "generate.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, v := range []string{"v3.0.0", "v3.0.1", "v3.0.2", "v3.0.3", "v3.0.4", "v3.1.0", "v3.1.0-rc.1", "v3.0.0+incompatible", "v3.0.2+incompatible", "v3.0.2+build.7", "v3.0.3+incompatible", "v2.9.0+incompatible"} {
+	for _, v := range []string{"v3.0.0", "v3.0.1", "v3.0.2", "v3.0.3", "v3.0.4", "v3.0.14", "v3.0.15-rc.1", "v3.0.0+incompatible", "v3.0.2+incompatible", "v3.0.2+build.7", "v3.0.3+incompatible", "v2.9.0+incompatible"} {
 		msg, status := runFail(t, bin, "pin", v, p)
 		if status != 1 {
 			t.Fatalf("pin %s exit %d, want 1\n%s", v, status, msg)

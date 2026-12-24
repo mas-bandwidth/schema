@@ -10,7 +10,7 @@ def self.run(manifest, outdir)
     pkg = RubyConformance.unit_package(unit)
     cls = RubyConformance.root_class(unit, root)
     if pkg.nil? || cls.nil? || !RubyConformance.fixed_carried?(pkg, cls) || !cls.respond_to?(:block_begin_from)
-      RubyConformance.absent(outdir, case_name, 'unit not generated for ruby')
+      RubyConformance.no_codec(outdir, case_name)
       next
     end
     value = RubyConformance.load_or_fresh(cls, wire)

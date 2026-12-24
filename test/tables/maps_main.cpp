@@ -1283,13 +1283,21 @@ struct TextBudget
 {
     int64_t seen;
     int64_t refuse_from; // 0 = never refuse
+    int64_t refuse_bytes; // an allocation smaller than this is never refused
+    int64_t last_bytes; // what the last allocation asked for
+    int64_t refused; // the allocations refused
 };
 
 static void * text_budget_alloc( void * context, int64_t bytes )
 {
     TextBudget * budget = (TextBudget *) context;
     budget->seen++;
-    if ( budget->refuse_from > 0 && budget->seen >= budget->refuse_from ) { return NULL; }
+    budget->last_bytes = bytes;
+    if ( budget->refuse_from > 0 && budget->seen >= budget->refuse_from && bytes >= budget->refuse_bytes )
+    {
+        budget->refused++;
+        return NULL;
+    }
     return calloc( 1, (size_t) bytes );
 }
 
@@ -1310,10 +1318,11 @@ static void build_loadouts_text( char * text, int64_t capacity, int32_t count, i
 }
 
 // the nodes one arena segment holds, MEASURED: allocate until the allocator is
-// asked for a second segment, and answer with what the first one took
-static int64_t nodes_per_segment()
+// asked for a second segment, and answer with what the first one took and the
+// bytes that second segment asked for
+static int64_t nodes_per_segment( int64_t & segment_bytes )
 {
-    TextBudget probe = { 0, 0 };
+    TextBudget probe = { 0, 0, 0, 0, 0 };
     TableAllocator counting;
     counting.alloc = text_budget_alloc;
     counting.free = text_budget_free;
@@ -1327,12 +1336,14 @@ static int64_t nodes_per_segment()
         if ( fb.Alloc<ShipConfig>().null() ) { return 0; }
         nodes++;
     }
+    segment_bytes = probe.last_bytes;
     return probe.seen > first ? nodes : 0;
 }
 
 static void test_text_allocation_refusals()
 {
-    const int64_t fill = nodes_per_segment();
+    int64_t segment_bytes = 0;
+    const int64_t fill = nodes_per_segment( segment_bytes );
     CHECK( fill > 4096 ); // a segment holds far more than the headroom left below
     if ( fill <= 4096 ) { return; }
 
@@ -1346,7 +1357,10 @@ static void test_text_allocation_refusals()
     int64_t length = 0;
     build_loadouts_text( text, capacity, 4096, length );
 
-    TextBudget budget = { 0, 0 };
+    // the reader's own scratch (the set of keys it has met) comes from the same
+    // allocator and is not refused: this row is about the ARENA's refusal, and
+    // a refused key set would stop the read before the arena was ever asked
+    TextBudget budget = { 0, 0, segment_bytes, 0, 0 };
     TableAllocator pair;
     pair.alloc = text_budget_alloc;
     pair.free = text_budget_free;
@@ -1370,7 +1384,7 @@ static void test_text_allocation_refusals()
         CHECK( r.refuse_reason != ok );
         CHECK( r.refuse_reason != out_of_range ); // an arena refusal is not a key over its bound
     }
-    CHECK( budget.seen > before ); // the read did reach the allocator, or this proves nothing
+    CHECK( budget.refused > 0 ); // the read did ask for the segment, or this proves nothing
     free( text );
 }
 

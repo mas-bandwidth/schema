@@ -869,7 +869,7 @@ public final class MixedPickupEventVariable {
             java.lang.StringBuilder b, TableVariable.NodeGraph graph, Value v, int depth) {
         if (depth > TableJson.In.MAX_JSON_DEPTH) {
             throw new TableJson.Refused(
-                    "a container past the cap: the write counts every container the read does");
+                    "a container past the depth cap, counted as the read counts it");
         }
         b.append('{');
         boolean empty = jsonFieldsBody(b, graph, v, depth + 1, true);

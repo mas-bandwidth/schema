@@ -178,6 +178,9 @@ type unionCorpusUnit struct {
 // `--out <dir>`.
 var jsGenerateLine = regexp.MustCompile(`generate --lang js --out \S+ (.+)$`)
 
+// jsLiteralVariable is a make variable assigned one literal word.
+var jsLiteralVariable = regexp.MustCompile(`(?m)^([A-Z][A-Z0-9_]*)[ \t]*[:?]?=[ \t]*([^\s$#]+)$`)
+
 // jsUnionDerived maps an input the make wiring derives under build/ to the
 // checked-in source it is made from. A build/ input missing here fails the
 // test rather than leaving its unions out.
@@ -203,6 +206,16 @@ func jsUnionCorpus(t *testing.T) []unionCorpusUnit {
 		mks = append(mks, m...)
 	}
 	sort.Strings(mks)
+	vars := map[string]string{} // $(NAME) to its word, over the whole wiring
+	for _, mk := range append([]string{repoPath("Makefile")}, mks...) {
+		text, err := os.ReadFile(mk)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, v := range jsLiteralVariable.FindAllStringSubmatch(string(text), -1) {
+			vars["$("+v[1]+")"] = v[2]
+		}
+	}
 	seen := map[string]bool{}
 	var out []unionCorpusUnit
 	for _, mk := range mks {
@@ -246,6 +259,9 @@ func jsUnionCorpus(t *testing.T) []unionCorpusUnit {
 					break
 				}
 				tok = strings.TrimSuffix(tok, ";")
+				for name, value := range vars {
+					tok = strings.ReplaceAll(tok, name, value)
+				}
 				if strings.Contains(tok, "$") {
 					t.Fatalf("%s: a js generate input the test cannot resolve: %q in %q", mk, tok, full)
 				}

@@ -45,8 +45,8 @@
 // datapath that quietly stopped reaching the reader cannot pass; and it pins
 // the NAME per region of the header: every flip of a reserved byte refuses as
 // framing damage (the Dart leg's wire_damaged, the spec's reserved_not_zero),
-// every flip of the header hash refuses layout_newer (the spec's
-// layout_unknown: a hash no lineage entry holds), and every flip of the layout
+// every flip of the header hash refuses layout_unknown (a hash no lineage entry
+// holds; layout_newer is retired, §5.3 step 5), and every flip of the layout
 // length or a layout byte refuses layout_damaged (the spec's
 // layout_malformed).
 //
@@ -224,7 +224,7 @@ void main() {
         want = 'refusal:wire_damaged';
         reservedN++;
       } else if (i >= hashAt && i < fixed.TableFixedLimits.headerBytes) {
-        want = 'refusal:layout_newer';
+        want = 'refusal:layout_unknown';
         hashN++;
       } else if (i >= fixed.TableFixedLimits.headerBytes && i < layoutEnd) {
         want = 'refusal:layout_damaged';
@@ -289,8 +289,7 @@ void main() {
   );
   check(
     hashN == 64 && hashNamed == hashN,
-    'every header-hash flip refuses layout_newer (the spec\'s '
-    'layout_unknown): $hashNamed of $hashN',
+    'every header-hash flip refuses layout_unknown: $hashNamed of $hashN',
   );
   check(
     layoutN == (4 + layoutLen) * 8 && layoutNamed == layoutN,

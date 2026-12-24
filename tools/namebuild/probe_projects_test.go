@@ -3,6 +3,7 @@ package namebuild
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -93,4 +94,19 @@ func TestProbeProjectsBuildTableOutput(t *testing.T) {
 			t.Errorf("javac runs with the default source path, so ./System.java and ./probe.java are read as classes of the default package: %s", javac)
 		}
 	})
+}
+
+// TestReadCaseFindsTheHolder: the probe calls into the file that declares
+// Holder, whatever it is named: n_rust_glob_12 renames its files, and every
+// probe was built against an Other.schema it does not have.
+func TestReadCaseFindsTheHolder(t *testing.T) {
+	t.Parallel()
+	c, err := ReadCase(filepath.Join("..", "..", "testdata", "name-buildability", "n_rust_glob_12"))
+	if err != nil || !slices.Equal(c.Bases, []string{"Alpha", "Beta"}) || c.Pkg != "probe" {
+		t.Fatalf("n_rust_glob_12 read as %+v (%v), want Alpha then Beta, which declares Holder", c, err)
+	}
+	dir, _ := buildProbe(t, "js", c)
+	if main := readProbe(t, dir, "zz_main.mjs"); !strings.Contains(main, `import * as o from "./Beta.js";`) {
+		t.Errorf("the JavaScript probe does not call into Beta:\n%s", main)
+	}
 }

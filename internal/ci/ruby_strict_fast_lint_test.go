@@ -73,7 +73,7 @@ func rubyStrictFastLintTree(t *testing.T, allDir string, rcPaths []string) strin
 	}
 	base = filepath.Join(base, "schema-ruby-strict-lint")
 	dir := rubyStrictFastLintTreeIn(t, base, allDir, rcPaths)
-	pruneRubyStrictLintTrees(base, dir, time.Now().Add(-14*24*time.Hour))
+	pruneRubyStrictLintTrees(base, dir, 14*24*time.Hour)
 	return dir
 }
 
@@ -125,13 +125,21 @@ func rubyStrictFastLintTreeIn(t *testing.T, base, allDir string, rcPaths []strin
 }
 
 // pruneRubyStrictLintTrees removes the directories under base, other than keep,
-// last changed before cutoff. Best effort: a directory in use by another job
-// that is this old is one no job has wanted for weeks.
-func pruneRubyStrictLintTrees(base, keep string, cutoff time.Time) {
+// last changed more than age before the newest one under base: the directories'
+// own times, so no clock is read. Best effort: a directory in use by another
+// job that is this old is one no job has wanted for weeks.
+func pruneRubyStrictLintTrees(base, keep string, age time.Duration) {
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		return
 	}
+	var newest time.Time
+	for _, e := range entries {
+		if info, err := e.Info(); err == nil && e.IsDir() && info.ModTime().After(newest) {
+			newest = info.ModTime()
+		}
+	}
+	cutoff := newest.Add(-age)
 	for _, e := range entries {
 		p := filepath.Join(base, e.Name())
 		if p == keep || !e.IsDir() {
@@ -209,12 +217,30 @@ func TestRubyStrictFastLintTreeIsNamedByItsBytes(t *testing.T) {
 		t.Fatal("a smaller file set landed in the old directory")
 	}
 	// pruning removes what is old and keeps what it is told to
-	old := time.Now().Add(-30 * 24 * time.Hour)
-	if err := os.Chtimes(d1, old, old); err != nil {
+	d3 := rubyStrictFastLintTreeIn(t, base, all, paths)
+	newest := time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC)
+	entries, err := os.ReadDir(base)
+	if err != nil {
 		t.Fatal(err)
 	}
-	pruneRubyStrictLintTrees(base, "", time.Now().Add(-14*24*time.Hour))
+	for _, e := range entries {
+		at := newest
+		if filepath.Join(base, e.Name()) == d1 {
+			at = newest.Add(-30 * 24 * time.Hour)
+		}
+		if err := os.Chtimes(filepath.Join(base, e.Name()), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pruneRubyStrictLintTrees(base, d1, 14*24*time.Hour)
+	if _, err := os.Stat(d1); err != nil {
+		t.Fatalf("pruning removed the tree it was told to keep: %v", err)
+	}
+	pruneRubyStrictLintTrees(base, "", 14*24*time.Hour)
 	if _, err := os.Stat(d1); !os.IsNotExist(err) {
 		t.Fatalf("an old lint tree survived pruning: %v", err)
+	}
+	if _, err := os.Stat(d3); err != nil {
+		t.Fatalf("pruning removed a tree as new as the newest: %v", err)
 	}
 }

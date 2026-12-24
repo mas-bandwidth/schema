@@ -2061,10 +2061,11 @@ public final class TableVariable {
         }
         for (int i = 0; i < out.length; i++) {
             int o = i * 4;
-            out[i] = (raw[o] & 0xff)
-                    | ((raw[o + 1] & 0xff) << 8)
-                    | ((raw[o + 2] & 0xff) << 16)
-                    | ((raw[o + 3] & 0xff) << 24);
+            out[i] =
+                    (raw[o] & 0xff)
+                            | ((raw[o + 1] & 0xff) << 8)
+                            | ((raw[o + 2] & 0xff) << 16)
+                            | ((raw[o + 3] & 0xff) << 24);
         }
         return out;
     }
@@ -2084,14 +2085,15 @@ public final class TableVariable {
         }
         for (int i = 0; i < out.length; i++) {
             int o = i * 8;
-            out[i] = (raw[o] & 0xffL)
-                    | ((raw[o + 1] & 0xffL) << 8)
-                    | ((raw[o + 2] & 0xffL) << 16)
-                    | ((raw[o + 3] & 0xffL) << 24)
-                    | ((raw[o + 4] & 0xffL) << 32)
-                    | ((raw[o + 5] & 0xffL) << 40)
-                    | ((raw[o + 6] & 0xffL) << 48)
-                    | ((raw[o + 7] & 0xffL) << 56);
+            out[i] =
+                    (raw[o] & 0xffL)
+                            | ((raw[o + 1] & 0xffL) << 8)
+                            | ((raw[o + 2] & 0xffL) << 16)
+                            | ((raw[o + 3] & 0xffL) << 24)
+                            | ((raw[o + 4] & 0xffL) << 32)
+                            | ((raw[o + 5] & 0xffL) << 40)
+                            | ((raw[o + 6] & 0xffL) << 48)
+                            | ((raw[o + 7] & 0xffL) << 56);
         }
         return out;
     }

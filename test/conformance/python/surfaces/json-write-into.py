@@ -12,7 +12,7 @@ import locale
 import os
 import sys
 
-from _common import entries, read_bytes, root_class, write_bytes
+from _common import entries, no_codec, read_bytes, root_class, write_bytes
 
 
 def run(manifest, outdir):
@@ -32,6 +32,7 @@ def run(manifest, outdir):
         case, unit, root, wire = row[1:5]
         cls = root_class(unit, root)
         if cls is None:
-            raise RuntimeError(case + ": unit " + unit + " root " + root + " is not generated")
+            no_codec(outdir, case)
+            continue
         value = cls.load(read_bytes(wire))
         write_bytes(outdir, case, value.to_json().encode("utf-8"))

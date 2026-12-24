@@ -2191,8 +2191,7 @@ inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qre
     auto is_nan = []( uint32_t u ) -> bool { return ( u & 0x7fffffffu ) > 0x7f800000u; };
     auto is_finite = []( uint32_t u ) -> bool { return ( u & 0x7f800000u ) != 0x7f800000u; };
     auto is_zero = []( uint32_t u ) -> bool { return ( u & 0x7fffffffu ) == 0u; };
-    auto f32_lt = [&]( uint32_t a, uint32_t b ) -> bool
-    {
+    auto f32_lt = [&]( uint32_t a, uint32_t b ) -> bool {
         if ( is_nan( a ) || is_nan( b ) ) { return false; }
         if ( is_zero( a ) && is_zero( b ) ) { return false; }
         const uint32_t sa = a >> 31;
@@ -2204,8 +2203,7 @@ inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qre
     if ( !f32_lt( qmin, qmax ) || !qres_pos ) { return false; }
     if ( !is_finite( qmin ) || !is_finite( qmax ) ) { return false; }
 
-    auto unpack = []( uint32_t u, uint32_t & sign, int32_t & exp, uint32_t & sig )
-    {
+    auto unpack = []( uint32_t u, uint32_t & sign, int32_t & exp, uint32_t & sig ) {
         sign = u >> 31;
         const uint32_t raw_exp = ( u >> 23 ) & 0xffu;
         const uint32_t raw_frac = u & 0x7fffffu;
@@ -2220,8 +2218,7 @@ inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qre
             sig = 0x800000u | raw_frac;
         }
     };
-    auto pack_round = []( uint64_t sig, int32_t exp ) -> uint32_t
-    {
+    auto pack_round = []( uint64_t sig, int32_t exp ) -> uint32_t {
         while ( sig >= ( uint64_t( 1 ) << 27 ) )
         {
             const uint64_t sticky = sig & 1ull;
@@ -2287,9 +2284,15 @@ inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qre
         unpack( qmin ^ 0x80000000u, sb, eb, mb );
         if ( ea < eb )
         {
-            const uint32_t ts = sa; sa = sb; sb = ts;
-            const int32_t te = ea; ea = eb; eb = te;
-            const uint32_t tm = ma; ma = mb; mb = tm;
+            const uint32_t ts = sa;
+            sa = sb;
+            sb = ts;
+            const int32_t te = ea;
+            ea = eb;
+            eb = te;
+            const uint32_t tm = ma;
+            ma = mb;
+            mb = tm;
         }
         const int32_t shift = ea - eb;
         const uint64_t A = static_cast<uint64_t>( ma ) << 3;
@@ -2326,8 +2329,16 @@ inline bool TableMessageQuantization( uint32_t qmin, uint32_t qmax, uint32_t qre
         unpack( qres, sr, er, mr );
         (void) sd;
         (void) sr;
-        while ( md < 0x800000u ) { md <<= 1; ed--; }
-        while ( mr < 0x800000u ) { mr <<= 1; er--; }
+        while ( md < 0x800000u )
+        {
+            md <<= 1;
+            ed--;
+        }
+        while ( mr < 0x800000u )
+        {
+            mr <<= 1;
+            er--;
+        }
         const uint64_t num = static_cast<uint64_t>( md ) << 28;
         const uint64_t q = num / static_cast<uint64_t>( mr );
         const uint64_t rem = num % static_cast<uint64_t>( mr );

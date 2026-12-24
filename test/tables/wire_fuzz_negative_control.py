@@ -53,8 +53,8 @@ def main():
         source = Path("internal/codegen/cpptable/arena.go")
         # The graph checks this bound in counting, topological and reach passes.
         # Drop the same invariant in all three without touching out-of-range memory.
-        edits = [(f"if ( index - 1 >= (uint64_t) {lane}->count ) {{ {lane}->bad = true; return false; }}",
-                  f"if ( index - 1 >= (uint64_t) {lane}->count ) {{ return true; }} // NEGATIVE CONTROL: an unknown pointer's index is ignored")
+        edits = [(f"    if ( index - 1 >= (uint64_t) {lane}->count )\n    {{\n        {lane}->bad = true;\n        return false;\n    }}\n",
+                  f"    if ( index - 1 >= (uint64_t) {lane}->count ) {{ return true; }} // NEGATIVE CONTROL: an unknown pointer's index is ignored\n")
                  for lane in ("c", "k", "r")]
     else:
         raise RuntimeError(f"unknown control {name}")

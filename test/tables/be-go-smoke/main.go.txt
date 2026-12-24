@@ -1,0 +1,95 @@
+// The Go big-endian smoke's program (make conformance-big-endian-smoke): it
+// writes and reads two generated fixed roots. The target copies it to
+// build/be-go-smoke/main.go beside the units it imports; it is not a Go file
+// here because those units exist only under build/.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	i16 "github.com/mas-bandwidth/schema/v3/build/be-go-smoke/i16"
+	u "github.com/mas-bandwidth/schema/v3/build/be-go-smoke/uint"
+)
+
+func fail(what string) int {
+	fmt.Printf("FAIL %s\n", what)
+	return 1
+}
+
+func writeUint(path string) int {
+	v := u.UintWiden{Lead: 0x01020304, V: 0x0102, Trail: 2}
+	buf := make([]byte, 256)
+	n := u.UintWidenFixedSave([]u.UintWiden{v}, buf)
+	if n <= 0 {
+		return fail("write-uint")
+	}
+	if err := os.WriteFile(path, buf[:n], 0o644); err != nil {
+		return fail("write-uint")
+	}
+	fmt.Printf("wrote uint %d\n", n)
+	return 0
+}
+
+func checkUint(path string) int {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return fail("check-uint")
+	}
+	var v [1]u.UintWiden
+	plan := make([]u.TableFixedEntry, u.UintWidenFixedPlan.Count)
+	var report u.TableReport
+	if u.UintWidenFixedLoad(v[:], b, plan, &report) != 1 || v[0].Lead != 0x01020304 || v[0].V != 0x0102 || v[0].Trail != 2 {
+		return fail("check-uint")
+	}
+	fmt.Printf("checked uint\n")
+	return 0
+}
+
+func writeI16(path string) int {
+	v := i16.IntWiden{Lead: 1, V: 0x0102, Trail: 2}
+	buf := make([]byte, 256)
+	n := i16.IntWidenFixedSave([]i16.IntWiden{v}, buf)
+	if n <= 0 {
+		return fail("write-i16")
+	}
+	if err := os.WriteFile(path, buf[:n], 0o644); err != nil {
+		return fail("write-i16")
+	}
+	fmt.Printf("wrote i16 %d\n", n)
+	return 0
+}
+
+func checkI16(path string) int {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return fail("check-i16")
+	}
+	var v [1]i16.IntWiden
+	plan := make([]i16.TableFixedEntry, i16.IntWidenFixedPlan.Count)
+	var report i16.TableReport
+	if i16.IntWidenFixedLoad(v[:], b, plan, &report) != 1 || v[0].V != 0x0102 || v[0].Lead != 1 || v[0].Trail != 2 {
+		return fail("check-i16")
+	}
+	fmt.Printf("checked i16\n")
+	return 0
+}
+
+func main() {
+	if len(os.Args) != 3 {
+		os.Exit(fail("usage"))
+	}
+	cmd, path := os.Args[1], os.Args[2]
+	switch cmd {
+	case "write-uint":
+		os.Exit(writeUint(path))
+	case "check-uint":
+		os.Exit(checkUint(path))
+	case "write-i16":
+		os.Exit(writeI16(path))
+	case "check-i16":
+		os.Exit(checkI16(path))
+	default:
+		os.Exit(fail("unknown command"))
+	}
+}
