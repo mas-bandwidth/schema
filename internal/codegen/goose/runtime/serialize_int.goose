@@ -1,6 +1,6 @@
 // serialize_int.goose -- ranged integers and int_relative (STANDARD.md, int,
-// int64, int_relative; DESIGN.md (a), (c), (e)). Card serialize-goose-integers
-// fills this file.
+// int64, int_relative; DESIGN.md (a), (c), (e)). Primitives: serialize_int,
+// serialize_int64, serialize_int_relative, and the bits_required helpers.
 
 import std;
 import .serialize_stream;
@@ -105,16 +105,16 @@ fn serialize_int_relative(s: WriteStream&, previous: i32, current: i32) -> bool 
     serialize_write_check(s, serialize_int_relative_bits(difference));
     if !serialize_bool(s, difference == 1) { return false; }
     if difference == 1 { return true; }
-    if !serialize_bool(s, difference <= 6) { return false; }
-    if difference <= 6 { return serialize_int(s, difference as! i32, 2, 6); }
-    if !serialize_bool(s, difference <= 23) { return false; }
-    if difference <= 23 { return serialize_int(s, difference as! i32, 7, 23); }
-    if !serialize_bool(s, difference <= 280) { return false; }
-    if difference <= 280 { return serialize_int(s, difference as! i32, 24, 280); }
-    if !serialize_bool(s, difference <= 4377) { return false; }
-    if difference <= 4377 { return serialize_int(s, difference as! i32, 281, 4377); }
-    if !serialize_bool(s, difference <= 69914) { return false; }
-    if difference <= 69914 { return serialize_int(s, difference as! i32, 4378, 69914); }
+    if !serialize_bool(s, difference <= 5) { return false; }
+    if difference <= 5 { return serialize_int(s, difference as! i32, 2, 5); }
+    if !serialize_bool(s, difference <= 21) { return false; }
+    if difference <= 21 { return serialize_int(s, difference as! i32, 6, 21); }
+    if !serialize_bool(s, difference <= 277) { return false; }
+    if difference <= 277 { return serialize_int(s, difference as! i32, 22, 277); }
+    if !serialize_bool(s, difference <= 4373) { return false; }
+    if difference <= 4373 { return serialize_int(s, difference as! i32, 278, 4373); }
+    if !serialize_bool(s, difference <= 69909) { return false; }
+    if difference <= 69909 { return serialize_int(s, difference as! i32, 4374, 69909); }
     return serialize_bits(s, current as! u32, 32);
 }
 fn serialize_int_relative(s: ReadStream&, previous: i32, current: i32&) -> bool {
@@ -130,27 +130,27 @@ fn serialize_int_relative(s: ReadStream&, previous: i32, current: i32&) -> bool 
     } else {
         if !serialize_bool(s, flag) { return false; }
         if flag {
-            if !serialize_int(s, difference, 2, 6) { return false; }
+            if !serialize_int(s, difference, 2, 5) { return false; }
             reconstructed = (previous as! u32) + (difference as! u32);
         } else {
             if !serialize_bool(s, flag) { return false; }
             if flag {
-                if !serialize_int(s, difference, 7, 23) { return false; }
+                if !serialize_int(s, difference, 6, 21) { return false; }
                 reconstructed = (previous as! u32) + (difference as! u32);
             } else {
                 if !serialize_bool(s, flag) { return false; }
                 if flag {
-                    if !serialize_int(s, difference, 24, 280) { return false; }
+                    if !serialize_int(s, difference, 22, 277) { return false; }
                     reconstructed = (previous as! u32) + (difference as! u32);
                 } else {
                     if !serialize_bool(s, flag) { return false; }
                     if flag {
-                        if !serialize_int(s, difference, 281, 4377) { return false; }
+                        if !serialize_int(s, difference, 278, 4373) { return false; }
                         reconstructed = (previous as! u32) + (difference as! u32);
                     } else {
                         if !serialize_bool(s, flag) { return false; }
                         if flag {
-                            if !serialize_int(s, difference, 4378, 69914) { return false; }
+                            if !serialize_int(s, difference, 4374, 69909) { return false; }
                             reconstructed = (previous as! u32) + (difference as! u32);
                         } else {
                             if !serialize_bits(s, reconstructed, 32) { return false; }
@@ -165,11 +165,11 @@ fn serialize_int_relative(s: ReadStream&, previous: i32, current: i32&) -> bool 
         return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE);
     }
     // The absolute tier is canonical too: a current in the domain, above
-    // previous and no more than 69914 above it has a bounded encoding, so the
+    // previous and no more than 69909 above it has a bounded encoding, so the
     // absolute one is refused as NON_CANONICAL. The domain rule above runs
     // first, and the difference is taken only once current > previous holds,
     // so it cannot wrap (STANDARD.md, int_relative).
-    if absolute && reconstructed - (previous as! u32) <= 69914 {
+    if absolute && reconstructed - (previous as! u32) <= 69909 {
         return serialize_fail(s, SERIALIZE_ERROR_NON_CANONICAL);
     }
     current = reconstructed as! i32;
@@ -187,24 +187,24 @@ fn serialize_int_relative_bits(difference: u32) -> i64 {
     var bits: i64 = 1;
     if difference != 1 {
         bits += 1;
-        if difference <= 6 {
-            bits += 3;
+        if difference <= 5 {
+            bits += 2;
         } else {
             bits += 1;
-            if difference <= 23 {
-                bits += 5;
+            if difference <= 21 {
+                bits += 4;
             } else {
                 bits += 1;
-                if difference <= 280 {
-                    bits += 9;
+                if difference <= 277 {
+                    bits += 8;
                 } else {
                     bits += 1;
-                    if difference <= 4377 {
-                        bits += 13;
+                    if difference <= 4373 {
+                        bits += 12;
                     } else {
                         bits += 1;
-                        if difference <= 69914 {
-                            bits += 17;
+                        if difference <= 69909 {
+                            bits += 16;
                         } else {
                             bits += 32;
                         }

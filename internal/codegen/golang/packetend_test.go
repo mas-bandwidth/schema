@@ -136,7 +136,7 @@ func TestNestedPacketEnd(t *testing.T) {
 func runGoProbe(t *testing.T, root string, files map[string][]byte, probe string) {
 	t.Helper()
 	runtime := slowtest.SerializeGo(t, root)
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["probe_test.go"] = []byte(probe)
 	dir := t.TempDir()
 	for name, data := range files {

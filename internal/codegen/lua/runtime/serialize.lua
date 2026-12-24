@@ -8,7 +8,7 @@
 
     A bitpacking serializer, wire compatible with the C++ serialize library and
     serialize.go: the same values produce the same bytes. The wire format is
-    STANDARD.md (vendored verbatim), format version 2.0. DESIGN.md is the
+    STANDARD.md (vendored verbatim), format version 2.1. DESIGN.md is the
     design; its section (a) lists every name this table carries.
 
         local serialize = require("serialize")

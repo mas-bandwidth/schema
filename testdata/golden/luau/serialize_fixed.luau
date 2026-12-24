@@ -6,7 +6,7 @@
 -- whole-unit bounds. The encoding is an offset encoding over the RAW (scaled)
 -- bounds, byte identical to serializeInt64 / serializeInt128 of the raw value
 -- over the raw bounds (STANDARD.md fixed; mas-bandwidth/serialize (C++)
--- fixedPointParams64/128 and SerializeFixed64/128, v2.1.4).
+-- fixedPointParams64/128 and SerializeFixed64/128, v2.3.0).
 --
 -- The helpers this family needs — bitsRequired64 and the Uint128 pair
 -- arithmetic — come from serialize_bits and serialize_int128, so the design's

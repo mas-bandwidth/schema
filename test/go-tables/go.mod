@@ -12,7 +12,7 @@ require (
 	tblv2 v0.0.0
 )
 
-require github.com/mas-bandwidth/serialize.go/v2 v2.0.0
+require github.com/mas-bandwidth/serialize.go/v2 v2.2.0
 
 // the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)
 require github.com/mas-bandwidth/schema/v3 v3.0.0

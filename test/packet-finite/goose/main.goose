@@ -1,5 +1,5 @@
 // Verify SPEC §4.3's finite float rule on the Goose packet target, against
-// serialize.goose v2.1.1: test/packet-finite/go/main.go's vectors. Every
+// serialize.goose v2.2.0: test/packet-finite/go/main.go's vectors. Every
 // shape of test/packet-finite/Finite.schema must refuse a NaN or an infinity
 // on write and on read as non_finite_float, and carry negative zero, the
 // subnormals and the largest finite value bit exact.

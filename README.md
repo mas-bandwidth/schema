@@ -94,9 +94,8 @@ schema version
 
 This builds the head of `main`, where every release is tagged. Nothing else is
 needed: no `make`, no generated files, no other toolchain. `schema version`
-prints the Go module version, which ends in the commit it was built from. Do
-not use `@latest`: the module path still ends in `/v2`, so Go resolves it to
-v2.5.0 rather than the newest release.
+prints the Go module version, which ends in the commit it was built from. `@latest`
+in place of `@main` builds the newest release instead.
 
 **Prebuilt binaries.** From the first release after v3.0.1, every
 [release](https://github.com/mas-bandwidth/schema/releases) carries

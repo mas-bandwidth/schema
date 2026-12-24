@@ -22,14 +22,16 @@
     The whole of the arithmetic is float32, emulated by fround after EVERY
     step (STANDARD.md, "This arithmetic is float32", "The reader's arithmetic
     is pinned the same way"; DESIGN.md (e)). fround, the float32 rounding of a
-    double, is the float card's, owned here because that file had not landed
-    when this card ran; it implements the write rule followed by the read rule
-    of DESIGN.md (e) (round to nearest, ties to even; overflow to infinity;
-    below the float32 normal range, subnormals and signed zero).
+    double, is the float family's (serialize_float.lua), shared with the raw
+    float path so the edge table pins the same function the wire uses.
 ]]
 
 local stream = require("serialize_stream")
 local bits = require("serialize_bits")
+
+-- The float family owns float32 rounding (DESIGN.md (e)); reach it through the
+-- stream loader, which caches the module the raw float path also uses.
+local fround = stream.family("float", "serializeCompressedFloat").fround
 
 local VALUE_OUT_OF_RANGE = stream.Refusal.ValueOutOfRange
 local NON_FINITE_FLOAT = stream.Refusal.NonFiniteFloat
@@ -38,111 +40,10 @@ local PANIC_DECODE = "serialize: compressed float declaration's top decode min +
 local PANIC_PRECOMPUTED = "serialize: precomputed compressed float constants must be exactly what "
   .. "CompressedFloatParams derives"
 
-local pack = string.pack
-local unpack = string.unpack
 local math_type = math.type
 local math_ceil = math.ceil
 local math_floor = math.floor
 local math_tointeger = math.tointeger
-
--- f32ToDouble(bits32): widen a float32 pattern to the double with the same
--- value (DESIGN.md (e), "Read"). A subnormal float32 with mantissa m32 is
--- m32 * 2^-149: the double renormalizes it, so the double exponent is
--- 874 + (position of m32's top bit) and its mantissa is the remaining 52 bits.
-local function f32ToDouble(bits32)
-  local s = (bits32 >> 31) & 1
-  local e32 = (bits32 >> 23) & 0xFF
-  local m32 = bits32 & 0x7FFFFF
-  local e64, m64
-  if e32 == 0 then
-    if m32 == 0 then
-      e64, m64 = 0, 0
-    else
-      local bitpos = 0
-      local t = m32
-      while t > 0 do t = t >> 1; bitpos = bitpos + 1 end
-      bitpos = bitpos - 1
-      e64 = 874 + bitpos
-      m64 = (m32 << (52 - bitpos)) & 0xFFFFFFFFFFFFF
-    end
-  elseif e32 == 0xFF then
-    e64 = 0x7FF
-    m64 = m32 << 29
-  else
-    e64 = e32 + 896
-    m64 = m32 << 29
-  end
-  local bits64 = (s << 63) | (e64 << 52) | m64
-  return unpack("<d", pack("<i8", bits64))
-end
-
--- fround(x): the float32 rounding of a double, as a double. Empty the write
--- rule of DESIGN.md (e): round to nearest, ties to even; magnitudes past the
--- float32 range become infinities; below the normal range, subnormals and
--- signed zero; a NaN that is not exactly a float32 becomes the quiet NaN with
--- its sign and its top 22 payload bits.
-local function fround(x)
-  local lo, hi = unpack("<I4I4", pack("<d", x))
-  local s = (hi >> 31) & 1
-  local e = (hi >> 20) & 0x7FF
-  local m = ((hi & 0xFFFFF) << 32) | lo
-  if e == 0x7FF then
-    if m == 0 then
-      if s == 1 then return -math.huge else return math.huge end
-    end
-    local m32
-    if (m & 0x1FFFFFFF) == 0 then
-      m32 = m >> 29
-    else
-      m32 = (m >> 30) | 0x400000
-    end
-    return f32ToDouble((s << 31) | (0xFF << 23) | m32)
-  end
-  if e == 0 then
-    if s == 1 then return -0.0 else return 0.0 end
-  end
-  local E = e - 1023
-  if E > 127 then
-    if s == 1 then return -math.huge else return math.huge end
-  end
-  local sig = 0x10000000000000 + m
-  if E >= -126 then
-    -- normal float32: keep 24 significant bits, round to nearest ties to even.
-    local half = 1 << 28
-    local mask = 0x1FFFFFFF
-    local r = sig & mask
-    local q = sig >> 29
-    if r > half then q = q + 1 elseif r == half then
-      if (q & 1) == 1 then q = q + 1 end
-    end
-    if q == 0x1000000 then
-      if E == 127 then
-        if s == 1 then return -math.huge else return math.huge end
-      end
-      return f32ToDouble((s << 31) | ((E + 128) << 23))
-    end
-    return f32ToDouble((s << 31) | ((E + 127) << 23) | (q - 0x800000))
-  else
-    -- subnormal float32: value = frac * 2^-149, frac < 2^23. shift = 926 - e
-    -- gives frac = round(sig >> shift). Below 2^-150 (shift > 53) the value
-    -- rounds to signed zero.
-    local shift = 926 - e
-    if shift > 53 then
-      if s == 1 then return -0.0 else return 0.0 end
-    end
-    local mask = (1 << shift) - 1
-    local half = 1 << (shift - 1)
-    local r = sig & mask
-    local q = sig >> shift
-    if r > half then q = q + 1 elseif r == half then
-      if (q & 1) == 1 then q = q + 1 end
-    end
-    if q == 0x800000 then
-      return f32ToDouble((s << 31) | (1 << 23))
-    end
-    return f32ToDouble((s << 31) | q)
-  end
-end
 
 -- roundNumber(x, what): a finite float32 parameter or value. The wrong Lua
 -- type and a non-finite value after float32 rounding are both API misuse and
@@ -199,12 +100,13 @@ local function decode(s, iv, maxInt, delta, min)
   return true, v
 end
 
--- IMPLEMENTING.md, "The check model", and U9: on a write and a measure, a
--- declaration whose delta (max - min) or delta / res is not finite in float32
--- is write misuse, and traps, never clamped: (0, 1e38, 1e-38) would otherwise
--- clamp values to 4294967040 and send a field nobody declared. The top decode
--- min + delta is checked too (checkTopDecode). A read derives as the standard
--- says and refuses a non-finite decode at runtime, so these are write side.
+-- IMPLEMENTING.md, "The check model", U7 and U9: a declaration whose delta
+-- (max - min) or delta / res is not finite in float32 is never clamped:
+-- (0, 1e38, 1e-38) would otherwise clamp values to 4294967040 and carry a
+-- field nobody declared. The declaration check (compressed.check) refuses it:
+-- a write and a measure trap, a read refuses as value_out_of_range before any
+-- bit moves. The write side checks the top decode min + delta too
+-- (checkTopDecode); a read refuses a non-finite decode at runtime.
 local PANIC_DELTA = "serialize: compressed float declaration's delta max - min must be finite in float32"
 local PANIC_VALUES = "serialize: compressed float declaration's delta / resolution must be finite in float32"
 local function checkWriteDeclaration(min, max, res)
@@ -239,6 +141,9 @@ local compressed = {
     if not (fround(min) < fround(max)) or not (fround(resolution) > 0) then
       return PANIC_FLOAT_PARAMS
     end
+    local delta = fround(fround(max) - fround(min))
+    if not isFinite(delta) then return PANIC_DELTA end
+    if not isFinite(fround(delta / fround(resolution))) then return PANIC_VALUES end
     return nil
   end,
   checkValue = function(value)
@@ -296,9 +201,9 @@ local precomputed = {
   -- must be exactly what compressedFloatParams derives; anything else raises
   -- panicPrecomputedFloat (DESIGN.md (e)). delta must be exactly a float32.
   -- maxIntegerValue lies in [1, 4294967040], the uint32 range the
-  -- derivation clamps to, before bitsRequired sees it (IMPLEMENTING.md U16;
-  -- AUDIT-LEDGER 2026-10-27, lua M: 2^32 passed with bits 0 and 2^32 + 5 with
-  -- bits 3, because bitsRequired works over 32 bits). Returns the rule's
+  -- derivation clamps to, before bitsRequired sees it (IMPLEMENTING.md U16:
+  -- bitsRequired works over 32 bits, so 2^32 would otherwise pass with bits 0
+  -- and 2^32 + 5 with bits 3). Returns the rule's
   -- message, or nil.
   check = function(maxIntegerValue, bitsN, delta, min)
     local e = numberError(delta, "delta") or numberError(min, "min")

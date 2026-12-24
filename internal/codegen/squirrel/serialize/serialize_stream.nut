@@ -10,6 +10,10 @@
 // live here: any family's logic. A family module is required LAZILY, on the
 // first call that needs it (DESIGN.md (h)), and while its file is absent the
 // method raises "serialize: <method> not implemented".
+if (_intsize_ != 8 || _floatsize_ != 8) {
+  throw "serialize: refuses this VM: _intsize_ " + _intsize_ + " and _floatsize_ " + _floatsize_ +
+    ", the library needs 8 and 8 (Squirrel built sq64 with -DSQUSEDOUBLE; DESIGN.md (c))";
+}
 local _M = vargv[0];
 local require = vargv[1];
 
@@ -51,23 +55,6 @@ local refusalName = function(reason) {
 };
 _M.refusalName <- refusalName;
 
-// the family of every serialize method (DESIGN.md (h)): the method's arm lives
-// in src/serialize_<family>.nut as <module>.write / .read / .measure [method]
-local FAMILY = {
-  serializeBits = "bits", serializeBits64 = "bits", serializeBool = "bits",
-  serializeUint8 = "bits", serializeUint16 = "bits", serializeUint32 = "bits",
-  serializeUint64 = "bits", serializeAlign = "bits",
-  serializeInt = "int", serializeInt64 = "int",
-  serializeInt128 = "int128", serializeUint128 = "int128",
-  serializeFixed64 = "fixed", serializeFixed128 = "fixed",
-  serializeIntRelative = "int_relative",
-  serializeFloat = "float", serializeDouble = "float",
-  serializeCompressedFloat = "compressed_float",
-  serializeCompressedFloatPrecomputed = "compressed_float",
-  serializeBytes = "bytes", serializeString = "bytes",
-};
-_M.FAMILY <- FAMILY;
-
 // arm(kind, family, method): the family's arm for this stream kind, loaded on
 // first use. Absent file, or a file with no such arm: the not-implemented
 // error, raised in every stream state (misuse traps and missing code raises;
@@ -79,6 +66,11 @@ local arm = function(kind, family, method) {
   }
   return m[kind][method];
 };
+
+// ARMS: the arms already resolved, once per stream kind and family, so a
+// serialize call is a table lookup rather than a name build, a validation
+// walk, a load and two table tests (DESIGN.md (h), the lazy dispatch)
+local ARMS = { write = {}, read = {}, measure = {} };
 
 // a blob reports typeof "blob" (its _typeof), and is an instance of ::blob
 local isBlob = function(b) { return typeof b == "blob" && b instanceof ::blob; };
@@ -121,8 +113,21 @@ class Stream {
   }
 
   // _arm(family, method): this stream's arm of method, or the
-  // not-implemented error; every serialize method dispatches through it
-  function _arm(family, method) { return arm(_kind, family, method); }
+  // not-implemented error; every serialize method dispatches through it. The
+  // first call for a family resolves the arm and caches it for this kind, so
+  // later calls skip the loader, the name check and the module lookups.
+  function _arm(family, method) {
+    local byFamily = ARMS[_kind];
+    local arms = family in byFamily ? byFamily[family] : null;
+    if (arms == null) {
+      arms = {};
+      byFamily[family] <- arms;
+    }
+    if (method in arms) return arms[method];
+    local fn = arm(_kind, family, method);
+    arms[method] <- fn;
+    return fn;
+  }
 
   // --- the dispatch: every serialize method of serialize.go v2.0.0's
   // Stream, in serialize.js's spelling (DESIGN.md (a)) -------------------
@@ -160,9 +165,9 @@ class Stream {
 
   // serializeEnd(): the end of the top-level object (STANDARD.md end). On a
   // write or a measure it is a no-op returning true, emitting and costing
-  // nothing, whatever the stream's state (IMPLEMENTING.md U12; the stream's
-  // error() and flush still tell a failed write). ReadStream overrides it with
-  // the reader's end.
+  // nothing, whatever the stream's state (IMPLEMENTING.md U12; write and
+  // measure misuse traps and latches nothing, so error() stays null).
+  // ReadStream overrides it with the reader's end.
   function serializeEnd() { return true; }
 
   // serializeObject(object): object.serialize(stream) inline, no bytes of its
@@ -378,7 +383,6 @@ class MeasureStream extends Stream {
   function _putBytes(data, offset, n) { _bits += 8 * n; }
 }
 
-_M.Stream <- Stream;
 _M.WriteStream <- WriteStream;
 _M.ReadStream <- ReadStream;
 _M.MeasureStream <- MeasureStream;

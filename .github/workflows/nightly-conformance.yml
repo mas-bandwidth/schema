@@ -57,12 +57,12 @@ concurrency:
 env:
   # the nightly rule in the header: no go test -timeout under tools/pgroup
   PGROUP_GO_TEST_TIMEOUT: '0'
-  SERIALIZE_TAG: v2.1.6
-  SERIALIZE_C_TAG: v2.1.1
-  SERIALIZE_GO_TAG: v2.1.1
-  SERIALIZE_RS_TAG: v5.0.0
-  SERIALIZE_CS_TAG: v2.2.1
-  SERIALIZE_JS_TAG: v2.1.2
+  SERIALIZE_TAG: v2.3.0
+  SERIALIZE_C_TAG: v2.2.0
+  SERIALIZE_GO_TAG: v2.2.0
+  SERIALIZE_RS_TAG: v5.1.0
+  SERIALIZE_CS_TAG: v2.3.0
+  SERIALIZE_JS_TAG: v2.2.0
   # The harness is built with every leg's tag, because a target behind a tag
   # registers what it carries only in a binary built with it, and the claim
   # check refuses a leg it has no registration for rather than enforcing

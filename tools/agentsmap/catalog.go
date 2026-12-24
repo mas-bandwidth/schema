@@ -54,7 +54,6 @@ var catalog = []Entry{
 	page("tables", "table-wire corpora", "make check", "make check"),
 	page("test", "language test harnesses", "make test", "make test"),
 	page("testdata", "goldens, wire pins, conformance", "go test ./internal/goldens", "make update-goldens"),
-	e("third_party", "staged sibling libraries: serialize.py (docs/PORT-PYTHON.md)", "make python-serialize-test", "make python-serialize-test"),
 	e("tla", "bounded TLA models", "go test ./tools/tlcrun", "bash tla/run-tlc.sh"),
 	page("tools", "maintainer tools", "go test ./tools/...", "go test ./tools/..."),
 	e("working", "scratch; not normative", "none", "none"),

@@ -3,7 +3,7 @@
 // exact"), the Lobster row of make/checks/packet-finite.mk. The shapes are
 // test/packet-finite/Finite.schema's (Flat, Single32, Single64) and one
 // compressed float. Lobster's writers and readers place every float bit
-// through the vendored serialize.lobster v2.1.1, so the rule is the runtime's:
+// through the vendored serialize.lobster v2.2.0, so the rule is the runtime's:
 // a NaN or an infinity TRAPS on write (serialize_abort, exit 70) and is never
 // clamped, a read refuses it on the raw wire bits as non_finite_float, and
 // negative zero, the subnormals and the largest finite value ride bit exact.

@@ -64,8 +64,8 @@ func TestInlineBufferNames(t *testing.T) {
 // takes no such refusal.
 func TestSerializeMacrosAreRefusedAsDeclarations(t *testing.T) {
 	t.Parallel()
-	if len(serializeMacros) != 94 {
-		t.Fatalf("%d serialize.h macros, want the 94 serialize v2.1.6 defines", len(serializeMacros))
+	if len(serializeMacros) != 95 {
+		t.Fatalf("%d serialize.h macros, want the 95 serialize v2.3.0 defines", len(serializeMacros))
 	}
 	for _, name := range serializeMacros {
 		decl := checkerErrors(t, "package probe\n\nenum "+name+"\n{ A, B }\n\ntable T\n{\n    k "+name+"\n}\n")

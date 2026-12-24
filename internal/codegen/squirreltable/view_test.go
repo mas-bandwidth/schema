@@ -374,7 +374,7 @@ func runGoView(t *testing.T, root string, gu viewUnit) []string {
 		// the Go oracle's runtime is the one the module pins (go.mod), found
 		// the way the gotable probes find it
 		runtime := slowtest.SerializeGo(t, "../../../")
-		goMod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+		goMod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	}
 	writeFile(t, filepath.Join(dir, "go.mod"), []byte(goMod))
 

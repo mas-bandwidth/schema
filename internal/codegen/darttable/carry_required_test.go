@@ -241,7 +241,7 @@ func requiredDartGoPins(t *testing.T, u *ir.Unit, roots []string) map[string]str
 	dir := t.TempDir()
 	output := filepath.Join(dir, "pins.json")
 	runtime := slowtest.SerializeGo(t, "../../../")
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	var b strings.Builder
 	b.WriteString("package probe\nimport(\"encoding/hex\";\"encoding/json\";\"os\";\"testing\")\nfunc TestRequiredPins(t *testing.T){pins:=map[string]string{}\n")
 	for _, root := range roots {

@@ -197,7 +197,7 @@ go 1.26
 
 require (
 	github.com/mas-bandwidth/schema/v3 v3.0.0
-	github.com/mas-bandwidth/serialize.go/v2 v2.0.0
+	github.com/mas-bandwidth/serialize.go/v2 v2.2.0
 )
 replace github.com/mas-bandwidth/schema/v3 => %q
 replace github.com/mas-bandwidth/serialize.go/v2 => %q

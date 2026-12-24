@@ -3,7 +3,7 @@ module happytest
 go 1.23
 
 require (
-	github.com/mas-bandwidth/serialize.go/v2 v2.0.0
+	github.com/mas-bandwidth/serialize.go/v2 v2.2.0
 	happy v0.0.0
 )
 

@@ -188,7 +188,7 @@ func generate(compiler, corpus, out, runtime string) error {
 	if err := os.WriteFile(filepath.Join(abs, "main.go"), harness, 0644); err != nil {
 		return err
 	}
-	mod := fmt.Sprintf("module example.com/schema-go-hostile\n\ngo 1.26.0\n\nrequire (\n github.com/mas-bandwidth/schema/v3 v3.0.0\n github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\nreplace github.com/mas-bandwidth/schema/v3 => %q\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", filepath.ToSlash(root), filepath.ToSlash(runtime))
+	mod := fmt.Sprintf("module example.com/schema-go-hostile\n\ngo 1.26.0\n\nrequire (\n github.com/mas-bandwidth/schema/v3 v3.0.0\n github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\nreplace github.com/mas-bandwidth/schema/v3 => %q\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", filepath.ToSlash(root), filepath.ToSlash(runtime))
 	return os.WriteFile(filepath.Join(abs, "go.mod"), []byte(mod), 0644)
 }
 

@@ -34,7 +34,7 @@ func regionGoProbe(t *testing.T, u *ir.Unit, statements string) string {
 	}
 	maps.Copy(files, table)
 	runtime := slowtest.SerializeGo(t, "../../../")
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["region_test.go"] = []byte("package probe\nimport(\"encoding/hex\";\"testing\")\nfunc TestRegion(t *testing.T){\n" + statements + "\n}")
 	dir := t.TempDir()
 	for name, data := range files {

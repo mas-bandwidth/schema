@@ -1,6 +1,6 @@
 """The streams, the refusal list and the helpers of serialize.py.
 
-The wire is STANDARD.md, format version 2.0. Every name here that the package
+The wire is STANDARD.md, format version 2.1. Every name here that the package
 exports is listed in serialize/__init__.py; the rest is internal.
 
 The shape of the API is the family's: one serialize function per message,
@@ -33,7 +33,7 @@ from typing import Callable, Final, Generic, TypeGuard, TypeVar
 
 T = TypeVar("T")
 
-FORMAT_VERSION: Final = "2.0"
+FORMAT_VERSION: Final = "2.1"
 
 
 class Ref(Generic[T]):
@@ -129,9 +129,10 @@ M64: Final = (1 << 64) - 1
 
 # int_relative (STANDARD.md, "int_relative"): the domain and the tiers.
 RELATIVE_MAX: Final = INT32_MAX
-LAST_BOUNDED_MAX: Final = 69914
-# (flag count, low, high) for the bounded tiers, in ladder order
-_TIERS: Final = ((2, 2, 6), (3, 7, 23), (4, 24, 280), (5, 281, 4377), (6, 4378, 69914))
+LAST_BOUNDED_MAX: Final = 69909
+# (flag count, low, high) for the bounded tiers, in ladder order. Each holds
+# exactly a power of two values, so every payload pattern is in its tier.
+_TIERS: Final = ((2, 2, 5), (3, 6, 21), (4, 22, 277), (5, 278, 4373), (6, 4374, 69909))
 
 # the largest float32 below 2^32 (STANDARD.md, "compressed_float")
 COMPRESSED_FLOAT_VALUES_MAX: Final = 4294967040.0
@@ -572,10 +573,10 @@ class WriteStream(Stream):
 
     capacity is a multiple of 8 (IMPLEMENTING.md U1). An operation that does
     not fit the room left raises WriteMisuse before any bit of it is written
-    (U9, U10). flush() is required before data() (U11).
+    (U9, U10). flush() is required before data() and ends the write (U11).
     """
 
-    __slots__ = ("_capacity_bits", "_out", "_acc", "_held", "_bits")
+    __slots__ = ("_capacity_bits", "_out", "_acc", "_held", "_bits", "_ended")
 
     is_writing = True
     is_reading = False
@@ -588,8 +589,11 @@ class WriteStream(Stream):
         self._acc = 0
         self._held = 0
         self._bits = 0
+        self._ended = False
 
     def _room(self, n: int) -> None:
+        if self._ended:
+            raise WriteMisuse("WriteStream: a write after flush(), which ended the stream in a partial word")
         if self._bits + n > self._capacity_bits:
             raise WriteMisuse(
                 f"WriteStream: {n} bits do not fit the {self._capacity_bits - self._bits} bits left in the buffer"
@@ -735,9 +739,12 @@ class WriteStream(Stream):
     def flush(self) -> None:
         """Completes the stream (U11). Every writer calls it before data().
 
-        The held bits reach data() either way, so it moves nothing; it is the
-        family's completion point, and no write follows it.
+        The held bits reach data() either way, so it moves nothing. It ends the
+        write: after a flush that left a partial 64-bit word, a further write
+        is misuse and raises WriteMisuse.
         """
+        if self._bits & 63:
+            self._ended = True
 
     def data(self) -> bytes:
         """The stream: bytes_processed() bytes, the final byte's unused bits zero."""
@@ -936,8 +943,6 @@ class ReadStream(Stream):
                 if self._bit + n > self._nbits:
                     return self._fail(PAST_END)
                 offset = self._take(n)
-                if offset > hi - lo:
-                    return self._fail(VALUE_OUT_OF_RANGE)
                 current = previous + lo + offset
                 if current > RELATIVE_MAX or current <= previous:
                     return self._fail(VALUE_OUT_OF_RANGE)

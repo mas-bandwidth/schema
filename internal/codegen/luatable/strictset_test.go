@@ -193,7 +193,7 @@ func strictGoOracle(t *testing.T, u *ir.Unit, cases []strictCase) map[string]str
 	}
 	maps.Copy(goFiles, tables)
 	dir := t.TempDir()
-	goFiles["go.mod"] = []byte("module strictprobe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.1\n")
+	goFiles["go.mod"] = fmt.Appendf(nil, "module strictprobe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", slowtest.SerializeGo(t, filepath.Join("..", "..", "..")))
 	var roots []string
 	seen := map[string]bool{}
 	var body strings.Builder

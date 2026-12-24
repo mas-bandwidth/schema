@@ -121,7 +121,7 @@ func single64Wire(x uint64) []byte {
 	return rawWire(func(s *serialize.WriteStream) { s.SerializeBits64(&x, 64) })
 }
 
-// errWriteTrapped is the runtime's write-side refusal. serialize.go v2.1.1
+// errWriteTrapped is the runtime's write-side refusal. serialize.go v2.2.0
 // (IMPLEMENTING U9) traps write misuse by panicking at the call, before any bit
 // is written, as the C++ reference's asserts do; SPEC says a writer refuses a
 // non-finite float "the runtime asserts or fails". The generated flat form,

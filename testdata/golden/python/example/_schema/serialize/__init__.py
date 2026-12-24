@@ -1,4 +1,4 @@
-"""serialize.py: the serialize bit packer for Python, wire format 2.0.
+"""serialize.py: the serialize bit packer for Python, wire format 2.1.
 
 The public surface (IMPLEMENTING.md U15, "Exports beyond the reference
 operations"): the three streams and the Stream surface they share, Ref, the

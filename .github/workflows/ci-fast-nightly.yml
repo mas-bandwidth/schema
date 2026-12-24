@@ -200,12 +200,12 @@ concurrency:
 # sibling merging to main mid-day must not change what a schema commit proves.
 # The three files move together.
 env:
-  SERIALIZE_TAG: v2.1.6
-  SERIALIZE_C_TAG: v2.1.1
-  SERIALIZE_GO_TAG: v2.1.1
-  SERIALIZE_RS_TAG: v5.0.0
-  SERIALIZE_CS_TAG: v2.2.1
-  SERIALIZE_JS_TAG: v2.1.2
+  SERIALIZE_TAG: v2.3.0
+  SERIALIZE_C_TAG: v2.2.0
+  SERIALIZE_GO_TAG: v2.2.0
+  SERIALIZE_RS_TAG: v5.1.0
+  SERIALIZE_CS_TAG: v2.3.0
+  SERIALIZE_JS_TAG: v2.2.0
   # NIGHTLY RUNS HAVE NO TIMEOUT (the owner, 2026-11-16): no job here carries
   # timeout-minutes, and tools/pgroup lifts every go test -timeout to 0
   # (internal/ci/nightly_test.go).
@@ -409,8 +409,8 @@ jobs:
               generated/squirrel/*|generated/squirrel-*/*|generated/bench/squirrel/*|generated/bench/tables/squirrel/*|bench/squirrel/*|bench/tables/squirrel/*|test/squirrel/*|test/squirrel-*/*|test/conformance/squirrel/*|test/packet-*/squirrel/*|make/squirrel-*.mk) add_leg squirrel ;;
               internal/codegen/mootable/*|internal/codegen/moo/*|generated/moo/*|generated/moo-*/*|generated/bench/moo/*|generated/bench/tables/moo/*|bench/moo/*|bench/tables/moo/*|tables/cards/moo/*|test/moo/*|test/moo-*/*|test/conformance/moo/*|test/packet-*/moo/*|make/moo.mk|make/moo-*.mk) add_leg moo ;;
               generated/lobster/*|generated/lobster-*/*|generated/bench/lobster/*|generated/bench/tables/lobster/*|tables/cards/lobster/*|test/lobster/*|test/lobster-*/*|test/packet-*/lobster/*) add_leg lobster ;;
-              internal/codegen/pythontable/*|internal/codegen/python/*|third_party/serialize.py/*|generated/python/*|generated/python-*/*|generated/bench/python/*|generated/bench/tables/python/*|bench/python/*|bench/tables/python/*|tables/cards/python/*|test/python/*|test/python-*/*|test/conformance/python/*|test/packet-*/python/*|make/python.mk|make/python-*.mk) add_leg python ;;
-              internal/codegen/rubytable/*|internal/codegen/ruby/*|third_party/serialize.rb/*|generated/ruby/*|generated/ruby-*/*|generated/bench/ruby/*|generated/bench/tables/ruby/*|bench/ruby/*|bench/tables/ruby/*|tables/cards/ruby/*|test/ruby/*|test/ruby-*/*|test/conformance/ruby/*|test/packet-*/ruby/*|make/ruby.mk|make/ruby-*.mk) add_leg ruby ;;
+              internal/codegen/pythontable/*|internal/codegen/python/*|generated/python/*|generated/python-*/*|generated/bench/python/*|generated/bench/tables/python/*|bench/python/*|bench/tables/python/*|tables/cards/python/*|test/python/*|test/python-*/*|test/conformance/python/*|test/packet-*/python/*|make/python.mk|make/python-*.mk) add_leg python ;;
+              internal/codegen/rubytable/*|internal/codegen/ruby/*|generated/ruby/*|generated/ruby-*/*|generated/bench/ruby/*|generated/bench/tables/ruby/*|bench/ruby/*|bench/tables/ruby/*|tables/cards/ruby/*|test/ruby/*|test/ruby-*/*|test/conformance/ruby/*|test/packet-*/ruby/*|make/ruby.mk|make/ruby-*.mk) add_leg ruby ;;
             esac
           done <<EOF
           $files

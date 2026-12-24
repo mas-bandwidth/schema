@@ -120,7 +120,7 @@ func TestPythonEmptyUnitImportsUnderBothPins(t *testing.T) {
 		"past_end past_end: a short read",
 		"Player.name a lone surrogate",
 		"hello.json [1]",
-		"2.0",
+		"2.1",
 	}, "\n") + "\n"
 	for _, run := range []struct {
 		name string

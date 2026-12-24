@@ -12,6 +12,9 @@
 // range keeps plain arithmetic, where nothing can wrap (wide64 below).
 local _M = vargv[0];
 local require = vargv[1];
+local bits = require("serialize_bits");
+local validReadHolder = bits.validReadHolder;
+local bitlen64 = bits.bitlen64;
 
 local streams = require("serialize_stream");
 local int128 = require("serialize_int128");
@@ -39,22 +42,6 @@ local wide64 = function(min, max) {
   return min < 0 && max >= 0 && max > MAX64 + min;
 };
 
-// bitlen64(x): the number of bits needed to represent the unsigned 64-bit
-// value x (0 for zero, 64 when the top bit is set)
-local bitlen64 = function(x) {
-  if (x == 0) return 0;
-  if (x < 0) return 64;
-  local n = 1;
-  local v = x;
-  if (v >= 0x100000000) { n += 32; v = v >>> 32; }
-  if (v >= 0x10000) { n += 16; v = v >>> 16; }
-  if (v >= 0x100) { n += 8; v = v >>> 8; }
-  if (v >= 0x10) { n += 4; v = v >>> 4; }
-  if (v >= 0x4) { n += 2; v = v >>> 2; }
-  if (v >= 0x2) { n += 1; }
-  return n;
-};
-
 // bitsRequired32(min, max): the int range's width: zero when min == max, else
 // the bit length of the unsigned 32-bit span (STANDARD.md int; serialize.go
 // BitsRequired)
@@ -80,6 +67,7 @@ local measure = {};
 // the value is the range (STANDARD.md int). A value outside [min,max] is
 // write misuse: it traps and writes nothing (IMPLEMENTING.md U9; DESIGN.md (g)).
 write.serializeInt <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (min < INT32_MIN || max > INT32_MAX) throw PANIC_INT32;
   if (min > max) throw PANIC_MINMAX;
   local v = h.value;
@@ -97,7 +85,8 @@ write.serializeInt <- function(s, h, min, max) {
 // U16).
 read.serializeInt <- function(s, h, min, max) {
   if (s._error != null) return false;
-  if (min < INT32_MIN || max > INT32_MAX || min > max) return s._fail(SerializeError.ValueOutOfRange);
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
+  if (typeof min != "integer" || typeof max != "integer" || min < INT32_MIN || max > INT32_MAX || min > max) return s._fail(SerializeError.ValueOutOfRange);
   local bits = bitsRequired32(min, max);
   if (bits == 0) { h.value = min; return true; }
   if (!s._room(bits)) return false;
@@ -111,6 +100,7 @@ read.serializeInt <- function(s, h, min, max) {
 };
 
 measure.serializeInt <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (min < INT32_MIN || max > INT32_MAX) throw PANIC_INT32;
   if (min > max) throw PANIC_MINMAX;
   local v = h.value;
@@ -126,6 +116,7 @@ measure.serializeInt <- function(s, h, min, max) {
 // or fewer the offset is a single group; otherwise the low 32 bits are written
 // first, then the remaining bits - 32 high bits (STANDARD.md int64).
 write.serializeInt64 <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (min > max) throw PANIC_MINMAX;
   local v = h.value;
   if (v < min || v > max) return s._fail(SerializeError.ValueOutOfRange);
@@ -144,7 +135,8 @@ write.serializeInt64 <- function(s, h, min, max) {
 
 read.serializeInt64 <- function(s, h, min, max) {
   if (s._error != null) return false;
-  if (min > max) return s._fail(SerializeError.ValueOutOfRange);
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
+  if (typeof min != "integer" || typeof max != "integer" || min > max) return s._fail(SerializeError.ValueOutOfRange);
   local bits = bitsRequired64(min, max);
   if (bits == 0) { h.value = min; return true; }
   if (!s._room(bits)) return false;
@@ -169,6 +161,7 @@ read.serializeInt64 <- function(s, h, min, max) {
 };
 
 measure.serializeInt64 <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (min > max) throw PANIC_MINMAX;
   local v = h.value;
   if (v < min || v > max) return s._fail(SerializeError.ValueOutOfRange);

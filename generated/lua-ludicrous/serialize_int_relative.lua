@@ -21,6 +21,7 @@ local serializeStream = require("serialize_stream")
 
 local VALUE_OUT_OF_RANGE = serializeStream.Refusal.ValueOutOfRange
 local NON_CANONICAL = serializeStream.Refusal.NonCanonical
+local PAST_END = serializeStream.Refusal.PastEnd
 
 local mathtype = math.type
 local PANIC_INT_RELATIVE_DOMAIN = "serialize: int relative previous must be in [0,2147483647]"
@@ -34,14 +35,15 @@ local INT32_MIN = -2147483648
 local RANGE_MAX = 2147483647
 
 -- The bounded difference buckets (serialize.go stream.go intRelativeBuckets). Each
--- costs one signal bit plus the bits required for its [min,max] range; differences
--- past the last bucket fall back to an absolute 32-bit value.
+-- costs one signal bit plus its payload; differences past the last bucket fall back
+-- to an absolute 32-bit value. Each holds exactly 2^bits values (format 2.1), so
+-- every payload pattern is a difference in its range.
 local BUCKETS = {
-  { min = 2, max = 6, bits = 3 },
-  { min = 7, max = 23, bits = 5 },
-  { min = 24, max = 280, bits = 9 },
-  { min = 281, max = 4377, bits = 13 },
-  { min = 4378, max = 69914, bits = 17 },
+  { min = 2, max = 5, bits = 2 },
+  { min = 6, max = 21, bits = 4 },
+  { min = 22, max = 277, bits = 8 },
+  { min = 278, max = 4373, bits = 12 },
+  { min = 4374, max = 69909, bits = 16 },
 }
 
 -- The largest difference a bounded tier carries: the absolute tier starts one past it.
@@ -89,6 +91,22 @@ methods.write = function(stream, previous, current)
     return stream:_fail(VALUE_OUT_OF_RANGE)
   end
   local difference = current - previous
+  local bits = 1
+  if difference ~= 1 then
+    local matched = false
+    for _, b in ipairs(BUCKETS) do
+      bits = bits + 1
+      if difference <= b.max then
+        bits = bits + b.bits
+        matched = true
+        break
+      end
+    end
+    if not matched then bits = bits + 32 end
+  end
+  if stream._bits + bits > stream._numBits then
+    return stream:_fail(PAST_END)
+  end
   if not stream:_writeBits(difference == 1 and 1 or 0, 1) then return false end
   if difference == 1 then return true end
   for _, b in ipairs(BUCKETS) do
@@ -117,9 +135,8 @@ methods.read = function(stream, previous)
     if flag == 1 then
       local offset = stream:_readBits(b.bits)
       if offset == nil then return false end
-      if offset > b.max - b.min then
-        return stream:_fail(VALUE_OUT_OF_RANGE)
-      end
+      -- no payload is refused for its own value; only the reconstruction is
+      -- judged (STANDARD.md int_relative)
       return result(stream, previous, previous + b.min + offset)
     end
   end

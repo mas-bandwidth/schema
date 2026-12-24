@@ -42,8 +42,8 @@ func TestGooseVendoredSerializeIsThePin(t *testing.T) {
 			t.Fatalf("SERIALIZE_PIN line %d: unknown directive %q", n+1, line)
 		}
 	}
-	if repo != "https://github.com/mas-bandwidth/serialize.goose" || tag != "v2.1.1" || len(commit) != 40 || len(files) == 0 {
-		t.Fatalf("SERIALIZE_PIN names repository %q tag %q commit %q and %d files; want serialize.goose v2.1.1 at a full commit", repo, tag, commit, len(files))
+	if repo != "https://github.com/mas-bandwidth/serialize.goose" || tag != "v2.2.0" || len(commit) != 40 || len(files) == 0 {
+		t.Fatalf("SERIALIZE_PIN names repository %q tag %q commit %q and %d files; want serialize.goose v2.2.0 at a full commit", repo, tag, commit, len(files))
 	}
 	for name, want := range files {
 		b, err := os.ReadFile(filepath.Join("runtime", name))

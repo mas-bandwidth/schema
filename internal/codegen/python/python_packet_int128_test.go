@@ -370,7 +370,7 @@ func runInt128Oracle(t *testing.T, u *ir.Unit) ([]int128Case, []int128Forge) {
 			}
 		}
 	}
-	files["go.mod"] = []byte(fmt.Sprintf("module wide\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n",
+	files["go.mod"] = []byte(fmt.Sprintf("module wide\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n",
 		slowtest.SerializeGo(t, repoRoot(t))))
 	files["oracle_test.go"] = []byte(int128GoOracle(cases, hasNew))
 	writeTree(t, dir, files)

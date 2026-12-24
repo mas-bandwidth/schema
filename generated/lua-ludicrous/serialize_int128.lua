@@ -124,8 +124,17 @@ function U.mul(a, b)
   return { lo = lo, hi = hi & 0xffffffffffffffff }
 end
 
+-- A shift count is a non-negative integer; 128 or more shifts every bit out
+-- (serialize.go Uint128.Lsh/Rsh).
+local function checkShift(n)
+  if math_type(n) ~= "integer" or n < 0 then
+    error("serialize: a shift count must be a non-negative integer", 0)
+  end
+end
+
 function U.lsh(v, n)
-  n = n % 128
+  checkShift(n)
+  if n >= 128 then return { lo = 0, hi = 0 } end
   if n == 0 then return { lo = v.lo, hi = v.hi } end
   if n < 64 then
     return {
@@ -137,7 +146,8 @@ function U.lsh(v, n)
 end
 
 function U.rsh(v, n)
-  n = n % 128
+  checkShift(n)
+  if n >= 128 then return { lo = 0, hi = 0 } end
   if n == 0 then return { lo = v.lo, hi = v.hi } end
   if n < 64 then
     return {
@@ -169,7 +179,7 @@ function U.neg(v)
 end
 
 function U.divMod(x, y)
-  if U.isZero(y) then return { lo = 0, hi = 0 }, { lo = 0, hi = 0 } end
+  if U.isZero(y) then error("serialize: division by zero", 0) end
   local quotient = { lo = 0, hi = 0 }
   local remainder = { lo = 0, hi = 0 }
   local one = { lo = 1, hi = 0 }
@@ -246,7 +256,11 @@ function I.mul(a, b)
 end
 
 function I.divMod(x, y)
-  local q, r = U.divMod(I.uint128(x), I.uint128(y))
+  local ux = I.uint128(x)
+  if I.isNegative(x) then ux = U.neg(ux) end
+  local uy = I.uint128(y)
+  if I.isNegative(y) then uy = U.neg(uy) end
+  local q, r = U.divMod(ux, uy)
   if I.isNegative(x) ~= I.isNegative(y) then
     q = U.neg(q)
   end
@@ -293,6 +307,7 @@ function I.lsh(v, n)
 end
 
 function I.rsh(v, n)
+  checkShift(n)
   if n >= 128 then
     if I.isNegative(v) then
       return { lo = 0xffffffffffffffff, hi = 0xffffffffffffffff }
@@ -334,6 +349,10 @@ local function writeGroups128(s, offset, numBits)
 end
 
 local function readGroups128(s, numBits)
+  if s._bits + numBits > s._numBits then
+    s:_fail(PAST_END)
+    return nil
+  end
   if numBits <= 64 then
     local v = s:_readBits(numBits)
     if v == nil then return nil end
@@ -411,6 +430,9 @@ local uint128 = {
     return s:_writeBits(value.hi, 64)
   end,
   read = function(s)
+    if s._bits + 128 > s._numBits then
+      return s:_fail(PAST_END)
+    end
     local lo = s:_readBits(64)
     if lo == nil then return false end
     local hi = s:_readBits(64)

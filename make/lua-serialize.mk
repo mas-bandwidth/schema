@@ -11,8 +11,8 @@
 # files to that pin and the pin to these two variables.
 
 LUA_SERIALIZE_REPO   := https://github.com/mas-bandwidth/serialize.lua
-SERIALIZE_LUA_PIN    := v2.1.1
-SERIALIZE_LUA_COMMIT := 90e7c32695a891f6323f20878094dd992b768c3d
+SERIALIZE_LUA_PIN    := v2.2.0
+SERIALIZE_LUA_COMMIT := 2f3bc6a3ad7326b1c415cb5c9b2c1940b2b1cfbb
 SERIALIZE_LUA_DIR    ?= build/serialize.lua
 LUA_SERIALIZE_PIN    := internal/codegen/lua/runtime/SERIALIZE_PIN
 

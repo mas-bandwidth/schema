@@ -39,7 +39,7 @@ import (
 // are data, build output, vendored trees.
 var skipScanPrune = map[string]bool{
 	"testdata": true, "build": true, "dist": true, "bin": true,
-	"node_modules": true, "third_party": true, "working": true,
+	"node_modules": true, "working": true,
 }
 
 func walkGoFiles(root string, visit func(rel string, src []byte) error) error {

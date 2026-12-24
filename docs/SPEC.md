@@ -35,8 +35,8 @@ their own toolchain:
 | Lua | [serialize.lua](https://github.com/mas-bandwidth/serialize.lua) |
 | Luau | [serialize.luau](https://github.com/mas-bandwidth/serialize.luau) |
 | Moo | [serialize.moo](https://github.com/mas-bandwidth/serialize.moo), vendored at `internal/codegen/moo/runtime/` and emitted beside the generated modules |
-| Python | serialize.py, staged in this repository at `third_party/serialize.py/` and shipped inside each generated package |
-| Ruby | [serialize.rb](https://github.com/mas-bandwidth/serialize.rb), staged at `third_party/serialize.rb/` and vendored into each generated package |
+| Python | [serialize.py](https://github.com/mas-bandwidth/serialize.py), vendored at `internal/codegen/python/runtime/` and shipped inside each generated package |
+| Ruby | [serialize.rb](https://github.com/mas-bandwidth/serialize.rb), vendored at `internal/codegen/ruby/runtime/` and shipped inside each generated package |
 | Squirrel | [serialize.nut](https://github.com/mas-bandwidth/serialize.nut) |
 
 The runtimes are bit-for-bit wire compatible, pinned in CI with shared golden
@@ -1357,17 +1357,17 @@ it (§4.6).
   the reason `non_finite_float`, before the field is written. Every finite
   `float32` widens to `float64` exactly, so a backend that holds a `float32`
   in a wider cell may use the ordinary conversion. **Backend status:** C++
-  (serialize v2.1.6), C (serialize.c v2.1.1), Rust (serialize.rs v5.0.0),
-  JavaScript (serialize.js v2.1.2), Go (serialize.go v2.1.1), C#
-  (serialize.cs v2.2.1) and Squirrel (serialize.nut v2.1.2) enforce the rule
+  (serialize v2.3.0), C (serialize.c v2.2.0), Rust (serialize.rs v5.1.0),
+  JavaScript (serialize.js v2.2.0), Go (serialize.go v2.2.0), C#
+  (serialize.cs v2.3.0) and Squirrel (serialize.nut v2.2.1) enforce the rule
   through their serialize runtime,
   and Java, Dart and Elixir in their own generated float codecs. Lua
-  (serialize.lua v2.1.1) enforces it through its vendored serialize runtime:
+  (serialize.lua v2.2.0) enforces it through its vendored serialize runtime:
   a write traps naming `non_finite_float`, a read refuses with it. Luau
-  (serialize.luau v2.1.3) enforces it through its vendored serialize
+  (serialize.luau v2.2.0) enforces it through its vendored serialize
   runtime: a write traps naming the finite rule, a read refuses with
   `non_finite_float`. Python's and Ruby's generated writers refuse one with
-  `InvalidValue` naming the field, and their vendored serialize.py and serialize.rb refuse one
+  `InvalidValue` naming the field, and their vendored serialize.py v2.3.0 and serialize.rb v2.3.0 refuse one
   on read with `non_finite_float`. Every packet target enforces it. A
   *quantized* `float32` is a different field: its wire is the step index and
   not the pattern, per its row below. The table forms take the same rule

@@ -11,7 +11,7 @@ import (
 // skipDirs are trees that hold no recipe of this repository: vendored code,
 // build output, and fixtures that exist to be wrong.
 var skipDirs = map[string]bool{
-	".git": true, "third_party": true, "build": true, "node_modules": true,
+	".git": true, "build": true, "node_modules": true,
 	"testdata": true, "_build": true, "deps": true, "target": true,
 }
 

@@ -187,7 +187,7 @@ func t09Run(t *testing.T, schema, probe string) {
 	mod := "module probe\n\ngo 1.26\n"
 	if needSerialize {
 		runtime := slowtest.SerializeGo(t, "../../../")
-		mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+		mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	}
 	out := map[string][]byte{"go.mod": []byte(mod), "values_test.go": []byte(probe)}
 	maps.Copy(out, files)

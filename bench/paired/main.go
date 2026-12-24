@@ -781,7 +781,7 @@ func generateAndBuild(langs []string) error {
 				}
 			}
 		case "go":
-			if e := os.WriteFile("generated/bench/paired/go/go.mod", []byte("module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../../serialize.go\n"), 0644); e != nil {
+			if e := os.WriteFile("generated/bench/paired/go/go.mod", []byte("module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../../serialize.go\n"), 0644); e != nil {
 				return e
 			}
 			for _, wire := range []string{"table", "packet"} {

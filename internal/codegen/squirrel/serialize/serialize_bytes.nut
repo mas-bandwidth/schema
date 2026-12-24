@@ -24,6 +24,7 @@ local _M = vargv[0];
 local require = vargv[1];
 
 local E = require("serialize_stream").SerializeError;
+local bitlen64 = require("serialize_bits").bitlen64;
 
 local PANIC_BUFFER_SIZE = "serialize: string buffer size must be in [1,1<<31)";
 local PANIC_NOT_BLOB = "serialize: serializeBytes requires a blob";
@@ -56,13 +57,7 @@ local writeString = function(h) {
 // offset max - min. The string ranges here have min 0 and max below 2^31, so
 // the subtraction and the shifts stay in the number model (DESIGN.md (c)).
 local rangeBits = function(min, max) {
-  local x = max - min;
-  local bits = 0;
-  while (x > 0) {
-    bits++;
-    x = x >>> 1;
-  }
-  return bits;
+  return bitlen64(max - min);
 };
 
 // writeRange(s, value, min, max): the ranged-int prefix, value already known
@@ -75,9 +70,10 @@ local writeRange = function(s, value, min, max) {
   return true;
 };
 
-// readRange(s, min, max): a { ok, value } prefix read. The width is checked
-// before it reads, and an offset past the range is ValueOutOfRange after its
-// bits are counted, exactly as serialize.go's ReadStream.SerializeInt.
+// readRange(s, min, max): a prefix read, the table { ok = false } when it
+// refuses, otherwise the integer value. The width is checked before it reads, and an offset past the range is
+// ValueOutOfRange after its bits are counted, exactly as serialize.go's
+// ReadStream.SerializeInt.
 local readRange = function(s, min, max) {
   local bits = rangeBits(min, max);
   if (!s._room(bits)) return { ok = false };
@@ -86,7 +82,7 @@ local readRange = function(s, min, max) {
     s._fail(E.ValueOutOfRange);
     return { ok = false };
   }
-  return { ok = true, value = min + offset };
+  return min + offset;
 };
 
 local stringToBlob = function(str) {
@@ -190,7 +186,7 @@ local putBytes = function(s, data) {
   local n = data.len();
   if (!s._room(align + 8 * n)) return false;
   if (align > 0) s._put(0, align);
-  if (n > 0) s._putBytes(data, 0, n);
+  s._putBytes(data, 0, n);
   return true;
 };
 
@@ -235,7 +231,7 @@ local putString = function(s, h, bufferSize) {
   if (!writeRange(s, length, 0, bufferSize - 1)) return false;
   align = s.alignBits();
   if (align > 0) s._put(0, align);
-  if (length > 0) s._putBytes(bytes, 0, length);
+  s._putBytes(bytes, 0, length);
   return true;
 };
 
@@ -249,9 +245,8 @@ local putString = function(s, h, bufferSize) {
 local readString = function(s, h, bufferSize) {
   if (s.error() != null) return false;
   if (!bufferSizeIsValid(bufferSize) || typeof h != "table" || !("value" in h)) return s._fail(E.ValueOutOfRange);
-  local r = readRange(s, 0, bufferSize - 1);
-  if (!r.ok) return false;
-  local length = r.value;
+  local length = readRange(s, 0, bufferSize - 1);
+  if (typeof length == "table") return false;
   local align = s.alignBits();
   if (align > 0) {
     if (!s._room(align)) return false;

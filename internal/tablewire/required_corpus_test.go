@@ -78,7 +78,7 @@ func TestRequiredCorpusGeneratedGo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["oracle_test.go"] = []byte(fmt.Sprintf(`package probe
 import("bytes";"os";"path/filepath";"testing")
 func TestRequiredPins(t *testing.T) {

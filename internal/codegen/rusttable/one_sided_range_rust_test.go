@@ -240,7 +240,7 @@ func rustRangeFixedOracle(t *testing.T, u *ir.Unit, body string) {
 	}
 	maps.Copy(files, tables)
 	runtime := slowtest.SerializeGo(t, "../../..")
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["oracle_test.go"] = []byte("package probe\nimport (\"encoding/binary\";\"os\";\"testing\")\nfunc int64Value(v int64) int64{return v}\nfunc TestWrite(t *testing.T){\n" + body + "\n}\n")
 	dir := t.TempDir()
 	for name, data := range files {

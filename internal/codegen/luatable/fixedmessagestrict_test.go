@@ -48,7 +48,7 @@ func fixedMessageStrictGoOracle(t *testing.T, src string) map[string]string {
 		t.Fatalf("generate Go tables: %v", err)
 	}
 	maps.Copy(goFiles, tables)
-	goFiles["go.mod"] = []byte("module strictprobe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.1\n")
+	goFiles["go.mod"] = fmt.Appendf(nil, "module strictprobe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", slowtest.SerializeGo(t, filepath.Join("..", "..", "..")))
 	goFiles["strictprobe_test.go"] = []byte(fixedMessageStrictGoProbe)
 	probeDir := t.TempDir()
 	for name, data := range goFiles {

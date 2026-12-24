@@ -120,7 +120,7 @@ func buildCorpus(t *testing.T, patch func(t *testing.T, u *fuzzUnit, files map[s
 	c := &fuzzCorpus{units: corpusUnits(t)}
 	mod := t.TempDir()
 	runtime := slowtest.SerializeGo(t, repo())
-	gomod := fmt.Sprintf("module fuzzgo\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+	gomod := fmt.Sprintf("module fuzzgo\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	if err := os.WriteFile(filepath.Join(mod, "go.mod"), []byte(gomod), 0o644); err != nil {
 		t.Fatal(err)
 	}

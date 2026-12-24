@@ -553,7 +553,7 @@ var targetLine = regexp.MustCompile(`(?m)^([A-Za-z0-9_.%/-]+)[ \t]*:([^=]|$)`)
 
 // skipDir names directories the tree walk never enters: no main-module Go
 // source and no tracked input lives in them.
-var skipDir = map[string]bool{".git": true, "build": true, "node_modules": true, "third_party": true}
+var skipDir = map[string]bool{".git": true, "build": true, "node_modules": true}
 
 // Load reads the tree rooted at root.
 func Load(root string) (Tree, error) {

@@ -494,7 +494,7 @@ func goWireFuzzEnsureEnv(t *testing.T, root string) {
 				return
 			}
 			gomod := fmt.Sprintf(
-				"module %s\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\nreplace github.com/mas-bandwidth/schema/v3 => %q\n",
+				"module %s\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\nreplace github.com/mas-bandwidth/schema/v3 => %q\n",
 				spec.module, serialize, root,
 			)
 			if err := os.WriteFile(filepath.Join(unitDir, "go.mod"), []byte(gomod), 0o600); err != nil {
@@ -520,7 +520,7 @@ func goWireFuzzEnsureEnv(t *testing.T, root string) {
 			return
 		}
 		var mod strings.Builder
-		mod.WriteString("module wirefuzzdriver\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n")
+		mod.WriteString("module wirefuzzdriver\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n")
 		for _, spec := range goWireFuzzUnits {
 			fmt.Fprintf(&mod, "\t%s v0.0.0\n", spec.module)
 		}

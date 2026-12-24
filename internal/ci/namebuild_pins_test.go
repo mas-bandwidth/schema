@@ -6,7 +6,7 @@ import "testing"
 // name-buildability nightly clones to the pins make resolves. The nightly
 // builds every accepted name in every target against those runtimes, so a
 // workflow left on an older runtime keeps failing rows a newer pin fixed
-// (serialize v2.1.6 and serialize.cs v2.2.1 carry the C++ uint8_t/memcpy and
+// (serialize v2.1.6 and serialize.cs v2.2.1 brought the C++ uint8_t/memcpy and
 // the C# Math fixes) and the nightly reads red for a reason that is not true.
 func TestNameBuildabilityPinsMatchMake(t *testing.T) {
 	t.Parallel()

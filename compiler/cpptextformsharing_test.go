@@ -108,7 +108,7 @@ func TestCPPTextFormSharing(t *testing.T) {
 	goSource := strings.ReplaceAll(goTextFormSharingDriver, "VECTORS", vectors.String())
 	godir := dirs["go"]
 	runtime := slowtest.SerializeGo(t, "../")
-	mod := fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+	mod := fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	for name, body := range map[string]string{"go.mod": mod, "sharing_test.go": goSource} {
 		if err := os.WriteFile(filepath.Join(godir, name), []byte(body), 0600); err != nil {
 			t.Fatal(err)

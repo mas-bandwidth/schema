@@ -93,7 +93,6 @@ F.fromDoubleBits = fromDoubleBits
 
 local QNAN = 0x7FC00000
 local PINF = 0x7F800000
-local NINF = 0xFF800000
 
 local function isNaN(b: number): boolean
 	return b % TWO31 > PINF
@@ -374,7 +373,6 @@ local function le(a: number, b: number): boolean
 end
 
 F.isNaN = isNaN
-F.isInf = isInf
 F.isFinite = isFinite
 F.fadd = fadd
 F._unpack = unpack -- the white-box tests (test/softfloat) only
@@ -389,7 +387,6 @@ F.lt = lt
 F.le = le
 F.QNAN = QNAN
 F.PINF = PINF
-F.NINF = NINF
 
 -- ---------------------------------------------------------------------------
 -- The decimal reader: a decimal literal rounded once to binary32, as strtof.
@@ -623,12 +620,18 @@ meta.__tostring = function(f: any): string
 	return string.format("Float32(0x%08X)", f.bits)
 end
 
+table.freeze(meta)
 F.Float32 = table.freeze(Float32)
 
--- toFloat32Bits(x): the binary32 bits of a parameter given as a Float32 or a
--- number (the number by the boundary rule), or nil for anything else.
+-- toFloat32Bits(x): the binary32 bits of a parameter given as a Float32 or an
+-- integer-valued number (the number by the boundary rule), or nil for anything
+-- else. A fractional number is refused: Q48.16 cannot spell 0.01f, so a
+-- fractional parameter must be a Float32.
 function F.toFloat32Bits(x: any): number?
 	if type(x) == "number" then
+		if x ~= math.floor(x) then
+			return nil
+		end
 		return toFloatBits(x)
 	end
 	if getmetatable(x) == meta then
@@ -641,7 +644,7 @@ end
 function F.float32Bits(x: any, what: string): number
 	local bits = F.toFloat32Bits(x)
 	if bits == nil then
-		error("serialize: " .. what .. " must be a number or a Float32", 3)
+		error("serialize: " .. what .. " must be an integer-valued number or a Float32", 3)
 	end
 	return bits
 end

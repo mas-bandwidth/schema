@@ -34,12 +34,27 @@ local Uint64, Int64, Uint128, Int128 = Wide.Uint64, Wide.Int64, Wide.Uint128, Wi
 
 export type Holder<T> = { value: T }
 
+-- The state every stream carries, whichever of the three kinds it is. A write
+-- holds the destination buffer and its packer, a read its reader; only the
+-- fields its kind uses are set. The kind-specific members are reached through
+-- the metatable the class installs, so the index signature keeps them open.
+export type StreamState = {
+	_kind: string,
+	_bits: number,
+	_numBits: number,
+	_error: any,
+	_context: any,
+	_data: buffer,
+	_packer: Bitpacker.BitState,
+	_reader: Bitpacker.BitState,
+	[string]: any,
+}
+
 -- The refusal reasons (STANDARD.md, Refusal reasons): a closed list, spelled
--- exactly as every implementation spells them. A stream latches the FIRST
--- refusal's reason; later refusals on a failed stream are its echoes. A write
--- latches past_end when the buffer is full, value_out_of_range for a value
--- outside the range it is serialized with, and non_finite_float for a float
--- or double bit pattern that is NaN or an infinity, as serialize.go's writer.
+-- exactly as every implementation spells them. A read stream latches the FIRST
+-- refusal's reason; later refusals on a failed stream are its echoes. Write
+-- and measure misuse traps without latching (IMPLEMENTING.md U9, U6); a
+-- write also traps when the buffer is full.
 -- rejected (standard 2.1) is the one reason the wire never chooses: the
 -- caller's own refusal of a value whose bytes were well formed (reject, or a
 -- nested object whose serialize returns false; IMPLEMENTING.md U2).
@@ -122,7 +137,7 @@ end
 -- failed keeps its first reason, and returns false; on a write or a measure it
 -- raises message (moo's one write-misuse mechanism, U9), level counted from
 -- misuse's caller as error counts it.
-local function misuse(s: any, message: string, level: number): boolean
+local function misuse(s: StreamState, message: string, level: number): boolean
 	if s._kind == "read" then
 		return s:_fail(RANGE)
 	end
@@ -130,7 +145,7 @@ local function misuse(s: any, message: string, level: number): boolean
 end
 
 -- bitsArg: true when bits is an integer in [1, max]; else misuse.
-local function bitsArg(s: any, bits: any, max: number, message: string): boolean
+local function bitsArg(s: StreamState, bits: any, max: number, message: string): boolean
 	if not isInteger(bits, 1, max) then
 		return misuse(s, message, 3)
 	end
@@ -138,15 +153,24 @@ local function bitsArg(s: any, bits: any, max: number, message: string): boolean
 end
 
 -- needDecl: need, for a declaration: misuse on a read refuses, never raises.
-local function needDecl(s: any, cond: boolean, method: string, name: string, kind: string): boolean
+local function needDecl(s: StreamState, cond: boolean, method: string, name: string, kind: string): boolean
 	if not cond then
 		return misuse(s, "serialize: " .. method .. " " .. name .. " must be " .. kind, 3)
 	end
 	return true
 end
 
+-- holderArg: a read's holder must be a mutable table, checked before any bit
+-- moves (U7); a write or a measure checks the value it is handed itself.
+local function holderArg(s: StreamState, h: any): boolean
+	if s._kind == "read" and (type(h) ~= "table" or table.isfrozen(h)) then
+		return misuse(s, "serialize: the holder must be a mutable table", 3)
+	end
+	return true
+end
+
 -- wideDecl: wideArg, for a declaration: the limbs, or nil after misuse.
-local function wideDecl(s: any, C: any, x: any, method: string, name: string): { number }?
+local function wideDecl(s: StreamState, C: any, x: any, method: string, name: string): { number }?
 	local ok = if type(x) == "number" then x == math.floor(x) and (C.signed or x >= 0) else C.is(x)
 	if not ok then
 		misuse(s, "serialize: " .. method .. " " .. name .. " must be " .. C.name .. " or an integer-valued number", 3)
@@ -163,39 +187,39 @@ end
 
 local Shared: any = {}
 
-function Shared.isWriting(self: any): boolean
+function Shared.isWriting(self: StreamState): boolean
 	return self._kind ~= "read"
 end
 
-function Shared.isReading(self: any): boolean
+function Shared.isReading(self: StreamState): boolean
 	return self._kind == "read"
 end
 
 -- error returns the first refusal latched on the stream, a Refusal reason
 -- (or, after serializeObject, the object's own error value), or nil.
-function Shared.error(self: any): any
+function Shared.error(self: StreamState): any
 	return self._error
 end
 
-function Shared.ok(self: any): boolean
+function Shared.ok(self: StreamState): boolean
 	return self._error == nil
 end
 
-function Shared.bitsProcessed(self: any): number
+function Shared.bitsProcessed(self: StreamState): number
 	return self._bits
 end
 
 -- bytesProcessed: the bits processed rounded up to a byte; after a write, the
 -- packet size (STANDARD.md, Flush).
-function Shared.bytesProcessed(self: any): number
+function Shared.bytesProcessed(self: StreamState): number
 	return (self._bits + 7) // 8
 end
 
-function Shared.setContext(self: any, context: any)
+function Shared.setContext(self: StreamState, context: any)
 	self._context = context
 end
 
-function Shared.context(self: any): any
+function Shared.context(self: StreamState): any
 	return self._context
 end
 
@@ -210,7 +234,7 @@ local TRAP: { [string]: string } = {
 	non_finite_float = "serialize: a float or double value must be finite",
 }
 
-function Shared._fail(self: any, kind: any): boolean
+function Shared._fail(self: StreamState, kind: any): boolean
 	if self._kind ~= "read" then
 		error(TRAP[kind] or ("serialize: write misuse (" .. tostring(kind) .. ")"), 3)
 	end
@@ -221,11 +245,11 @@ function Shared._fail(self: any, kind: any): boolean
 end
 
 -- _room: true when n more bits fit (a measure stream always has room).
-function Shared._room(self: any, n: number): boolean
+function Shared._room(self: StreamState, n: number): boolean
 	return self._bits + n <= self._numBits
 end
 
-function Shared.alignBits(self: any): number
+function Shared.alignBits(self: StreamState): number
 	if self._kind == "measure" then
 		return 7
 	end
@@ -235,7 +259,7 @@ end
 -- The primitives below run only after every check has passed.
 
 -- _put writes the low n bits of value (masked by the caller), n in [0, 32].
-function Shared._put(self: any, value: number, n: number)
+function Shared._put(self: StreamState, value: number, n: number)
 	if n == 0 then
 		return
 	end
@@ -248,7 +272,7 @@ end
 -- _putWide writes the low n bits of limbs, n in [0, 32 * #limbs], least
 -- significant limb first (STANDARD.md bits: the low 32 bits first; uint128:
 -- the low half first). The bits are the same however the value is split.
-function Shared._putWide(self: any, limbs: { number }, n: number)
+function Shared._putWide(self: StreamState, limbs: { number }, n: number)
 	if self._kind == "measure" then
 		self._bits += n -- a measure never looks at the value
 		return
@@ -263,7 +287,7 @@ function Shared._putWide(self: any, limbs: { number }, n: number)
 end
 
 -- _get reads n bits in [0, 32] as a number.
-function Shared._get(self: any, n: number): number
+function Shared._get(self: StreamState, n: number): number
 	if n == 0 then
 		return 0
 	end
@@ -273,7 +297,7 @@ function Shared._get(self: any, n: number): number
 end
 
 -- _getWide reads n bits into count limbs, least significant first.
-function Shared._getWide(self: any, n: number, count: number): { number }
+function Shared._getWide(self: StreamState, n: number, count: number): { number }
 	local limbs = table.create(count, 0)
 	local i = 1
 	while n > 0 do
@@ -288,23 +312,7 @@ end
 -- ---------------------------------------------------------------------------
 -- bits, bool and the fixed-width unsigned integers (STANDARD.md bits, bool).
 
--- fixedWidth runs a no-parameter method of width n: write the masked value,
--- read it, or measure n.
-local function fixedWidth(s: any, n: number, writeValue: () -> number): (boolean, number?)
-	if s._error ~= nil then
-		return false, nil
-	end
-	if not s:_room(n) then
-		return s:_fail(PAST_END), nil
-	end
-	if s._kind == "read" then
-		return true, s:_get(n)
-	end
-	s:_put(writeValue(), n)
-	return true, nil
-end
-
-function Shared.serializeBits(self: any, h: any, bits: number): boolean
+function Shared.serializeBits(self: StreamState, h: any, bits: number): boolean
 	if not bitsArg(self, bits, 32, RAISE_BITS_RANGE) then
 		return false
 	end
@@ -313,16 +321,24 @@ function Shared.serializeBits(self: any, h: any, bits: number): boolean
 		-- measure checks what a write checks (U6)
 		uintArg(h.value, bits, "serializeBits", "value")
 	end
-	local ok, v = fixedWidth(self, bits, function()
-		return bit32.band(h.value, MASK[bits])
-	end)
-	if ok and v ~= nil then
-		h.value = v
+	if not holderArg(self, h) then
+		return false
 	end
-	return ok
+	if self._error ~= nil then
+		return false
+	end
+	if not self:_room(bits) then
+		return self:_fail(PAST_END)
+	end
+	if self._kind == "read" then
+		h.value = self:_get(bits)
+	else
+		self:_put(bit32.band(h.value, MASK[bits]), bits)
+	end
+	return true
 end
 
-function Shared.serializeBits64(self: any, h: any, bits: number): boolean
+function Shared.serializeBits64(self: StreamState, h: any, bits: number): boolean
 	if not bitsArg(self, bits, 64, RAISE_BITS_RANGE64) then
 		return false
 	end
@@ -331,6 +347,9 @@ function Shared.serializeBits64(self: any, h: any, bits: number): boolean
 		limbs = wideArg(Uint64, h.value, "serializeBits64", "value")
 		-- the value must fit its width: masking is not checking (U8)
 		need(Wide.bitLen(limbs, 2) <= bits, "serializeBits64", "value", "a uint" .. bits)
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	if self._error ~= nil then
 		return false
@@ -346,31 +365,47 @@ function Shared.serializeBits64(self: any, h: any, bits: number): boolean
 	return true
 end
 
-function Shared.serializeBool(self: any, h: any): boolean
+function Shared.serializeBool(self: StreamState, h: any): boolean
 	if self._kind ~= "read" then
 		need(type(h.value) == "boolean", "serializeBool", "value", "a boolean")
 	end
-	local ok, v = fixedWidth(self, 1, function()
-		return if h.value then 1 else 0
-	end)
-	if ok and v ~= nil then
-		h.value = v ~= 0
+	if not holderArg(self, h) then
+		return false
 	end
-	return ok
+	if self._error ~= nil then
+		return false
+	end
+	if not self:_room(1) then
+		return self:_fail(PAST_END)
+	end
+	if self._kind == "read" then
+		h.value = self:_get(1) ~= 0
+	else
+		self:_put(if h.value then 1 else 0, 1)
+	end
+	return true
 end
 
 local function uintMethod(bits: number, name: string)
-	return function(self: any, h: any): boolean
+	return function(self: StreamState, h: any): boolean
 		if self._kind ~= "read" then
 			uintArg(h.value, bits, name, "value")
 		end
-		local ok, v = fixedWidth(self, bits, function()
-			return h.value
-		end)
-		if ok and v ~= nil then
-			h.value = v
+		if not holderArg(self, h) then
+			return false
 		end
-		return ok
+		if self._error ~= nil then
+			return false
+		end
+		if not self:_room(bits) then
+			return self:_fail(PAST_END)
+		end
+		if self._kind == "read" then
+			h.value = self:_get(bits)
+		else
+			self:_put(h.value, bits)
+		end
+		return true
 	end
 end
 
@@ -380,10 +415,13 @@ Shared.serializeUint32 = uintMethod(32, "serializeUint32")
 
 -- wideFixed: a fixed-width wide method (uint64, uint128, the double bits).
 local function wideFixed(C: any, bits: number, name: string)
-	return function(self: any, h: any): boolean
+	return function(self: StreamState, h: any): boolean
 		local limbs: { number }
 		if self._kind ~= "read" then
 			limbs = wideArg(C, h.value, name, "value")
+		end
+		if not holderArg(self, h) then
+			return false
 		end
 		if self._error ~= nil then
 			return false
@@ -407,7 +445,7 @@ Shared.serializeUint128 = wideFixed(Uint128, 128, "serializeUint128")
 -- Ranged integers (STANDARD.md int, int64, int128): the offset from min in
 -- the bit length of max - min, computed in the unsigned domain.
 
-function Shared.serializeInt(self: any, h: any, min: number, max: number): boolean
+function Shared.serializeInt(self: StreamState, h: any, min: number, max: number): boolean
 	-- int bounds are int32, judged on the caller's own values (U5); min <= max
 	if not needDecl(self, isInteger(min, -2147483648, 2147483647), "serializeInt", "min", "an int32") then
 		return false
@@ -422,9 +460,6 @@ function Shared.serializeInt(self: any, h: any, min: number, max: number): boole
 	local bits = if diff == 0 then 0 else 32 - bit32.countlz(diff)
 	if self._kind ~= "read" then
 		local v = int32Arg(h.value, "serializeInt", "value")
-		if self._error ~= nil then
-			return false
-		end
 		if v < min or v > max then
 			return self:_fail(RANGE)
 		end
@@ -433,6 +468,9 @@ function Shared.serializeInt(self: any, h: any, min: number, max: number): boole
 		end
 		self:_put(v - min, bits)
 		return true
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	if self._error ~= nil then
 		return false
@@ -451,7 +489,7 @@ end
 -- ranged: int64 and int128, the same rule over n limbs.
 local function ranged(C: any, name: string)
 	local n = C.limbs
-	return function(self: any, h: any, min: any, max: any): boolean
+	return function(self: StreamState, h: any, min: any, max: any): boolean
 		local lo = wideDecl(self, C, min, name, "min")
 		if lo == nil then
 			return false
@@ -467,9 +505,6 @@ local function ranged(C: any, name: string)
 		local bits = Wide.bitLen(range, n)
 		if self._kind ~= "read" then
 			local v = wideArg(C, h.value, name, "value")
-			if self._error ~= nil then
-				return false
-			end
 			if Wide.cmpS(v, lo, n) < 0 or Wide.cmpS(v, hi, n) > 0 then
 				return self:_fail(RANGE)
 			end
@@ -478,6 +513,9 @@ local function ranged(C: any, name: string)
 			end
 			self:_putWide(Wide.sub(v, lo, n), bits)
 			return true
+		end
+		if not holderArg(self, h) then
+			return false
 		end
 		if self._error ~= nil then
 			return false
@@ -503,7 +541,7 @@ Shared.serializeInt128 = ranged(Int128, "serializeInt128")
 
 -- fixedParams returns the raw minimum and raw range as limbs of the storage
 -- width (2 or 4) and the bit count, or nil after misuse (a read refuses).
-local function fixedParams(s: any, width: number, integerBits: any, fractionBits: any, min: any, max: any, name: string): ({ number }?, { number }?, number)
+local function fixedParams(s: StreamState, width: number, integerBits: any, fractionBits: any, min: any, max: any, name: string): ({ number }?, { number }?, number)
 	if not needDecl(s, isInteger(integerBits, -2147483648, 2147483647), name, "integerBits", "an integer") then
 		return nil, nil, 0
 	end
@@ -565,7 +603,7 @@ local function fixedParams(s: any, width: number, integerBits: any, fractionBits
 end
 
 local function fixedMethod(C: any, width: number, name: string)
-	return function(self: any, h: any, integerBits: number, fractionBits: number, min: any, max: any): boolean
+	return function(self: StreamState, h: any, integerBits: number, fractionBits: number, min: any, max: any): boolean
 		local rawMinOrNil, rawRangeOrNil, bits = fixedParams(self, width, integerBits, fractionBits, min, max, name)
 		if rawMinOrNil == nil or rawRangeOrNil == nil then
 			return false
@@ -573,9 +611,6 @@ local function fixedMethod(C: any, width: number, name: string)
 		local rawMin: { number }, rawRange: { number } = rawMinOrNil, rawRangeOrNil
 		if self._kind ~= "read" then
 			local v = wideArg(C, h.value, name, "value")
-			if self._error ~= nil then
-				return false
-			end
 			local offset = Wide.sub(v, rawMin, width)
 			if Wide.cmpU(offset, rawRange, width) > 0 then
 				return self:_fail(RANGE)
@@ -585,6 +620,9 @@ local function fixedMethod(C: any, width: number, name: string)
 			end
 			self:_putWide(offset, bits)
 			return true
+		end
+		if not holderArg(self, h) then
+			return false
 		end
 		if self._error ~= nil then
 			return false
@@ -610,7 +648,7 @@ Shared.serializeFixed128 = fixedMethod(Int128, 4, "serializeFixed128")
 -- value is -2^63 (the one Q48.16 pattern with no moo number) is refused.
 local MAX_NUMBER_UNITS = { 4294967295, 32767 } -- 2^47 - 1 whole units, the largest moo integer
 
-function Shared.serializeFixedNumber(self: any, h: any, min: any, max: any): boolean
+function Shared.serializeFixedNumber(self: StreamState, h: any, min: any, max: any): boolean
 	-- the bounds must be moo numbers: an unsigned Q48.16 holds whole units to
 	-- 2^48 - 1, whose raw values past 2^63 have no moo number (and would read
 	-- back as negative numbers)
@@ -620,6 +658,9 @@ function Shared.serializeFixedNumber(self: any, h: any, min: any, max: any): boo
 	end
 	if Wide.cmpS(maxLimbs, MAX_NUMBER_UNITS, 2) > 0 then
 		return misuse(self, "serialize: serializeFixedNumber max must be at most 2^47 - 1 whole units, the largest moo integer", 2)
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	local raw: any = nil
 	if self._kind ~= "read" then
@@ -642,8 +683,11 @@ end
 
 -- ---------------------------------------------------------------------------
 -- int_relative (STANDARD.md int_relative; serialize.go intRelativeBuckets).
+--
+-- Each bounded tier holds exactly a power of two values (format 2.1), so its
+-- payload is 2, 4, 8, 12 or 16 bits and every pattern of it is in range.
 
-local BUCKETS = { { 2, 6 }, { 7, 23 }, { 24, 280 }, { 281, 4377 }, { 4378, 69914 } }
+local BUCKETS = { { 2, 5 }, { 6, 21 }, { 22, 277 }, { 278, 4373 }, { 4374, 69909 } }
 
 local function bitsRequired32(min: number, max: number): number
 	local diff = max - min
@@ -653,18 +697,15 @@ local function bitsRequired32(min: number, max: number): number
 	return 32 - bit32.countlz(diff)
 end
 local INT_RELATIVE_MAX = 2147483647
-local INT_RELATIVE_BOUNDED_MAX = 69914 -- the last bounded tier's top difference
+local INT_RELATIVE_BOUNDED_MAX = 69909 -- the last bounded tier's top difference
 
-function Shared.serializeIntRelative(self: any, previous: number, h: any): boolean
+function Shared.serializeIntRelative(self: StreamState, previous: number, h: any): boolean
 	-- previous's domain is judged before anything narrows it (U16)
 	if not isInteger(previous, 0, 2147483647) then
 		return misuse(self, RAISE_INT_RELATIVE_DOMAIN, 2)
 	end
 	if self._kind ~= "read" then
 		local current = int32Arg(h.value, "serializeIntRelative", "value")
-		if self._error ~= nil then
-			return false
-		end
 		if previous >= current then
 			return self:_fail(RANGE)
 		end
@@ -702,12 +743,15 @@ function Shared.serializeIntRelative(self: any, previous: number, h: any): boole
 		end
 		return self:serializeBits({ value = current }, 32)
 	end
+	if not holderArg(self, h) then
+		return false
+	end
 	if self._error ~= nil then
 		return false
 	end
 	-- every tier's reconstruction is checked against the domain and previous
 	-- (value_out_of_range); then the absolute tier is canonical too: a current
-	-- no more than 69914 above previous has a bounded encoding, and the
+	-- no more than 69909 above previous has a bounded encoding, and the
 	-- absolute one is a second encoding of it (non_canonical). Numbers hold
 	-- every value here exactly (all below 2^33), so nothing wraps.
 	local function result(reconstructed: number, absolute: boolean): boolean
@@ -753,8 +797,8 @@ end
 -- The format carries FINITE values only: a pattern whose exponent field is all
 -- ones (NaN with any payload, either infinity) is refused on read as
 -- non_finite_float, tested on the raw bits before the holder is written, and
--- latched as non_finite_float on write (and measure), as serialize.go's
--- writer does. Every finite pattern travels bit for bit.
+-- traps without latching on write and measure (IMPLEMENTING.md U9, U6).
+-- Every finite pattern travels bit for bit.
 --
 -- serializeFloatBits / serializeDoubleBits carry the finite IEEE bit pattern
 -- itself (a number in [0, 2^32), a Uint64), -0, the subnormals and values far
@@ -776,9 +820,12 @@ local function doubleBitsAreFinite(hi: number): boolean
 	return bit32.band(hi, F64_EXPONENT_HI) ~= F64_EXPONENT_HI
 end
 
-function Shared.serializeFloatBits(self: any, h: any): boolean
+function Shared.serializeFloatBits(self: StreamState, h: any): boolean
 	if self._kind ~= "read" then
 		uintArg(h.value, 32, "serializeFloatBits", "value")
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	if self._error ~= nil then
 		return false
@@ -801,10 +848,13 @@ function Shared.serializeFloatBits(self: any, h: any): boolean
 	return true
 end
 
-function Shared.serializeDoubleBits(self: any, h: any): boolean
+function Shared.serializeDoubleBits(self: StreamState, h: any): boolean
 	local limbs: { number }
 	if self._kind ~= "read" then
 		limbs = wideArg(Uint64, h.value, "serializeDoubleBits", "value")
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	if self._error ~= nil then
 		return false
@@ -827,10 +877,13 @@ function Shared.serializeDoubleBits(self: any, h: any): boolean
 	return true
 end
 
-function Shared.serializeFloat(self: any, h: any): boolean
+function Shared.serializeFloat(self: StreamState, h: any): boolean
 	if self._kind ~= "read" then
 		need(type(h.value) == "number", "serializeFloat", "value", "a number")
 		return Shared.serializeFloatBits(self, { value = Float.toFloatBits(h.value) })
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	local bits = { value = 0 }
 	if not Shared.serializeFloatBits(self, bits) then
@@ -844,11 +897,14 @@ function Shared.serializeFloat(self: any, h: any): boolean
 	return true
 end
 
-function Shared.serializeDouble(self: any, h: any): boolean
+function Shared.serializeDouble(self: StreamState, h: any): boolean
 	if self._kind ~= "read" then
 		need(type(h.value) == "number", "serializeDouble", "value", "a number")
 		local lo, hi = Float.toDoubleBits(h.value)
 		return Shared.serializeDoubleBits(self, { value = Uint64._wrap({ lo, hi }) })
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	local bits: any = { value = nil }
 	if not Shared.serializeDoubleBits(self, bits) then
@@ -883,7 +939,7 @@ local function compressedFloatParams(min: number, max: number, res: number): (nu
 	local values = Float.fdiv(delta, res)
 	-- the fourth result: delta and delta / res are finite in float32. A
 	-- declaration where either is not is write misuse (the check model; U9),
-	-- never clamped there; a read clamps it, as every reader does
+	-- never clamped; a read refuses it as value_out_of_range (U7, U16)
 	local finite = Float.isFinite(delta) and Float.isFinite(values)
 	if not Float.le(F_ONE, values) then
 		values = F_ONE
@@ -906,7 +962,7 @@ end
 
 -- compressed runs the shared arm. valueBits is the value to write as float32
 -- bits (write only); the read returns the decoded float32 bits.
-local function compressed(s: any, valueBits: number?, maxIntegerValue: number, bits: number, delta: number, min: number): (boolean, number?)
+local function compressed(s: StreamState, valueBits: number?, maxIntegerValue: number, bits: number, delta: number, min: number): (boolean, number?)
 	-- a declaration whose top integer decodes to a value that is not finite
 	-- (min + delta, rounded once) is non-conforming as a whole (STANDARD.md
 	-- compressed_float, The decode must be finite): write misuse, trapped on
@@ -930,9 +986,6 @@ local function compressed(s: any, valueBits: number?, maxIntegerValue: number, b
 		local integerValue = Float.floorToInt(Float.fadd(product, F_HALF))
 		if integerValue > maxIntegerValue then
 			integerValue = maxIntegerValue
-		end
-		if s._error ~= nil then
-			return false, nil
 		end
 		if not s:_room(bits) then
 			return s:_fail(PAST_END), nil
@@ -963,7 +1016,7 @@ end
 -- compressedValue: the value to write as float32 bits. The Bits form must be
 -- finite (IMPLEMENTING.md, The check model: a compressed_float value that is
 -- not finite is misuse); a number always is.
-local function compressedValue(s: any, h: any, asBits: boolean, name: string): number?
+local function compressedValue(s: StreamState, h: any, asBits: boolean, name: string): number?
 	if s._kind == "read" then
 		return nil
 	end
@@ -979,7 +1032,7 @@ local function compressedValue(s: any, h: any, asBits: boolean, name: string): n
 end
 
 local function compressedMethod(asBits: boolean, precomputed: boolean, name: string)
-	return function(self: any, h: any, a: any, b: any, c: any, d: any): boolean
+	return function(self: StreamState, h: any, a: any, b: any, c: any, d: any): boolean
 		local maxIntegerValue: number, bits: number, delta: number, min: number
 		-- every declaration is checked before any bits move; on a read a bad
 		-- one is refused (U7, U16)
@@ -992,7 +1045,7 @@ local function compressedMethod(asBits: boolean, precomputed: boolean, name: str
 				return false
 			end
 			local db, mb = Float.toFloat32Bits(c), Float.toFloat32Bits(d)
-			if not needDecl(self, db ~= nil, name, "delta", "a number or a Float32") or not needDecl(self, mb ~= nil, name, "min", "a number or a Float32") then
+			if not needDecl(self, db ~= nil, name, "delta", "an integer-valued number or a Float32") or not needDecl(self, mb ~= nil, name, "min", "an integer-valued number or a Float32") then
 				return false
 			end
 			maxIntegerValue, bits, delta, min = a, b, db :: number, mb :: number
@@ -1002,7 +1055,7 @@ local function compressedMethod(asBits: boolean, precomputed: boolean, name: str
 		else
 			-- (min, max, res)
 			local mnb, mxb, rb = Float.toFloat32Bits(a), Float.toFloat32Bits(b), Float.toFloat32Bits(c)
-			if not needDecl(self, mnb ~= nil, name, "min", "a number or a Float32") or not needDecl(self, mxb ~= nil, name, "max", "a number or a Float32") or not needDecl(self, rb ~= nil, name, "res", "a number or a Float32") then
+			if not needDecl(self, mnb ~= nil, name, "min", "an integer-valued number or a Float32") or not needDecl(self, mxb ~= nil, name, "max", "an integer-valued number or a Float32") or not needDecl(self, rb ~= nil, name, "res", "an integer-valued number or a Float32") then
 				return false
 			end
 			min = mnb :: number
@@ -1011,10 +1064,13 @@ local function compressedMethod(asBits: boolean, precomputed: boolean, name: str
 			if m == nil then
 				return misuse(self, RAISE_FLOAT_PARAMS, 2)
 			end
-			if not finite and self._kind ~= "read" then
-				error(RAISE_DECLARATION_FINITE, 2)
+			if not finite then
+				return misuse(self, RAISE_DECLARATION_FINITE, 2)
 			end
 			maxIntegerValue = m
+		end
+		if not holderArg(self, h) then
+			return false
 		end
 		local valueBits = compressedValue(self, h, asBits, name)
 		local ok, decoded = compressed(self, valueBits, maxIntegerValue, bits, delta, min)
@@ -1042,11 +1098,8 @@ Shared.serializeCompressedFloatPrecomputedBits = compressedMethod(true, true, "s
 -- ---------------------------------------------------------------------------
 -- align, bytes, string, end (STANDARD.md align, bytes, string, end).
 
-function Shared.serializeAlign(self: any): boolean
+function Shared.serializeAlign(self: StreamState): boolean
 	if self._kind == "measure" then
-		if self._error ~= nil then
-			return false
-		end
 		self._bits += 7
 		return true
 	end
@@ -1072,24 +1125,23 @@ end
 
 -- serializeBytes(data[, offset, count]): aligns, then copies count bytes of
 -- the buffer (all of it by default); a read fills them. Both sides know the
--- length: it is not sent.
-function Shared.serializeBytes(self: any, data: buffer, offset: number?, count: number?): boolean
+-- length: it is not sent. No buffer (nil) holds no bytes: a count of zero
+-- aligns and copies nothing (U7).
+function Shared.serializeBytes(self: StreamState, data: buffer?, offset: number?, count: number?): boolean
 	-- the destination's own capacity bounds the declaration; on a read a range
 	-- outside it, a negative count included, is refused (U7, U16)
-	if not needDecl(self, type(data) == "buffer", "serializeBytes", "data", "a buffer") then
+	if not needDecl(self, data == nil or type(data) == "buffer", "serializeBytes", "data", "a buffer") then
 		return false
 	end
+	local len = if data == nil then 0 else buffer.len(data)
 	local off = offset or 0
-	local cnt = count or (buffer.len(data) - (if type(off) == "number" then off else 0))
-	if not needDecl(self, isInteger(off, 0, buffer.len(data)) and isInteger(cnt, 0, buffer.len(data) - off), "serializeBytes", "offset and count", "a range inside the buffer") then
+	local cnt = count or (len - (if type(off) == "number" then off else 0))
+	if not needDecl(self, isInteger(off, 0, len) and isInteger(cnt, 0, len - off), "serializeBytes", "offset and count", "a range inside the buffer") then
 		return false
 	end
 	-- a write checks room for the align and the payload together before it
 	-- writes either (U10)
 	if self._kind == "write" then
-		if self._error ~= nil then
-			return false
-		end
 		if not self:_room((8 - self._bits % 8) % 8 + cnt * 8) then
 			return self:_fail(PAST_END)
 		end
@@ -1109,7 +1161,7 @@ function Shared.serializeBytes(self: any, data: buffer, offset: number?, count: 
 	return true
 end
 
-local function bufferSizeArg(s: any, bufferSize: any): boolean
+local function bufferSizeArg(s: StreamState, bufferSize: any): boolean
 	if not isInteger(bufferSize, 1, 2147483647) then
 		return misuse(s, RAISE_BUFFER_SIZE, 3)
 	end
@@ -1168,7 +1220,7 @@ end
 -- claimed length against the bytes that remain before it reads them, then
 -- refuses a zero byte (embedded_nul) BEFORE it checks the encoding
 -- (invalid_utf8), so a payload breaking both is embedded_nul.
-function Shared.serializeString(self: any, h: any, bufferSize: number): boolean
+function Shared.serializeString(self: StreamState, h: any, bufferSize: number): boolean
 	if not bufferSizeArg(self, bufferSize) then
 		return false
 	end
@@ -1176,9 +1228,6 @@ function Shared.serializeString(self: any, h: any, bufferSize: number): boolean
 		need(type(h.value) == "string", "serializeString", "value", "a string")
 		if string.find(h.value, "\0", 1, true) ~= nil or not validUtf8(h.value) then
 			error(RAISE_STRING_TEXT, 2)
-		end
-		if self._error ~= nil then
-			return false
 		end
 		local s: string = h.value
 		if #s >= bufferSize then
@@ -1208,6 +1257,9 @@ function Shared.serializeString(self: any, h: any, bufferSize: number): boolean
 		end
 		self._bits += #s * 8
 		return true
+	end
+	if not holderArg(self, h) then
+		return false
 	end
 	if self._error ~= nil then
 		return false
@@ -1244,7 +1296,7 @@ end
 -- read stream it is refused with the first refusal's reason. On a write or a
 -- measure it is a no-op returning true, whatever the stream's state (U12): it
 -- emits nothing and costs nothing.
-function Shared.serializeEnd(self: any): boolean
+function Shared.serializeEnd(self: StreamState): boolean
 	if self._kind ~= "read" then
 		return true
 	end
@@ -1269,7 +1321,7 @@ end
 -- U2). It goes through the one latch, so a reason a primitive inside the
 -- object latched first is kept.
 
-function Shared.serializeObject(self: any, object: any): boolean
+function Shared.serializeObject(self: StreamState, object: any): boolean
 	local method: any = if type(object) == "table" then object.serialize else nil
 	if type(method) ~= "function" then
 		return misuse(self, RAISE_NOT_AN_OBJECT, 2)
@@ -1294,7 +1346,7 @@ end
 -- `return stream:reject()`. It is read only: on a write or a measure there is
 -- nothing to refuse, and calling it there is API misuse, which raises as every
 -- other misuse does (IMPLEMENTING.md U9: moo is always checked).
-function Shared.reject(self: any): boolean
+function Shared.reject(self: StreamState): boolean
 	if self._kind ~= "read" then
 		error(RAISE_REJECT_NOT_READ, 2)
 	end
@@ -1321,7 +1373,7 @@ local function refusalName(reason: any): string
 end
 
 -- refusal(): the stream's refusal name, or "none" (U14).
-function Shared.refusal(self: any): string
+function Shared.refusal(self: StreamState): string
 	return refusalName(self._error)
 end
 
@@ -1330,7 +1382,7 @@ end
 -- closed list, latches rejected (never none: a refused stream that reported
 -- none would be relabelled past_end by the next read). On a write or a measure
 -- it records nothing and returns false (U6, U9).
-function Shared.fail(self: any, reason: any?): boolean
+function Shared.fail(self: StreamState, reason: any?): boolean
 	if self._kind ~= "read" then
 		return false
 	end
@@ -1340,26 +1392,25 @@ end
 -- ---------------------------------------------------------------------------
 -- The three classes.
 
-local function class(kind: string): any
+local function class(): any
 	local c: any = {}
 	c.__index = c
 	for k, v in Shared do
 		c[k] = v
 	end
-	c._kindName = kind
 	return c
 end
 
-local WriteStream = class("write")
+local WriteStream = class()
 
 -- new(buffer): the buffer's size must be a multiple of 8 bytes.
-function WriteStream.new(buf: buffer): any
+function WriteStream.new(buf: buffer): StreamState
 	local self = setmetatable({ _kind = "write", _context = nil }, WriteStream)
 	self:reset(buf)
 	return self
 end
 
-function WriteStream.reset(self: any, buf: buffer)
+function WriteStream.reset(self: StreamState, buf: buffer)
 	if type(buf) ~= "buffer" or buffer.len(buf) % 8 ~= 0 then
 		error(RAISE_BUFFER_BYTES, 2)
 	end
@@ -1370,17 +1421,17 @@ function WriteStream.reset(self: any, buf: buffer)
 	self._error = nil
 end
 
-function WriteStream.bitsAvailable(self: any): number
+function WriteStream.bitsAvailable(self: StreamState): number
 	return self._numBits - self._bits
 end
 
 -- flush stores the partial word (STANDARD.md, Flush). Call it before data.
-function WriteStream.flush(self: any)
+function WriteStream.flush(self: StreamState)
 	self._packer:flushBits()
 end
 
 -- data returns the written bytes, bytesProcessed() of them, as a fresh buffer.
-function WriteStream.data(self: any): buffer
+function WriteStream.data(self: StreamState): buffer
 	local n = self:bytesProcessed()
 	local out = buffer.create(n)
 	if n > 0 then
@@ -1389,9 +1440,9 @@ function WriteStream.data(self: any): buffer
 	return out
 end
 
-local ReadStream = class("read")
+local ReadStream = class()
 
-function ReadStream.new(data: buffer): any
+function ReadStream.new(data: buffer): StreamState
 	local self = setmetatable({ _kind = "read", _context = nil }, ReadStream)
 	self:reset(data)
 	return self
@@ -1401,7 +1452,7 @@ end
 -- latched error (STANDARD.md: a failure persists until re-initialization).
 -- Data that is not a buffer is caller misuse on a read: the stream starts
 -- refused as value_out_of_range over no bytes, never a raise (U7).
-function ReadStream.reset(self: any, data: buffer)
+function ReadStream.reset(self: StreamState, data: buffer)
 	if type(data) ~= "buffer" then
 		self._numBits = 0
 		self._bits = 0
@@ -1415,15 +1466,15 @@ function ReadStream.reset(self: any, data: buffer)
 	self._error = nil
 end
 
-local MeasureStream = class("measure")
+local MeasureStream = class()
 
-function MeasureStream.new(): any
+function MeasureStream.new(): StreamState
 	local self = setmetatable({ _kind = "measure", _context = nil }, MeasureStream)
 	self:reset()
 	return self
 end
 
-function MeasureStream.reset(self: any)
+function MeasureStream.reset(self: StreamState)
 	self._numBits = math.huge
 	self._bits = 0
 	self._error = nil
@@ -1431,14 +1482,14 @@ end
 
 -- Continue / Until (serialize.go): sentinel loops that stop at the first
 -- error, so they always end on hostile data.
-local function Continue(stream: any, more: Holder<boolean>): boolean
+local function Continue(stream: StreamState, more: Holder<boolean>): boolean
 	if not stream:serializeBool(more) then
 		return false
 	end
 	return more.value
 end
 
-local function Until(stream: any, done: Holder<boolean>): boolean
+local function Until(stream: StreamState, done: Holder<boolean>): boolean
 	if not stream:serializeBool(done) then
 		return false
 	end
@@ -1478,6 +1529,4 @@ return table.freeze({
 	compressedFloatParams = publicCompressedFloatParams,
 	bitsRequired = bitsRequired,
 	refusalName = refusalName,
-	_compressedFloatParamsBits = compressedFloatParams,
-	_validUtf8 = validUtf8,
 })

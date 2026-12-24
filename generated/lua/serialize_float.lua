@@ -25,7 +25,7 @@ local NON_FINITE_FLOAT = stream.Refusal.NonFiniteFloat
 
 local M = {}
 
-local error, math, string = error, math, string
+local error, string = error, string
 
 -- STANDARD.md, "Finite values only": the exponent field all ones.
 local FLOAT_EXPONENT = 0x7F800000
@@ -139,7 +139,7 @@ local function float32Bits(v)
   -- subnormal single: the exact value sig*2^p rounded straight onto the 2^-149
   -- grid, ties to even, in one rounding from the exact sig (DESIGN.md (e)).
   -- Rounding the pre-rounded 24-bit t instead would double-round and pick the
-  -- wrong neighbor (JOB.md attempt 2). d = (p+149) negation > 0.
+  -- wrong neighbor. d = (p+149) negation > 0.
   local m23 = roundDivByPow2(sig, -p - 149)
   if m23 >= (1 << 23) then
     return (s << 31) | (1 << 23)
@@ -181,11 +181,16 @@ M.float32FromBits = float32FromBits
 M.floatBitsAreFinite = floatBitsAreFinite
 M.doubleBitsAreFinite = doubleBitsAreFinite
 
--- DESIGN.md (c): a float holder value is a Lua float (1.0, never 1); an
--- integer is API misuse and raises.
+-- DESIGN.md (c): a float holder value is any Lua number; an integer is
+-- converted to its double value for the bit pattern. A non-number, and an
+-- integer with no exact double value (IMPLEMENTING.md U3), is API misuse and
+-- raises.
 local function checkFloat(value)
-  if math.type(value) ~= "float" then
-    error("serialize: a float holder value is a Lua float (math.type == \"float\")", 3)
+  if type(value) ~= "number" then
+    error("serialize: a float holder value is a Lua number", 3)
+  end
+  if math.type(value) == "integer" and math.tointeger(value + 0.0) ~= value then
+    error("serialize: a float holder integer must convert exactly to a double", 3)
   end
 end
 

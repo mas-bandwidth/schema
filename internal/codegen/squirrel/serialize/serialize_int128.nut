@@ -11,6 +11,9 @@
 // (a value is composed from the lanes with shifts and masks only).
 local _M = vargv[0];
 local require = vargv[1];
+local bits = require("serialize_bits");
+local validReadHolder = bits.validReadHolder;
+local bitlen64 = bits.bitlen64;
 
 local streams = require("serialize_stream");
 local SerializeError = streams.SerializeError;
@@ -25,22 +28,6 @@ local ucmp64 = function(x, y) {
   if (ax < ay) return -1;
   if (ax > ay) return 1;
   return 0;
-};
-
-// bitlen64(x): the number of bits needed to represent the unsigned 64-bit
-// value x (0 for zero, 64 when the top bit is set)
-local bitlen64 = function(x) {
-  if (x == 0) return 0;
-  if (x < 0) return 64;
-  local n = 1;
-  local v = x;
-  if (v >= 0x100000000) { n += 32; v = v >>> 32; }
-  if (v >= 0x10000) { n += 16; v = v >>> 16; }
-  if (v >= 0x100) { n += 8; v = v >>> 8; }
-  if (v >= 0x10) { n += 4; v = v >>> 4; }
-  if (v >= 0x4) { n += 2; v = v >>> 2; }
-  if (v >= 0x2) { n += 1; }
-  return n;
 };
 
 // THE 64-BIT LANES (DESIGN.md (c): signed overflow, and a left shift that
@@ -114,17 +101,11 @@ local u128len = function(x) {
 };
 
 // the two-lane helpers serialize_fixed.nut reuses (DESIGN.md (h)): sub, cmp,
-// lsh, rsh, each on [lo, hi]
+// lsh, each on [lo, hi]
 local lsh = function(x, n) {
   if (n == 0) return x;
   if (n < 64) return [shl64(x[0], n), (shl64(x[1], n) | (x[0] >>> (64 - n)))];
   return [0, shl64(x[0], n - 64)];
-};
-
-local rsh = function(x, n) {
-  if (n == 0) return x;
-  if (n < 64) return [((x[0] >>> n) | shl64(x[1], 64 - n)), (x[1] >>> n)];
-  return [(x[1] >>> (n - 64)), 0];
 };
 
 // putGroups(s, off, numBits): write the 128-bit offset least significant 32-bit
@@ -184,6 +165,8 @@ local measure = {};
 // (c), (g)). A degenerate range min == max costs zero bits and the value comes
 // from the range (STANDARD.md int).
 write.serializeInt128 <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (i128cmp(min, max) > 0) throw PANIC_MINMAX;
   local v = h.value;
   if (i128cmp(v, min) < 0 || i128cmp(v, max) > 0) return s._fail(SerializeError.ValueOutOfRange);
@@ -198,7 +181,10 @@ write.serializeInt128 <- function(s, h, min, max) {
 // raise (IMPLEMENTING.md U7, U16)
 read.serializeInt128 <- function(s, h, min, max) {
   if (s._error != null) return false;
-  if (i128cmp(min, max) > 0) return s._fail(SerializeError.ValueOutOfRange);
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
+  if (typeof min != "array" || min.len() != 2 || typeof min[0] != "integer" || typeof min[1] != "integer" ||
+      typeof max != "array" || max.len() != 2 || typeof max[0] != "integer" || typeof max[1] != "integer" ||
+      i128cmp(min, max) > 0) return s._fail(SerializeError.ValueOutOfRange);
   local numBits = u128len(u128sub(max, min));
   if (numBits == 0) { h.value = [min[0], min[1]]; return true; }
   if (!s._room(numBits)) return false;
@@ -211,6 +197,8 @@ read.serializeInt128 <- function(s, h, min, max) {
 };
 
 measure.serializeInt128 <- function(s, h, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (i128cmp(min, max) > 0) throw PANIC_MINMAX;
   local v = h.value;
   if (i128cmp(v, min) < 0 || i128cmp(v, max) > 0) return s._fail(SerializeError.ValueOutOfRange);
@@ -224,6 +212,8 @@ measure.serializeInt128 <- function(s, h, min, max) {
 // serializeUint128(s, h): the raw unsigned 128-bit integer, always 128 bits:
 // the low 64-bit half first, then the high half (STANDARD.md uint128)
 write.serializeUint128 <- function(s, h) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (!s._room(128)) return false;
   local v = h.value;
   s._put(v[0] & 0xFFFFFFFF, 32);
@@ -235,6 +225,7 @@ write.serializeUint128 <- function(s, h) {
 
 read.serializeUint128 <- function(s, h) {
   if (s._error != null) return false;
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
   if (!s._room(128)) return false;
   local g0 = s._take(32);
   local g1 = s._take(32);
@@ -247,6 +238,8 @@ read.serializeUint128 <- function(s, h) {
 };
 
 measure.serializeUint128 <- function(s, h) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   if (!s._room(128)) return false;
   s._put(0, 128);
   return true;
@@ -268,7 +261,8 @@ _M.add <- u128add;
 _M.sub <- u128sub;
 _M.cmp <- u128cmp;
 _M.lsh <- lsh;
-_M.rsh <- rsh;
+_M.putGroups <- putGroups;
+_M.takeGroups <- takeGroups;
 
 _M.write <- write;
 _M.read <- read;

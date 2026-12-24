@@ -85,7 +85,7 @@ happy-elixir: bin/schema
 happy-go: bin/schema
 	@rm -rf build/happy/go && mkdir -p build/happy/go
 	./bin/schema generate --lang go --out build/happy/go test/happy/Happy.schema
-	@printf 'module happy\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => "%s/$(SERIALIZE_GO)"\n' "$(CURDIR)" > build/happy/go/go.mod
+	@printf 'module happy\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => "%s/$(SERIALIZE_GO)"\n' "$(CURDIR)" > build/happy/go/go.mod
 	cd test/happy/go && GOPROXY=off go build -o ../../../build/happy/go/happy-bin .
 	./build/happy/go/happy-bin
 
