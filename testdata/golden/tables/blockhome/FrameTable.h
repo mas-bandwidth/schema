@@ -7378,7 +7378,7 @@ BLOCKHOME_TABLE_INLINE bool PartFrameSaveBody( TableWriter & w, TableIds & ids, 
         for ( int32_t elem_i = 0; elem_i < value.parts_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 32 ? elem_cache[elem_i] : PartRowMeasureBody( ids, value.parts[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !PartRowSaveBody( w, ids, value.parts[elem_i] ) ) return false;
@@ -8429,16 +8429,293 @@ inline int64_t PartRowFixedSave( const PartRow * values, int64_t count, uint8_t 
 // different bytes is TableMessageReason::layout_malformed, a hash below the floor is
 // TableMessageReason::layout_unsupported. Identity is a PLAN walked by the same loop.
 // R4: every refusal leaves ALL `capacity` rows at their declared defaults, so a direct call
-// holds the same rule as FixedLoad. The body below is the walk itself.
-inline int64_t PartRowFixedLoadWalkBody( PartRow * values, int64_t capacity, const uint8_t * data, int64_t bytes,
-    TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report );
+// holds the same rule as FixedLoad. The walk is a lambda INSIDE this function, not a
+// function of its own: there is no second, unreset entry point a caller could reach.
 inline int64_t PartRowFixedLoadWalk( PartRow * values, int64_t capacity, const uint8_t * data, int64_t bytes,
     TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report )
 {
     TableReport local;
     if ( report == NULL ) { report = &local; }
-    const int64_t n = PartRowFixedLoadWalkBody( values, capacity, data, bytes, plan, plan_capacity, cache, report );
-    if ( n < 0 || report->damaged || report->refused )
+    const int64_t walked = [&]() -> int64_t {
+        // EVERY REFUSAL OF THE FIXED LOAD HAS A NAME, THE FRAMING-DAMAGE RETURNS
+        // INCLUDED (docs/FIXED-FORM-ALGORITHM.md §5.3): a damage return keeps
+        // malformed set BESIDE the name, so a caller switching on reason sees it.
+        if ( data == NULL || bytes < 1 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        if ( data[0] != kTableFixedForm )
+        {
+            report->refused = true;
+            report->reason = data[0] == kTableWireForm ? TableMessageReason::previous_form
+                : data[0] == kTableWireMessageForm     ? TableMessageReason::message_form_as_file
+                                                       : TableMessageReason::newer_form;
+            return -1;
+        }
+        if ( bytes < kTableFixedHeaderBytes + 4 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        // THE SEVEN RESERVED BYTES ARE REFUSED, NOT IGNORED (§3.4, §5.3): a nonzero
+        // one is `malformed`, NAMED TableFixedReason::reserved_not_zero, which is what keeps them
+        // spendable later.
+        for ( int32_t i = 1; i < kTableFixedHashAt; ++i )
+        {
+            if ( data[i] != 0 )
+            {
+                report->damaged = true;
+                report->reason = TableFixedReason::reserved_not_zero;
+                return -1;
+            }
+        }
+        const uint32_t layout_bytes = TableFixedGet32( data + kTableFixedHeaderBytes );
+        if ( (int64_t) layout_bytes + kTableFixedHeaderBytes + 4 > bytes )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_malformed;
+            return -1;
+        }
+        const uint8_t * layout = data + kTableFixedHeaderBytes + 4;
+        const uint64_t hash = TableFixedGet64( data + kTableFixedHashAt ); // the header's hash; digest is not on the wire
+        const uint8_t * at = layout + layout_bytes;
+        const int64_t rest = bytes - kTableFixedHeaderBytes - 4 - (int64_t) layout_bytes;
+        int32_t lineage_at = -1;
+        for ( int32_t i = 0; i < PartRowFixedLineageCount; ++i )
+        {
+            if ( PartRowFixedLineage[i] == hash )
+            {
+                lineage_at = i;
+                break;
+            }
+        }
+        if ( lineage_at < 0 )
+        {
+            report->refused = true;
+            report->reason = TableFixedReason::layout_unknown;
+            report->layout_hash = hash;
+            return -1;
+        }
+        int32_t floor_at = PartRowFixedFloor;
+    #ifdef SCHEMA_FIXED_FLOOR_TEST_HOOKS
+        floor_at = PartRowFixedFloorLive;
+    #endif
+        if ( lineage_at < floor_at )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_unsupported;
+            report->layout_hash = hash;
+            return -1;
+        }
+        const TableFixedKnownLayout & known = PartRowFixedKnown[lineage_at];
+        if ( (int64_t) layout_bytes != known.layout_bytes || memcmp( layout, known.layout, (size_t) layout_bytes ) != 0 )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_malformed;
+            return -1;
+        }
+        const TableFixedEntry * entries = PartRowFixedPlan;
+        int32_t entry_count = PartRowFixedPlanCount;
+        int32_t entry_guarded = PartRowFixedPlanGuarded;
+        int64_t record_bytes = PartRowFixedRecordBytes;
+        const TableFixedFill * fill = NULL;
+        int32_t fill_count = 0;
+        if ( hash != PartRowFixedHash )
+        {
+            // AN OLDER WRITER: compile the plan from the TRUSTED known layout,
+            // never from the file's bytes (those were only compared). Cached by hash.
+            const TableFixedPlanCacheSlot * hit = NULL;
+            if ( cache != NULL )
+            {
+                for ( int32_t i = 0; i < cache->used; ++i )
+                {
+                    if ( cache->slots[i].hash == hash )
+                    {
+                        hit = &cache->slots[i];
+                        break;
+                    }
+                }
+            }
+            if ( hit != NULL )
+            {
+                entries = hit->plan;
+                entry_count = hit->count;
+                entry_guarded = hit->guarded;
+                record_bytes = hit->record_bytes;
+                fill = hit->fill;
+                fill_count = hit->fill_count;
+            }
+            else
+            {
+                TableFixedLayoutView parsed;
+                TableMessageReason why = TableMessageReason::layout_malformed;
+                if ( !TableFixedParseLayout( known.layout, known.layout_bytes, parsed, why ) )
+                {
+                    report->refused = true;
+                    report->reason = TableMessageReason::layout_malformed;
+                    return -1;
+                }
+                TableFixedEntry * dest = plan;
+                int32_t dest_capacity = plan_capacity;
+                int storing = 0;
+                if ( cache != NULL && cache->storage != NULL && cache->used < kTableFixedPlanCacheCapacity && cache->stride > 0 )
+                {
+                    dest = cache->storage + cache->used * cache->stride;
+                    dest_capacity = cache->stride;
+                    storing = 1;
+                }
+                int32_t compiled_guarded = 0;
+                uint32_t fill_at = 0;
+                const int32_t made = TableFixedCompile( parsed, PartRowFixedLayout, (int32_t) PartRowFixedLayoutBytes, PartRowFixedDst,
+                    PartRowFixedCover, PartRowFixedCoverCount,
+                    dest, dest_capacity, &compiled_guarded, &fill_at, &fill_count, report );
+                if ( made < 0 )
+                {
+                    report->refused = true;
+                    report->reason = ( made == -2 ) ? TableMessageReason::layout_record_too_large : TableMessageReason::plan_too_large;
+                    return -1;
+                }
+                record_bytes = known.record_bytes;
+                fill = ( fill_count > 0 ) ? (const TableFixedFill *) (const void *) ( (const uint8_t *) dest + fill_at ) : NULL;
+                if ( cache != NULL ) { cache->compiles++; }
+                if ( storing )
+                {
+                    cache->slots[cache->used].hash = hash;
+                    cache->slots[cache->used].plan = dest;
+                    cache->slots[cache->used].count = made;
+                    cache->slots[cache->used].guarded = compiled_guarded;
+                    cache->slots[cache->used].record_bytes = record_bytes;
+                    cache->slots[cache->used].fill = fill;
+                    cache->slots[cache->used].fill_count = fill_count;
+                    cache->slots[cache->used].made = 1;
+                    cache->used++;
+                }
+                entries = dest;
+                entry_count = made;
+                entry_guarded = compiled_guarded;
+            }
+        }
+        // THE SELECTED PLAN'S ENTRY COUNT IS CHECKED EITHER WAY (§5.9 #5, #45):
+        // the identity lane is a plan too, and a caller's short plan owes the
+        // same name there as it does for a lineage entry.
+        if ( entry_count > plan_capacity )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::plan_too_large;
+            return -1;
+        }
+        if ( rest == 0 || record_bytes <= 8 || rest % record_bytes != 0 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        const int64_t n = rest / record_bytes;
+        if ( n > capacity )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::batch_too_large;
+            return -1;
+        }
+        // STEP 11: EVERY RECORD'S COUNT AND TEXT FIRST, in a pass of its own
+        // ahead of the first prefill. A count or length past the PLAN's bound
+        // refuses BY NAME — count_over_bound / length_over_bound — checked before
+        // any destination byte is written (docs/SPEC-TABLES.md §3.4,
+        // docs/FIXED-FORM-ALGORITHM.md §4.5). REFUSE is total over the batch too:
+        // a refusal at record k leaves values[0..k-1] as untouched as values[k].
+        {
+            const uint8_t * scan = at;
+            TableMessageReason why = newer_form;
+            for ( int64_t k = 0; k < n; ++k )
+            {
+                if ( TableFixedRefuseScan( entries, entry_count, entry_guarded, scan + 8, PartRowFixedGuards, why ) )
+                {
+                    report->refused = true;
+                    report->reason = why;
+                    if ( why == wire_damaged ) { report->refuse_reason = wire_damaged; }
+                    return -1;
+                }
+                scan += record_bytes;
+            }
+        }
+        PartRow defaults;
+        // THE PREFILL'S IMAGE IS ALSO THE ABSENT OPTIONAL'S DEFAULTS (§3.4):
+        // an absent payload reads as this Reset image, never as the wire's slack.
+        if ( fill_count > 0 )
+        {
+            memset( (void *) &defaults, 0, sizeof( defaults ) );
+            PartRowReset( defaults );
+        }
+        const int32_t batch_widened = report->widened;
+        for ( int64_t k = 0; k < n; ++k )
+        {
+            if ( TableFixedGet64( at ) != hash )
+            {
+                for ( int64_t j = 0; j < k; ++j ) { PartRowReset( values[j] ); }
+                report->widened = batch_widened;
+                report->refused = true;
+                report->reason = TableMessageReason::no_layout;
+                return -1;
+            }
+            for ( int32_t i = 0; i < entry_count; ++i )
+            {
+                const TableFixedEntry & p = entries[i];
+                if ( p.op != kTableFixedBool && p.op != 9u ) { continue; }
+                if ( i >= entry_guarded )
+                {
+                    if ( p.guard_count > 0 )
+                    {
+                        bool matches = true;
+                        for ( uint32_t j = 0; j < p.guard_count; ++j )
+                        {
+                            const TableFixedGuardLink & l = PartRowFixedGuards[p.guard_index / sizeof( TableFixedGuardLink ) + j];
+                            if ( TableFixedTagAt( at + 8, l.guard, l.argw ) != l.arg )
+                            {
+                                matches = false;
+                                break;
+                            }
+                        }
+                        if ( !matches ) { continue; }
+                    }
+                    else
+                    {
+                        if ( p.guard != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard, p.argw ) != p.arg ) { continue; }
+                        if ( p.guard2 != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard2, p.argw2 ) != p.arg2 ) { continue; }
+                    }
+                }
+                const uint32_t bool_bytes = ( p.op == kTableFixedBool ) ? p.size : 1u;
+                for ( uint32_t b = 0; b < bool_bytes; ++b )
+                {
+                    if ( ( at + 8 )[p.src + b] > 1u )
+                    {
+                        for ( int64_t j = 0; j < k; ++j ) { PartRowReset( values[j] ); }
+                        *report = TableReport();
+                        report->refused = true;
+                        report->reason = wire_damaged;
+                        report->refuse_reason = wire_damaged;
+                        return -1;
+                    }
+                }
+            }
+            TableFixedFillRun( fill, fill_count, (const uint8_t *) &defaults, (uint8_t *) &values[k] );
+            TableFixedRun( entries, entry_count, entry_guarded, at + 8, (uint8_t *) &values[k], report, PartRowFixedGuards, NULL );
+            if ( !PartRowFixedFiniteBody( values[k] ) )
+            {
+                for ( int64_t j = 0; j <= k; ++j ) { PartRowReset( values[j] ); }
+                *report = TableReport();
+                TableNonFiniteFloat( report );
+                return -1;
+            }
+            TableFixedClampKnownRanges( PartRowFixedKnownRanges[lineage_at], PartRowFixedKnownRangeCounts[lineage_at],
+                (uint8_t *) &values[k], report );
+            at += record_bytes;
+        }
+        return n;
+    }();
+    if ( walked < 0 || report->damaged || report->refused )
     {
         if ( values != NULL )
         {
@@ -8446,293 +8723,7 @@ inline int64_t PartRowFixedLoadWalk( PartRow * values, int64_t capacity, const u
         }
         return -1;
     }
-    return n;
-}
-
-// PartRowFixedLoadWalkBody is the STRICT fixed-form read (docs/SPEC-TABLES.md §6.5): it keeps
-// every recovered record, with the counters counted onto the report passed.
-inline int64_t PartRowFixedLoadWalkBody( PartRow * values, int64_t capacity, const uint8_t * data, int64_t bytes,
-    TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report )
-{
-    TableReport local;
-    if ( report == NULL ) { report = &local; }
-    // EVERY REFUSAL OF THE FIXED LOAD HAS A NAME, THE FRAMING-DAMAGE RETURNS
-    // INCLUDED (docs/FIXED-FORM-ALGORITHM.md §5.3): a damage return keeps
-    // malformed set BESIDE the name, so a caller switching on reason sees it.
-    if ( data == NULL || bytes < 1 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    if ( data[0] != kTableFixedForm )
-    {
-        report->refused = true;
-        report->reason = data[0] == kTableWireForm ? TableMessageReason::previous_form
-            : data[0] == kTableWireMessageForm     ? TableMessageReason::message_form_as_file
-                                                   : TableMessageReason::newer_form;
-        return -1;
-    }
-    if ( bytes < kTableFixedHeaderBytes + 4 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    // THE SEVEN RESERVED BYTES ARE REFUSED, NOT IGNORED (§3.4, §5.3): a nonzero
-    // one is `malformed`, NAMED TableFixedReason::reserved_not_zero, which is what keeps them
-    // spendable later.
-    for ( int32_t i = 1; i < kTableFixedHashAt; ++i )
-    {
-        if ( data[i] != 0 )
-        {
-            report->damaged = true;
-            report->reason = TableFixedReason::reserved_not_zero;
-            return -1;
-        }
-    }
-    const uint32_t layout_bytes = TableFixedGet32( data + kTableFixedHeaderBytes );
-    if ( (int64_t) layout_bytes + kTableFixedHeaderBytes + 4 > bytes )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_malformed;
-        return -1;
-    }
-    const uint8_t * layout = data + kTableFixedHeaderBytes + 4;
-    const uint64_t hash = TableFixedGet64( data + kTableFixedHashAt ); // the header's hash; digest is not on the wire
-    const uint8_t * at = layout + layout_bytes;
-    const int64_t rest = bytes - kTableFixedHeaderBytes - 4 - (int64_t) layout_bytes;
-    int32_t lineage_at = -1;
-    for ( int32_t i = 0; i < PartRowFixedLineageCount; ++i )
-    {
-        if ( PartRowFixedLineage[i] == hash )
-        {
-            lineage_at = i;
-            break;
-        }
-    }
-    if ( lineage_at < 0 )
-    {
-        report->refused = true;
-        report->reason = TableFixedReason::layout_unknown;
-        report->layout_hash = hash;
-        return -1;
-    }
-    int32_t floor_at = PartRowFixedFloor;
-#ifdef SCHEMA_FIXED_FLOOR_TEST_HOOKS
-    floor_at = PartRowFixedFloorLive;
-#endif
-    if ( lineage_at < floor_at )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_unsupported;
-        report->layout_hash = hash;
-        return -1;
-    }
-    const TableFixedKnownLayout & known = PartRowFixedKnown[lineage_at];
-    if ( (int64_t) layout_bytes != known.layout_bytes || memcmp( layout, known.layout, (size_t) layout_bytes ) != 0 )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_malformed;
-        return -1;
-    }
-    const TableFixedEntry * entries = PartRowFixedPlan;
-    int32_t entry_count = PartRowFixedPlanCount;
-    int32_t entry_guarded = PartRowFixedPlanGuarded;
-    int64_t record_bytes = PartRowFixedRecordBytes;
-    const TableFixedFill * fill = NULL;
-    int32_t fill_count = 0;
-    if ( hash != PartRowFixedHash )
-    {
-        // AN OLDER WRITER: compile the plan from the TRUSTED known layout,
-        // never from the file's bytes (those were only compared). Cached by hash.
-        const TableFixedPlanCacheSlot * hit = NULL;
-        if ( cache != NULL )
-        {
-            for ( int32_t i = 0; i < cache->used; ++i )
-            {
-                if ( cache->slots[i].hash == hash )
-                {
-                    hit = &cache->slots[i];
-                    break;
-                }
-            }
-        }
-        if ( hit != NULL )
-        {
-            entries = hit->plan;
-            entry_count = hit->count;
-            entry_guarded = hit->guarded;
-            record_bytes = hit->record_bytes;
-            fill = hit->fill;
-            fill_count = hit->fill_count;
-        }
-        else
-        {
-            TableFixedLayoutView parsed;
-            TableMessageReason why = TableMessageReason::layout_malformed;
-            if ( !TableFixedParseLayout( known.layout, known.layout_bytes, parsed, why ) )
-            {
-                report->refused = true;
-                report->reason = TableMessageReason::layout_malformed;
-                return -1;
-            }
-            TableFixedEntry * dest = plan;
-            int32_t dest_capacity = plan_capacity;
-            int storing = 0;
-            if ( cache != NULL && cache->storage != NULL && cache->used < kTableFixedPlanCacheCapacity && cache->stride > 0 )
-            {
-                dest = cache->storage + cache->used * cache->stride;
-                dest_capacity = cache->stride;
-                storing = 1;
-            }
-            int32_t compiled_guarded = 0;
-            uint32_t fill_at = 0;
-            const int32_t made = TableFixedCompile( parsed, PartRowFixedLayout, (int32_t) PartRowFixedLayoutBytes, PartRowFixedDst,
-                PartRowFixedCover, PartRowFixedCoverCount,
-                dest, dest_capacity, &compiled_guarded, &fill_at, &fill_count, report );
-            if ( made < 0 )
-            {
-                report->refused = true;
-                report->reason = ( made == -2 ) ? TableMessageReason::layout_record_too_large : TableMessageReason::plan_too_large;
-                return -1;
-            }
-            record_bytes = known.record_bytes;
-            fill = ( fill_count > 0 ) ? (const TableFixedFill *) (const void *) ( (const uint8_t *) dest + fill_at ) : NULL;
-            if ( cache != NULL ) { cache->compiles++; }
-            if ( storing )
-            {
-                cache->slots[cache->used].hash = hash;
-                cache->slots[cache->used].plan = dest;
-                cache->slots[cache->used].count = made;
-                cache->slots[cache->used].guarded = compiled_guarded;
-                cache->slots[cache->used].record_bytes = record_bytes;
-                cache->slots[cache->used].fill = fill;
-                cache->slots[cache->used].fill_count = fill_count;
-                cache->slots[cache->used].made = 1;
-                cache->used++;
-            }
-            entries = dest;
-            entry_count = made;
-            entry_guarded = compiled_guarded;
-        }
-    }
-    // THE SELECTED PLAN'S ENTRY COUNT IS CHECKED EITHER WAY (§5.9 #5, #45):
-    // the identity lane is a plan too, and a caller's short plan owes the
-    // same name there as it does for a lineage entry.
-    if ( entry_count > plan_capacity )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::plan_too_large;
-        return -1;
-    }
-    if ( rest == 0 || record_bytes <= 8 || rest % record_bytes != 0 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    const int64_t n = rest / record_bytes;
-    if ( n > capacity )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::batch_too_large;
-        return -1;
-    }
-    // STEP 11: EVERY RECORD'S COUNT AND TEXT FIRST, in a pass of its own
-    // ahead of the first prefill. A count or length past the PLAN's bound
-    // refuses BY NAME — count_over_bound / length_over_bound — checked before
-    // any destination byte is written (docs/SPEC-TABLES.md §3.4,
-    // docs/FIXED-FORM-ALGORITHM.md §4.5). REFUSE is total over the batch too:
-    // a refusal at record k leaves values[0..k-1] as untouched as values[k].
-    {
-        const uint8_t * scan = at;
-        TableMessageReason why = newer_form;
-        for ( int64_t k = 0; k < n; ++k )
-        {
-            if ( TableFixedRefuseScan( entries, entry_count, entry_guarded, scan + 8, PartRowFixedGuards, why ) )
-            {
-                report->refused = true;
-                report->reason = why;
-                if ( why == wire_damaged ) { report->refuse_reason = wire_damaged; }
-                return -1;
-            }
-            scan += record_bytes;
-        }
-    }
-    PartRow defaults;
-    // THE PREFILL'S IMAGE IS ALSO THE ABSENT OPTIONAL'S DEFAULTS (§3.4):
-    // an absent payload reads as this Reset image, never as the wire's slack.
-    if ( fill_count > 0 )
-    {
-        memset( (void *) &defaults, 0, sizeof( defaults ) );
-        PartRowReset( defaults );
-    }
-    const int32_t batch_widened = report->widened;
-    for ( int64_t k = 0; k < n; ++k )
-    {
-        if ( TableFixedGet64( at ) != hash )
-        {
-            for ( int64_t j = 0; j < k; ++j ) { PartRowReset( values[j] ); }
-            report->widened = batch_widened;
-            report->refused = true;
-            report->reason = TableMessageReason::no_layout;
-            return -1;
-        }
-        for ( int32_t i = 0; i < entry_count; ++i )
-        {
-            const TableFixedEntry & p = entries[i];
-            if ( p.op != kTableFixedBool && p.op != 9u ) { continue; }
-            if ( i >= entry_guarded )
-            {
-                if ( p.guard_count > 0 )
-                {
-                    bool matches = true;
-                    for ( uint32_t j = 0; j < p.guard_count; ++j )
-                    {
-                        const TableFixedGuardLink & l = PartRowFixedGuards[p.guard_index / sizeof( TableFixedGuardLink ) + j];
-                        if ( TableFixedTagAt( at + 8, l.guard, l.argw ) != l.arg )
-                        {
-                            matches = false;
-                            break;
-                        }
-                    }
-                    if ( !matches ) { continue; }
-                }
-                else
-                {
-                    if ( p.guard != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard, p.argw ) != p.arg ) { continue; }
-                    if ( p.guard2 != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard2, p.argw2 ) != p.arg2 ) { continue; }
-                }
-            }
-            const uint32_t bool_bytes = ( p.op == kTableFixedBool ) ? p.size : 1u;
-            for ( uint32_t b = 0; b < bool_bytes; ++b )
-            {
-                if ( ( at + 8 )[p.src + b] > 1u )
-                {
-                    for ( int64_t j = 0; j < k; ++j ) { PartRowReset( values[j] ); }
-                    *report = TableReport();
-                    report->refused = true;
-                    report->reason = wire_damaged;
-                    report->refuse_reason = wire_damaged;
-                    return -1;
-                }
-            }
-        }
-        TableFixedFillRun( fill, fill_count, (const uint8_t *) &defaults, (uint8_t *) &values[k] );
-        TableFixedRun( entries, entry_count, entry_guarded, at + 8, (uint8_t *) &values[k], report, PartRowFixedGuards, NULL );
-        if ( !PartRowFixedFiniteBody( values[k] ) )
-        {
-            for ( int64_t j = 0; j <= k; ++j ) { PartRowReset( values[j] ); }
-            *report = TableReport();
-            TableNonFiniteFloat( report );
-            return -1;
-        }
-        TableFixedClampKnownRanges( PartRowFixedKnownRanges[lineage_at], PartRowFixedKnownRangeCounts[lineage_at],
-            (uint8_t *) &values[k], report );
-        at += record_bytes;
-    }
-    return n;
+    return walked;
 }
 
 // The PLAIN PartRowFixedLoad IS THE STRICT READ (docs/SPEC-TABLES.md §6.5): -1 for
@@ -11877,16 +11868,293 @@ inline int64_t PartFrameFixedSave( const PartFrame * values, int64_t count, uint
 // different bytes is TableMessageReason::layout_malformed, a hash below the floor is
 // TableMessageReason::layout_unsupported. Identity is a PLAN walked by the same loop.
 // R4: every refusal leaves ALL `capacity` rows at their declared defaults, so a direct call
-// holds the same rule as FixedLoad. The body below is the walk itself.
-inline int64_t PartFrameFixedLoadWalkBody( PartFrame * values, int64_t capacity, const uint8_t * data, int64_t bytes,
-    TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report );
+// holds the same rule as FixedLoad. The walk is a lambda INSIDE this function, not a
+// function of its own: there is no second, unreset entry point a caller could reach.
 inline int64_t PartFrameFixedLoadWalk( PartFrame * values, int64_t capacity, const uint8_t * data, int64_t bytes,
     TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report )
 {
     TableReport local;
     if ( report == NULL ) { report = &local; }
-    const int64_t n = PartFrameFixedLoadWalkBody( values, capacity, data, bytes, plan, plan_capacity, cache, report );
-    if ( n < 0 || report->damaged || report->refused )
+    const int64_t walked = [&]() -> int64_t {
+        // EVERY REFUSAL OF THE FIXED LOAD HAS A NAME, THE FRAMING-DAMAGE RETURNS
+        // INCLUDED (docs/FIXED-FORM-ALGORITHM.md §5.3): a damage return keeps
+        // malformed set BESIDE the name, so a caller switching on reason sees it.
+        if ( data == NULL || bytes < 1 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        if ( data[0] != kTableFixedForm )
+        {
+            report->refused = true;
+            report->reason = data[0] == kTableWireForm ? TableMessageReason::previous_form
+                : data[0] == kTableWireMessageForm     ? TableMessageReason::message_form_as_file
+                                                       : TableMessageReason::newer_form;
+            return -1;
+        }
+        if ( bytes < kTableFixedHeaderBytes + 4 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        // THE SEVEN RESERVED BYTES ARE REFUSED, NOT IGNORED (§3.4, §5.3): a nonzero
+        // one is `malformed`, NAMED TableFixedReason::reserved_not_zero, which is what keeps them
+        // spendable later.
+        for ( int32_t i = 1; i < kTableFixedHashAt; ++i )
+        {
+            if ( data[i] != 0 )
+            {
+                report->damaged = true;
+                report->reason = TableFixedReason::reserved_not_zero;
+                return -1;
+            }
+        }
+        const uint32_t layout_bytes = TableFixedGet32( data + kTableFixedHeaderBytes );
+        if ( (int64_t) layout_bytes + kTableFixedHeaderBytes + 4 > bytes )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_malformed;
+            return -1;
+        }
+        const uint8_t * layout = data + kTableFixedHeaderBytes + 4;
+        const uint64_t hash = TableFixedGet64( data + kTableFixedHashAt ); // the header's hash; digest is not on the wire
+        const uint8_t * at = layout + layout_bytes;
+        const int64_t rest = bytes - kTableFixedHeaderBytes - 4 - (int64_t) layout_bytes;
+        int32_t lineage_at = -1;
+        for ( int32_t i = 0; i < PartFrameFixedLineageCount; ++i )
+        {
+            if ( PartFrameFixedLineage[i] == hash )
+            {
+                lineage_at = i;
+                break;
+            }
+        }
+        if ( lineage_at < 0 )
+        {
+            report->refused = true;
+            report->reason = TableFixedReason::layout_unknown;
+            report->layout_hash = hash;
+            return -1;
+        }
+        int32_t floor_at = PartFrameFixedFloor;
+    #ifdef SCHEMA_FIXED_FLOOR_TEST_HOOKS
+        floor_at = PartFrameFixedFloorLive;
+    #endif
+        if ( lineage_at < floor_at )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_unsupported;
+            report->layout_hash = hash;
+            return -1;
+        }
+        const TableFixedKnownLayout & known = PartFrameFixedKnown[lineage_at];
+        if ( (int64_t) layout_bytes != known.layout_bytes || memcmp( layout, known.layout, (size_t) layout_bytes ) != 0 )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::layout_malformed;
+            return -1;
+        }
+        const TableFixedEntry * entries = PartFrameFixedPlan;
+        int32_t entry_count = PartFrameFixedPlanCount;
+        int32_t entry_guarded = PartFrameFixedPlanGuarded;
+        int64_t record_bytes = PartFrameFixedRecordBytes;
+        const TableFixedFill * fill = NULL;
+        int32_t fill_count = 0;
+        if ( hash != PartFrameFixedHash )
+        {
+            // AN OLDER WRITER: compile the plan from the TRUSTED known layout,
+            // never from the file's bytes (those were only compared). Cached by hash.
+            const TableFixedPlanCacheSlot * hit = NULL;
+            if ( cache != NULL )
+            {
+                for ( int32_t i = 0; i < cache->used; ++i )
+                {
+                    if ( cache->slots[i].hash == hash )
+                    {
+                        hit = &cache->slots[i];
+                        break;
+                    }
+                }
+            }
+            if ( hit != NULL )
+            {
+                entries = hit->plan;
+                entry_count = hit->count;
+                entry_guarded = hit->guarded;
+                record_bytes = hit->record_bytes;
+                fill = hit->fill;
+                fill_count = hit->fill_count;
+            }
+            else
+            {
+                TableFixedLayoutView parsed;
+                TableMessageReason why = TableMessageReason::layout_malformed;
+                if ( !TableFixedParseLayout( known.layout, known.layout_bytes, parsed, why ) )
+                {
+                    report->refused = true;
+                    report->reason = TableMessageReason::layout_malformed;
+                    return -1;
+                }
+                TableFixedEntry * dest = plan;
+                int32_t dest_capacity = plan_capacity;
+                int storing = 0;
+                if ( cache != NULL && cache->storage != NULL && cache->used < kTableFixedPlanCacheCapacity && cache->stride > 0 )
+                {
+                    dest = cache->storage + cache->used * cache->stride;
+                    dest_capacity = cache->stride;
+                    storing = 1;
+                }
+                int32_t compiled_guarded = 0;
+                uint32_t fill_at = 0;
+                const int32_t made = TableFixedCompile( parsed, PartFrameFixedLayout, (int32_t) PartFrameFixedLayoutBytes, PartFrameFixedDst,
+                    PartFrameFixedCover, PartFrameFixedCoverCount,
+                    dest, dest_capacity, &compiled_guarded, &fill_at, &fill_count, report );
+                if ( made < 0 )
+                {
+                    report->refused = true;
+                    report->reason = ( made == -2 ) ? TableMessageReason::layout_record_too_large : TableMessageReason::plan_too_large;
+                    return -1;
+                }
+                record_bytes = known.record_bytes;
+                fill = ( fill_count > 0 ) ? (const TableFixedFill *) (const void *) ( (const uint8_t *) dest + fill_at ) : NULL;
+                if ( cache != NULL ) { cache->compiles++; }
+                if ( storing )
+                {
+                    cache->slots[cache->used].hash = hash;
+                    cache->slots[cache->used].plan = dest;
+                    cache->slots[cache->used].count = made;
+                    cache->slots[cache->used].guarded = compiled_guarded;
+                    cache->slots[cache->used].record_bytes = record_bytes;
+                    cache->slots[cache->used].fill = fill;
+                    cache->slots[cache->used].fill_count = fill_count;
+                    cache->slots[cache->used].made = 1;
+                    cache->used++;
+                }
+                entries = dest;
+                entry_count = made;
+                entry_guarded = compiled_guarded;
+            }
+        }
+        // THE SELECTED PLAN'S ENTRY COUNT IS CHECKED EITHER WAY (§5.9 #5, #45):
+        // the identity lane is a plan too, and a caller's short plan owes the
+        // same name there as it does for a lineage entry.
+        if ( entry_count > plan_capacity )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::plan_too_large;
+            return -1;
+        }
+        if ( rest == 0 || record_bytes <= 8 || rest % record_bytes != 0 )
+        {
+            report->damaged = true;
+            report->reason = TableFixedReason::truncated;
+            return -1;
+        }
+        const int64_t n = rest / record_bytes;
+        if ( n > capacity )
+        {
+            report->refused = true;
+            report->reason = TableMessageReason::batch_too_large;
+            return -1;
+        }
+        // STEP 11: EVERY RECORD'S COUNT AND TEXT FIRST, in a pass of its own
+        // ahead of the first prefill. A count or length past the PLAN's bound
+        // refuses BY NAME — count_over_bound / length_over_bound — checked before
+        // any destination byte is written (docs/SPEC-TABLES.md §3.4,
+        // docs/FIXED-FORM-ALGORITHM.md §4.5). REFUSE is total over the batch too:
+        // a refusal at record k leaves values[0..k-1] as untouched as values[k].
+        {
+            const uint8_t * scan = at;
+            TableMessageReason why = newer_form;
+            for ( int64_t k = 0; k < n; ++k )
+            {
+                if ( TableFixedRefuseScan( entries, entry_count, entry_guarded, scan + 8, PartFrameFixedGuards, why ) )
+                {
+                    report->refused = true;
+                    report->reason = why;
+                    if ( why == wire_damaged ) { report->refuse_reason = wire_damaged; }
+                    return -1;
+                }
+                scan += record_bytes;
+            }
+        }
+        PartFrame defaults;
+        // THE PREFILL'S IMAGE IS ALSO THE ABSENT OPTIONAL'S DEFAULTS (§3.4):
+        // an absent payload reads as this Reset image, never as the wire's slack.
+        if ( fill_count > 0 )
+        {
+            memset( (void *) &defaults, 0, sizeof( defaults ) );
+            PartFrameReset( defaults );
+        }
+        const int32_t batch_widened = report->widened;
+        for ( int64_t k = 0; k < n; ++k )
+        {
+            if ( TableFixedGet64( at ) != hash )
+            {
+                for ( int64_t j = 0; j < k; ++j ) { PartFrameReset( values[j] ); }
+                report->widened = batch_widened;
+                report->refused = true;
+                report->reason = TableMessageReason::no_layout;
+                return -1;
+            }
+            for ( int32_t i = 0; i < entry_count; ++i )
+            {
+                const TableFixedEntry & p = entries[i];
+                if ( p.op != kTableFixedBool && p.op != 9u ) { continue; }
+                if ( i >= entry_guarded )
+                {
+                    if ( p.guard_count > 0 )
+                    {
+                        bool matches = true;
+                        for ( uint32_t j = 0; j < p.guard_count; ++j )
+                        {
+                            const TableFixedGuardLink & l = PartFrameFixedGuards[p.guard_index / sizeof( TableFixedGuardLink ) + j];
+                            if ( TableFixedTagAt( at + 8, l.guard, l.argw ) != l.arg )
+                            {
+                                matches = false;
+                                break;
+                            }
+                        }
+                        if ( !matches ) { continue; }
+                    }
+                    else
+                    {
+                        if ( p.guard != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard, p.argw ) != p.arg ) { continue; }
+                        if ( p.guard2 != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard2, p.argw2 ) != p.arg2 ) { continue; }
+                    }
+                }
+                const uint32_t bool_bytes = ( p.op == kTableFixedBool ) ? p.size : 1u;
+                for ( uint32_t b = 0; b < bool_bytes; ++b )
+                {
+                    if ( ( at + 8 )[p.src + b] > 1u )
+                    {
+                        for ( int64_t j = 0; j < k; ++j ) { PartFrameReset( values[j] ); }
+                        *report = TableReport();
+                        report->refused = true;
+                        report->reason = wire_damaged;
+                        report->refuse_reason = wire_damaged;
+                        return -1;
+                    }
+                }
+            }
+            TableFixedFillRun( fill, fill_count, (const uint8_t *) &defaults, (uint8_t *) &values[k] );
+            TableFixedRun( entries, entry_count, entry_guarded, at + 8, (uint8_t *) &values[k], report, PartFrameFixedGuards, NULL );
+            if ( !PartFrameFixedFiniteBody( values[k] ) )
+            {
+                for ( int64_t j = 0; j <= k; ++j ) { PartFrameReset( values[j] ); }
+                *report = TableReport();
+                TableNonFiniteFloat( report );
+                return -1;
+            }
+            TableFixedClampKnownRanges( PartFrameFixedKnownRanges[lineage_at], PartFrameFixedKnownRangeCounts[lineage_at],
+                (uint8_t *) &values[k], report );
+            at += record_bytes;
+        }
+        return n;
+    }();
+    if ( walked < 0 || report->damaged || report->refused )
     {
         if ( values != NULL )
         {
@@ -11894,293 +12162,7 @@ inline int64_t PartFrameFixedLoadWalk( PartFrame * values, int64_t capacity, con
         }
         return -1;
     }
-    return n;
-}
-
-// PartFrameFixedLoadWalkBody is the STRICT fixed-form read (docs/SPEC-TABLES.md §6.5): it keeps
-// every recovered record, with the counters counted onto the report passed.
-inline int64_t PartFrameFixedLoadWalkBody( PartFrame * values, int64_t capacity, const uint8_t * data, int64_t bytes,
-    TableFixedEntry * plan, int32_t plan_capacity, TableFixedPlanCache * cache, TableReport * report )
-{
-    TableReport local;
-    if ( report == NULL ) { report = &local; }
-    // EVERY REFUSAL OF THE FIXED LOAD HAS A NAME, THE FRAMING-DAMAGE RETURNS
-    // INCLUDED (docs/FIXED-FORM-ALGORITHM.md §5.3): a damage return keeps
-    // malformed set BESIDE the name, so a caller switching on reason sees it.
-    if ( data == NULL || bytes < 1 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    if ( data[0] != kTableFixedForm )
-    {
-        report->refused = true;
-        report->reason = data[0] == kTableWireForm ? TableMessageReason::previous_form
-            : data[0] == kTableWireMessageForm     ? TableMessageReason::message_form_as_file
-                                                   : TableMessageReason::newer_form;
-        return -1;
-    }
-    if ( bytes < kTableFixedHeaderBytes + 4 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    // THE SEVEN RESERVED BYTES ARE REFUSED, NOT IGNORED (§3.4, §5.3): a nonzero
-    // one is `malformed`, NAMED TableFixedReason::reserved_not_zero, which is what keeps them
-    // spendable later.
-    for ( int32_t i = 1; i < kTableFixedHashAt; ++i )
-    {
-        if ( data[i] != 0 )
-        {
-            report->damaged = true;
-            report->reason = TableFixedReason::reserved_not_zero;
-            return -1;
-        }
-    }
-    const uint32_t layout_bytes = TableFixedGet32( data + kTableFixedHeaderBytes );
-    if ( (int64_t) layout_bytes + kTableFixedHeaderBytes + 4 > bytes )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_malformed;
-        return -1;
-    }
-    const uint8_t * layout = data + kTableFixedHeaderBytes + 4;
-    const uint64_t hash = TableFixedGet64( data + kTableFixedHashAt ); // the header's hash; digest is not on the wire
-    const uint8_t * at = layout + layout_bytes;
-    const int64_t rest = bytes - kTableFixedHeaderBytes - 4 - (int64_t) layout_bytes;
-    int32_t lineage_at = -1;
-    for ( int32_t i = 0; i < PartFrameFixedLineageCount; ++i )
-    {
-        if ( PartFrameFixedLineage[i] == hash )
-        {
-            lineage_at = i;
-            break;
-        }
-    }
-    if ( lineage_at < 0 )
-    {
-        report->refused = true;
-        report->reason = TableFixedReason::layout_unknown;
-        report->layout_hash = hash;
-        return -1;
-    }
-    int32_t floor_at = PartFrameFixedFloor;
-#ifdef SCHEMA_FIXED_FLOOR_TEST_HOOKS
-    floor_at = PartFrameFixedFloorLive;
-#endif
-    if ( lineage_at < floor_at )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_unsupported;
-        report->layout_hash = hash;
-        return -1;
-    }
-    const TableFixedKnownLayout & known = PartFrameFixedKnown[lineage_at];
-    if ( (int64_t) layout_bytes != known.layout_bytes || memcmp( layout, known.layout, (size_t) layout_bytes ) != 0 )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::layout_malformed;
-        return -1;
-    }
-    const TableFixedEntry * entries = PartFrameFixedPlan;
-    int32_t entry_count = PartFrameFixedPlanCount;
-    int32_t entry_guarded = PartFrameFixedPlanGuarded;
-    int64_t record_bytes = PartFrameFixedRecordBytes;
-    const TableFixedFill * fill = NULL;
-    int32_t fill_count = 0;
-    if ( hash != PartFrameFixedHash )
-    {
-        // AN OLDER WRITER: compile the plan from the TRUSTED known layout,
-        // never from the file's bytes (those were only compared). Cached by hash.
-        const TableFixedPlanCacheSlot * hit = NULL;
-        if ( cache != NULL )
-        {
-            for ( int32_t i = 0; i < cache->used; ++i )
-            {
-                if ( cache->slots[i].hash == hash )
-                {
-                    hit = &cache->slots[i];
-                    break;
-                }
-            }
-        }
-        if ( hit != NULL )
-        {
-            entries = hit->plan;
-            entry_count = hit->count;
-            entry_guarded = hit->guarded;
-            record_bytes = hit->record_bytes;
-            fill = hit->fill;
-            fill_count = hit->fill_count;
-        }
-        else
-        {
-            TableFixedLayoutView parsed;
-            TableMessageReason why = TableMessageReason::layout_malformed;
-            if ( !TableFixedParseLayout( known.layout, known.layout_bytes, parsed, why ) )
-            {
-                report->refused = true;
-                report->reason = TableMessageReason::layout_malformed;
-                return -1;
-            }
-            TableFixedEntry * dest = plan;
-            int32_t dest_capacity = plan_capacity;
-            int storing = 0;
-            if ( cache != NULL && cache->storage != NULL && cache->used < kTableFixedPlanCacheCapacity && cache->stride > 0 )
-            {
-                dest = cache->storage + cache->used * cache->stride;
-                dest_capacity = cache->stride;
-                storing = 1;
-            }
-            int32_t compiled_guarded = 0;
-            uint32_t fill_at = 0;
-            const int32_t made = TableFixedCompile( parsed, PartFrameFixedLayout, (int32_t) PartFrameFixedLayoutBytes, PartFrameFixedDst,
-                PartFrameFixedCover, PartFrameFixedCoverCount,
-                dest, dest_capacity, &compiled_guarded, &fill_at, &fill_count, report );
-            if ( made < 0 )
-            {
-                report->refused = true;
-                report->reason = ( made == -2 ) ? TableMessageReason::layout_record_too_large : TableMessageReason::plan_too_large;
-                return -1;
-            }
-            record_bytes = known.record_bytes;
-            fill = ( fill_count > 0 ) ? (const TableFixedFill *) (const void *) ( (const uint8_t *) dest + fill_at ) : NULL;
-            if ( cache != NULL ) { cache->compiles++; }
-            if ( storing )
-            {
-                cache->slots[cache->used].hash = hash;
-                cache->slots[cache->used].plan = dest;
-                cache->slots[cache->used].count = made;
-                cache->slots[cache->used].guarded = compiled_guarded;
-                cache->slots[cache->used].record_bytes = record_bytes;
-                cache->slots[cache->used].fill = fill;
-                cache->slots[cache->used].fill_count = fill_count;
-                cache->slots[cache->used].made = 1;
-                cache->used++;
-            }
-            entries = dest;
-            entry_count = made;
-            entry_guarded = compiled_guarded;
-        }
-    }
-    // THE SELECTED PLAN'S ENTRY COUNT IS CHECKED EITHER WAY (§5.9 #5, #45):
-    // the identity lane is a plan too, and a caller's short plan owes the
-    // same name there as it does for a lineage entry.
-    if ( entry_count > plan_capacity )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::plan_too_large;
-        return -1;
-    }
-    if ( rest == 0 || record_bytes <= 8 || rest % record_bytes != 0 )
-    {
-        report->damaged = true;
-        report->reason = TableFixedReason::truncated;
-        return -1;
-    }
-    const int64_t n = rest / record_bytes;
-    if ( n > capacity )
-    {
-        report->refused = true;
-        report->reason = TableMessageReason::batch_too_large;
-        return -1;
-    }
-    // STEP 11: EVERY RECORD'S COUNT AND TEXT FIRST, in a pass of its own
-    // ahead of the first prefill. A count or length past the PLAN's bound
-    // refuses BY NAME — count_over_bound / length_over_bound — checked before
-    // any destination byte is written (docs/SPEC-TABLES.md §3.4,
-    // docs/FIXED-FORM-ALGORITHM.md §4.5). REFUSE is total over the batch too:
-    // a refusal at record k leaves values[0..k-1] as untouched as values[k].
-    {
-        const uint8_t * scan = at;
-        TableMessageReason why = newer_form;
-        for ( int64_t k = 0; k < n; ++k )
-        {
-            if ( TableFixedRefuseScan( entries, entry_count, entry_guarded, scan + 8, PartFrameFixedGuards, why ) )
-            {
-                report->refused = true;
-                report->reason = why;
-                if ( why == wire_damaged ) { report->refuse_reason = wire_damaged; }
-                return -1;
-            }
-            scan += record_bytes;
-        }
-    }
-    PartFrame defaults;
-    // THE PREFILL'S IMAGE IS ALSO THE ABSENT OPTIONAL'S DEFAULTS (§3.4):
-    // an absent payload reads as this Reset image, never as the wire's slack.
-    if ( fill_count > 0 )
-    {
-        memset( (void *) &defaults, 0, sizeof( defaults ) );
-        PartFrameReset( defaults );
-    }
-    const int32_t batch_widened = report->widened;
-    for ( int64_t k = 0; k < n; ++k )
-    {
-        if ( TableFixedGet64( at ) != hash )
-        {
-            for ( int64_t j = 0; j < k; ++j ) { PartFrameReset( values[j] ); }
-            report->widened = batch_widened;
-            report->refused = true;
-            report->reason = TableMessageReason::no_layout;
-            return -1;
-        }
-        for ( int32_t i = 0; i < entry_count; ++i )
-        {
-            const TableFixedEntry & p = entries[i];
-            if ( p.op != kTableFixedBool && p.op != 9u ) { continue; }
-            if ( i >= entry_guarded )
-            {
-                if ( p.guard_count > 0 )
-                {
-                    bool matches = true;
-                    for ( uint32_t j = 0; j < p.guard_count; ++j )
-                    {
-                        const TableFixedGuardLink & l = PartFrameFixedGuards[p.guard_index / sizeof( TableFixedGuardLink ) + j];
-                        if ( TableFixedTagAt( at + 8, l.guard, l.argw ) != l.arg )
-                        {
-                            matches = false;
-                            break;
-                        }
-                    }
-                    if ( !matches ) { continue; }
-                }
-                else
-                {
-                    if ( p.guard != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard, p.argw ) != p.arg ) { continue; }
-                    if ( p.guard2 != kTableFixedNoGuard && TableFixedTagAt( at + 8, p.guard2, p.argw2 ) != p.arg2 ) { continue; }
-                }
-            }
-            const uint32_t bool_bytes = ( p.op == kTableFixedBool ) ? p.size : 1u;
-            for ( uint32_t b = 0; b < bool_bytes; ++b )
-            {
-                if ( ( at + 8 )[p.src + b] > 1u )
-                {
-                    for ( int64_t j = 0; j < k; ++j ) { PartFrameReset( values[j] ); }
-                    *report = TableReport();
-                    report->refused = true;
-                    report->reason = wire_damaged;
-                    report->refuse_reason = wire_damaged;
-                    return -1;
-                }
-            }
-        }
-        TableFixedFillRun( fill, fill_count, (const uint8_t *) &defaults, (uint8_t *) &values[k] );
-        TableFixedRun( entries, entry_count, entry_guarded, at + 8, (uint8_t *) &values[k], report, PartFrameFixedGuards, NULL );
-        if ( !PartFrameFixedFiniteBody( values[k] ) )
-        {
-            for ( int64_t j = 0; j <= k; ++j ) { PartFrameReset( values[j] ); }
-            *report = TableReport();
-            TableNonFiniteFloat( report );
-            return -1;
-        }
-        TableFixedClampKnownRanges( PartFrameFixedKnownRanges[lineage_at], PartFrameFixedKnownRangeCounts[lineage_at],
-            (uint8_t *) &values[k], report );
-        at += record_bytes;
-    }
-    return n;
+    return walked;
 }
 
 // The PLAIN PartFrameFixedLoad IS THE STRICT READ (docs/SPEC-TABLES.md §6.5): -1 for

@@ -12174,7 +12174,7 @@ MAPDEMO_TABLE_INLINE bool RunsSpansEntrySaveBody( TableWriter & w, TableIds & id
         for ( int32_t elem_i = 0; elem_i < value.value_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 4 ? elem_cache[elem_i] : ItemMeasureBody( ids, value.value[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !ItemSaveBody( w, ids, value.value[elem_i] ) ) return false;
