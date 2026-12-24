@@ -3262,13 +3262,7 @@ jobs:
           restore-keys: go-build-${{ runner.os }}-${{ env.GO_CACHE_ID }}-
 
       - name: the pinned cross toolchain and emulator
-        run: |
-          sudo apt-get update
-          if [ "${{ matrix.leg }}" = "go" ]; then
-            sudo apt-get install -y --no-install-recommends               qemu-user=1:8.2.2+ds-0ubuntu1.18
-          else
-            sudo apt-get install -y --no-install-recommends               g++-13-s390x-linux-gnu=13.3.0-6ubuntu2~24.04.1cross1               qemu-user=1:8.2.2+ds-0ubuntu1.18
-          fi
+        run: sh tools/s390x-toolchain.sh ${{ matrix.leg == 'go' && 'qemu' || 'all' }}
 
       - name: what the pins resolved to
         shell: bash

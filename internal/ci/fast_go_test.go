@@ -75,7 +75,7 @@ func TestFastLaneRunsCardAddedGoFixedFormTests(t *testing.T) {
 	if ok, err := jobRunsInWorkflow(wf, "go-test-touched", ev); err != nil || !ok {
 		t.Fatalf("ci-fast-nightly.yml go-test-touched did not run on its schedule: ok=%v err=%v", ok, err)
 	}
-	const scheduled = "  schedule:\n    - cron: '53 1 * * *'\n"
+	const scheduled = "  schedule:\n    - cron: '7 6 * * *'\n"
 	if !strings.Contains(wf, scheduled) {
 		t.Fatal("ci-fast-nightly.yml has no nightly schedule")
 	}

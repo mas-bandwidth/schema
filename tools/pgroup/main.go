@@ -41,6 +41,10 @@
 // A process that leaves the group on purpose (setsid, Setpgid) is outside
 // this; nothing the repository runs under CI does.
 //
+// TOOL STATE. On a runner (RUNNER_TEMP set) the command gets GOOSE_HOME and
+// ANALYZER_STATE_LOCATION_OVERRIDE under the job's temp directory, because a
+// runner's home is read-only to its jobs (toolstate.go).
+//
 // The policy is a pure function (supervise.go), modeled in tla/PGroup.tla.
 // On Windows there are no process groups: the command runs as a plain child
 // and a stop or the wall kills it.
@@ -73,6 +77,10 @@ func main() {
 	wallDur, wallLabel, ciPolicy, err := wallBudget(*wall, os.Getenv("PGROUP_WALL"))
 	if err != nil {
 		// A bad CI budget must not silently become no budget: refuse to run.
+		fmt.Fprintf(os.Stderr, "pgroup: %v\n", err)
+		os.Exit(2)
+	}
+	if err := exportToolState(); err != nil {
 		fmt.Fprintf(os.Stderr, "pgroup: %v\n", err)
 		os.Exit(2)
 	}

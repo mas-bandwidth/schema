@@ -5,7 +5,7 @@ require File.expand_path("cfloat", ARGV.fetch(0))
 special_values = { "NaN" => Float::NAN, "+Inf" => Float::INFINITY, "-Inf" => -Float::INFINITY }
 ran = 0
 failed = 0
-File.foreach(ARGV.fetch(1)) do |raw|
+File.foreach(ARGV.fetch(1), encoding: "UTF-8") do |raw|
   line = raw.strip
   next if line.empty? || line.start_with?("#")
 

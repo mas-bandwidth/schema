@@ -1,7 +1,7 @@
 name: schema python nightly fuzz
 on:
   schedule:
-    - cron: '27 3 * * *'
+    - cron: '11 6 * * *'
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

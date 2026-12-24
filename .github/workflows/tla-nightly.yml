@@ -4,8 +4,9 @@ name: TLA nightly
 # still hashes the model and config it measured. The hash check is
 # internal/ci/strictonly_tla_test.go; tla/run-tlc.sh executes the same cases.
 #
-# THE SLOT, 04:53 UTC: after the 03:00-04:17 per-language cluster and clear of
-# nightly-conformance.yml (05:41), ci-full.yml (07:10) and certify.yml (09:17).
+# THE SLOT, 06:33 UTC: inside the fleet's nightly window, which a workflow file
+# named *-nightly* must start in (internal/ci/nightly_window_test.go), and before
+# ci-full.yml (07:10) and certify.yml (09:17).
 # A schedule fires from the default branch (main) only. A pull request that
 # changes this file, tla/ or the hash test runs it too, so the first landing is
 # proved like every later one.
@@ -22,7 +23,7 @@ on:
   # NIGHTLY AND DISPATCH ONLY (the owner, 2026-11-15: "I want everything that is not light moved to
   # nightly test now." "no exceptions."). A push or pull request runs only the fast lane, ci-fast.yml.
   schedule:
-    - cron: '53 4 * * *'
+    - cron: '33 6 * * *'
   workflow_dispatch:
 
 concurrency:

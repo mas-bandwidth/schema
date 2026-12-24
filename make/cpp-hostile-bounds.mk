@@ -11,10 +11,13 @@
 # bounded at 128 levels is bounded in bytes only when each level is small, and
 # an 8 KiB array on one frame made 128 levels a megabyte.
 #
-# --wrap is GNU ld's and lld's, so the target runs on the Linux runners.
+# --wrap is GNU ld's and lld's. Apple's linker has no such option, and there the
+# program defines memset and memcmp itself (bounds.cpp): its own object files bind
+# to those, which is the same set of calls --wrap counts.
 CPP_BOUNDS_BUILD := build/cpp-hostile-bounds
 CPP_BOUNDS_SRC   := test/cpp-hostile/bounds
 CPP_BOUNDS_FRAME_BYTES ?= 2048
+CPP_BOUNDS_WRAP  := $(if $(filter Darwin,$(shell uname -s)),,-Wl,--wrap=memset -Wl,--wrap=memcmp)
 CPP_BOUNDS_CXXFLAGS := -std=c++17 -Wall -Wextra -Werror -ffp-contract=off -pthread -I$(SERIALIZE)
 # GCC on x86 clears a large local inline (rep stos), where the memset count
 # cannot see it; its libcall strategy makes every clear a call. Clang already
@@ -42,7 +45,7 @@ $(CPP_BOUNDS_BUILD)/bounds.su: $(CPP_BOUNDS_BUILD)/bounds.o
 
 $(CPP_BOUNDS_BUILD)/bounds: $(CPP_BOUNDS_BUILD)/bounds.o
 	$(CXX) $(CPP_BOUNDS_CXXFLAGS) $(CPP_BOUNDS_LIBCALL) -O0 -I$(CPP_BOUNDS_BUILD)/scalars $(CPP_BOUNDS_BUILD)/bounds.o $(wildcard $(CPP_BOUNDS_BUILD)/scalars/*.cpp) \
-		-Wl,--wrap=memset -Wl,--wrap=memcmp -o $@
+		$(CPP_BOUNDS_WRAP) -o $@
 
 .PHONY: cpp-hostile-bounds cpp-hostile-bounds-frames
 cpp-hostile-bounds: $(CPP_BOUNDS_BUILD)/writer $(CPP_BOUNDS_BUILD)/bounds cpp-hostile-bounds-frames
@@ -52,10 +55,11 @@ cpp-hostile-bounds: $(CPP_BOUNDS_BUILD)/writer $(CPP_BOUNDS_BUILD)/bounds cpp-ho
 # Each walk function's frame, by name, from the -O0 stack-usage file: a name
 # the file does not carry at all is a failure too, so a rename cannot leave the
 # check holding nothing.
+# GCC writes TableMessageSkip( and Clang the mangled 16TableMessageSkipE.
 cpp-hostile-bounds-frames: $(CPP_BOUNDS_BUILD)/bounds.su
 	@status=0; \
-	for fn in badElementKindContent badElementKindUnion badElementKindTable TableMessageSkipBody 'TableMessageSkip(' TableMessageSkipElement SimStateLoadMessageBody; do \
-		lines=$$(grep -F "$$fn" $< || true); \
+	for fn in badElementKindContent badElementKindUnion badElementKindTable TableMessageSkipBody 'TableMessageSkip\(|16TableMessageSkipE' TableMessageSkipElement SimStateLoadMessageBody; do \
+		lines=$$(grep -E "$$fn" $< || true); \
 		if [ -z "$$lines" ]; then echo "FAIL frame $$fn: not in $<"; status=1; continue; fi; \
 		worst=$$(printf '%s\n' "$$lines" | awk -F'\t' '{ if ( $$2 + 0 > m ) m = $$2 + 0 } END { print m + 0 }'); \
 		if [ "$$worst" -gt $(CPP_BOUNDS_FRAME_BYTES) ]; then echo "FAIL frame $$fn: $$worst bytes, over $(CPP_BOUNDS_FRAME_BYTES)"; status=1; \

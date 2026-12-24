@@ -38,9 +38,9 @@ on:
   # NIGHTLY AND DISPATCH ONLY (the owner, 2026-11-15: "I want everything that is not light moved to
   # nightly test now." "no exceptions."). A push or pull request runs only the fast lane, ci-fast.yml.
   schedule:
-    # nightly, 03:17 UTC — off the top of the hour so it does not queue behind
-    # every other schedule in the organisation
-    - cron: '17 3 * * *'
+    # nightly, 06:19 UTC — inside the fleet's nightly window
+    # (internal/ci/nightly_window_test.go), off the top of the hour
+    - cron: '19 6 * * *'
   workflow_dispatch:
 
 concurrency:

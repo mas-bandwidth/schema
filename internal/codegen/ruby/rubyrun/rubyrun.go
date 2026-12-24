@@ -179,7 +179,10 @@ func TryArgs(t testing.TB, interp, dir, main string, args []string, inputs map[s
 	cmdArgs := append([]string{"--disable-gems", "-w", main}, args...)
 	cmd := testproc.Command(t, interp, cmdArgs...)
 	cmd.Dir = dir
-	cmd.Env = cleanEnv()
+	// LC_ALL=C on every machine: a runner started without a locale reads files as
+	// US-ASCII (the macOS fleet, 2026-12-24), so a driver that leans on the
+	// machine's locale is red here too, not only there.
+	cmd.Env = append(cleanEnv(), "LC_ALL=C")
 	if stdin != nil {
 		cmd.Stdin = bytes.NewReader(stdin)
 	}

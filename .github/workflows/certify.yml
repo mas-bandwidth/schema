@@ -1278,11 +1278,7 @@ jobs:
           restore-keys: go-build-${{ runner.os }}-${{ env.GO_CACHE_ID }}-
 
       - name: the pinned cross toolchain and emulator
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            g++-13-s390x-linux-gnu=13.3.0-6ubuntu2~24.04.1cross1 \
-            qemu-user=1:8.2.2+ds-0ubuntu1.18
+        run: sh tools/s390x-toolchain.sh
 
       - name: what the pins resolved to
         shell: bash

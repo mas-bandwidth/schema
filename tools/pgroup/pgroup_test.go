@@ -144,3 +144,27 @@ func TestEnvWallStopsTheGroupAndNamesTheRule(t *testing.T) {
 		t.Fatalf("the background sleep (pid %d) outlived the env wall", pid)
 	}
 }
+
+// TestTheCommandGetsTheJobsToolState: main hands the variables to the command
+// it runs, not just to itself.
+func TestTheCommandGetsTheJobsToolState(t *testing.T) {
+	slowtest.Gate(t, "go build and sh")
+	temp := t.TempDir()
+	// testinputs:none — runs an inline script; reads no repository file
+	cmd := exec.Command(buildPgroup(t), "--", "sh", "-c", `echo "$GOOSE_HOME|$ANALYZER_STATE_LOCATION_OVERRIDE"`)
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if name != "GOOSE_HOME" && name != "ANALYZER_STATE_LOCATION_OVERRIDE" {
+			cmd.Env = append(cmd.Env, kv)
+		}
+	}
+	cmd.Env = append(cmd.Env, "RUNNER_TEMP="+temp)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(temp, "tool-state", "goose") + "|" + filepath.Join(temp, "tool-state", "dart")
+	if got := strings.TrimSpace(string(out)); got != want {
+		t.Errorf("the command saw %s, want %s", got, want)
+	}
+}
