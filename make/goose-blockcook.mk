@@ -116,7 +116,7 @@ tables-goose-usage: bin/schema $(USAGE_DOC) $(SCHEMAS_TABLES_POINTERS)
 	   printf '%s\n' '    let argv = args();'; \
 	   printf '%s\n' '    var bytes: u8[>..] = [];'; \
 	   printf '%s\n' '    if argv.len < 2 || !read_file(argv[1], bytes) { write_stderr("usage: usage.goose <Scene.cook>\n"); exit(1); }'; \
-	   sed -n '/<!-- goose-table-usage -->/,/<!-- \/goose-table-usage -->/p' $(USAGE_DOC) | sed '1,2d' | sed '$$d' | sed '$$d' | sed 's/^/    /'; \
+	   sed -n '/<!-- goose-table-usage -->/,/<!-- \/goose-table-usage -->/p' $(USAGE_DOC) | sed -n '/^```/,/^```/{/^```/!p;}' | sed 's/^/    /'; \
 	   printf '%s\n' '    if walked == 0 { write_stderr("the cook walk read no node\n"); exit(1); }'; \
 	   printf '%s\n' '    write_stdout(str("usage: docs/USAGE.md Goose cook example opened the Scene cook and walked ", walked, " node(s), values summing to ", total, "\n"));'; \
 	   printf '%s\n' '}'; } > $(USAGE_GOOSE_DIR)/usage.goose

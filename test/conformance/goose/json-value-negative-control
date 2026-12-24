@@ -64,9 +64,9 @@ count)
 	source=internal/codegen/goosetable/runtime/json_value.goose
 	from='        if placed >= bound {
             c.jr.rep.oor += 1;
-            if !jr_skip(c, depth + 1) { ok = false; break; }'
+            if !jr_skip(c, depth + 2) { ok = false; break; }'
 	to='        if placed >= bound {
-            if !jr_skip(c, depth + 1) { ok = false; break; }'
+            if !jr_skip(c, depth + 2) { ok = false; break; }'
 	source2=internal/codegen/goosetable/runtime/schema_json.goose
 	from2='        if placed >= bound {
             jr.rep.oor += 1;
@@ -117,8 +117,11 @@ exec test/conformance/goose/driver "$@"
 DRIVER
 chmod +x "$out/driver"
 printf 'goose %s/driver\n' "$out" > "$out/drivers.txt"
-# the unchanged compiler's units are green first, so a red below is the clause's
-if ! SCHEMA_GOOSE_GENERATED=build/conformance-goose build/conformance-harness run --manifest "$out/manifest.txt" --only goose --drivers "$out/drivers.txt" --work "$out/baseline" > "$out/baseline.log" 2>&1; then
+# the unchanged compiler's units are green first, so a red below is the clause's.
+# They are this mode's own copy: the driver's work directory follows the units
+# tree, and the modes run at once under make -j over different manifests
+cp -R build/conformance-goose "$out/baseline-units"
+if ! SCHEMA_GOOSE_GENERATED=$out/baseline-units build/conformance-harness run --manifest "$out/manifest.txt" --only goose --drivers "$out/drivers.txt" --work "$out/baseline" > "$out/baseline.log" 2>&1; then
 	echo "NEGATIVE CONTROL FAILED: the unchanged Goose baseline is not green" >&2
 	cat "$out/baseline.log" >&2
 	exit 1

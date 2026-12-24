@@ -988,7 +988,7 @@ tables-elixir-usage: build/elixir-tables-ebin/.stamp build/cook-open/.stamp docs
 	@rm -rf build/elixir-usage && mkdir -p build/elixir-usage
 	printf 'bytes = File.read!(System.argv() |> List.first())\n\n' > build/elixir-usage/usage.exs
 	sed -n '/<!-- elixir-table-usage -->/,/<!-- \/elixir-table-usage -->/p' docs/USAGE.md \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> build/elixir-usage/usage.exs
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> build/elixir-usage/usage.exs
 	printf '\nIO.puts("usage: docs/USAGE.md Elixir cook example opened the Scene cook and walked its chain")\n' >> build/elixir-usage/usage.exs
 	grep -q 'cook_open_scene' build/elixir-usage/usage.exs || \
 		{ echo "MISSING: docs/USAGE.md carries no elixir-table-usage example"; exit 1; }

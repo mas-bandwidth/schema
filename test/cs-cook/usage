@@ -29,7 +29,7 @@ mkdir -p "$out/generated"
 ./bin/schema generate --lang cs --out "$out/generated" tables/pointers >/dev/null
 
 sed -n '/<!-- cs-table-usage -->/,/<!-- \/cs-table-usage -->/p' docs/USAGE.md \
-    | sed '1,2d' | sed '$d' | sed '$d' > "$out/fragment.cs"
+    | sed -n '/^```/,/^```/{/^```/!p;}' > "$out/fragment.cs"
 grep -q 'SceneCook.Open' "$out/fragment.cs" || \
     { echo "MISSING: docs/USAGE.md carries no cs-table-usage example" >&2; exit 1; }
 

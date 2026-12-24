@@ -107,19 +107,17 @@ absent)
     source=test/conformance/go/main.go
     sed '/^func surfaceWire(/,/^}/ {
         /c := findCodec(f\[2\], f\[3\])/a\
-        if f[1] == "root_full" { if err := spillAbsentReason(out, f[1], "negative-control missing case"); err != nil { return err }; continue }
+        if f[1] == "root_full" { if err := spillAbsent(out, f[1]); err != nil { return err }; continue } // the missing case
     }
     /^func surfaceFraming(/,/^}/ {
         /c := findCodec(f\[2\], f\[3\])/a\
         if f[1] == "frame_empty_table" { c = nil }
     }' "$source" > "$out/present.gotext"
-    grep -Fq 'negative-control missing case' "$out/present.gotext"
+    grep -Fq '// the missing case' "$out/present.gotext"
     grep -Fq 'if f[1] == "frame_empty_table" { c = nil }' "$out/present.gotext"
     sed 's|return os.WriteFile(filepath.Join(dir, name+".absent"), nil, 0o644)|return nil // SABOTAGED: an absent case writes nothing|' "$out/present.gotext" > "$out/source.gotext"
-    source2=test/conformance/go/messages.go
-    sed 's|return os.WriteFile(filepath.Join(dir, name+".absent"), \[\]byte(reason), 0o644)|_ = filepath.Join; return nil // SABOTAGED: an absent case writes nothing|' "$source2" > "$out/source2.gotext"
-    if cmp -s "$source2" "$out/source2.gotext"; then
-        echo "negative control patched nothing: $mode ($source2)" >&2
+    if cmp -s "$out/present.gotext" "$out/source.gotext"; then
+        echo "negative control patched nothing: $mode (spillAbsent)" >&2
         exit 1
     fi
     ;;
@@ -130,11 +128,7 @@ if cmp -s "$source" "$out/source.gotext"; then
     exit 1
 fi
 root=$(pwd)
-if [ -n "${source2:-}" ]; then
-    printf '{"Replace":{"%s/%s":"%s/%s/source.gotext","%s/%s":"%s/%s/source2.gotext"}}\n' "$root" "$source" "$root" "$out" "$root" "$source2" "$root" "$out" > "$out/overlay.json"
-else
-    printf '{"Replace":{"%s/%s":"%s/%s/source.gotext"}}\n' "$root" "$source" "$root" "$out" > "$out/overlay.json"
-fi
+printf '{"Replace":{"%s/%s":"%s/%s/source.gotext"}}\n' "$root" "$source" "$root" "$out" > "$out/overlay.json"
 if [ "$mode" = absent ]; then
     printf '{"Replace":{"%s/%s":"%s/%s/present.gotext"}}\n' "$root" "$source" "$root" "$out" > "$out/present-overlay.json"
     (cd test/conformance/go && go build -overlay "$root/$out/present-overlay.json" -o "$root/$out/present-driver" .)

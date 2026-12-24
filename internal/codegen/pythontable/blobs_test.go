@@ -84,6 +84,16 @@ func blobManifestRows(t *testing.T, path string) ([]blobManifestRow, map[string]
 // loadUnitPaths builds one unit from schema paths, as the manifest names them.
 func loadUnitPaths(t *testing.T, paths ...string) *ir.Unit {
 	t.Helper()
+	u, cerrs := checkUnitPaths(t, paths...)
+	if len(cerrs) > 0 {
+		t.Fatalf("check %v: %v", paths, cerrs[0])
+	}
+	return u
+}
+
+// checkUnitPaths is loadUnitPaths with the checker's refusals handed back.
+func checkUnitPaths(t *testing.T, paths ...string) (*ir.Unit, []error) {
+	t.Helper()
 	var files []check.SourceFile
 	for _, p := range paths {
 		info, err := os.Stat(p)
@@ -119,11 +129,7 @@ func loadUnitPaths(t *testing.T, paths ...string) *ir.Unit {
 			})
 		}
 	}
-	u, cerrs := check.Unit(files)
-	if len(cerrs) > 0 {
-		t.Fatalf("check %v: %v", paths, cerrs[0])
-	}
-	return u
+	return check.Unit(files)
 }
 
 func blobWriteFiles(t *testing.T, dir string, files map[string][]byte) {

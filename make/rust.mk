@@ -871,7 +871,7 @@ test-rust: tables-rust-cook-write
 .PHONY: tables-rust-cook-write-negative-control
 tables-rust-cook-write-negative-control:
 	@rm -rf build/rust-cook-write-control && mkdir -p build/rust-cook-write-control
-	@sed 's|if !value.is_finite() {|if false \&\& !value.is_finite() {|' \
+	@sed 's|if !schema_value.is_finite() {|if false \&\& !schema_value.is_finite() {|' \
 		internal/codegen/rusttable/cookwrite.go > build/rust-cook-write-control/cookwrite.go.txt
 	@cmp -s internal/codegen/rusttable/cookwrite.go build/rust-cook-write-control/cookwrite.go.txt && \
 		{ echo "NEGATIVE CONTROL: the finite-float sabotage did not apply"; exit 1; } || true
@@ -1539,6 +1539,7 @@ conformance-rust-absent: build/conformance-harness build/conformance-cpp build/s
 	@echo "conformance-rust-absent: the Rust leg is green with no pending per-case absences"
 conformance-rust-absent-negative-control: build/conformance-harness build/tables-generated-rust/.stamp
 	@rm -rf $(RUST_ABSENT_CONTROL) && mkdir -p $(RUST_ABSENT_CONTROL)/driver/src
+	@cp test/conformance/rust/src/*.rs $(RUST_ABSENT_CONTROL)/driver/src/
 	@sed -e 's|\.absent"\([,)]\)|" /* SABOTAGED: an absence answered as an answer */\1|' \
 	     -e 's|^    spill(dir, name, b"refused\\n");$$|    spill(dir, name, b""); /* DROPPED: a refusal answered empty */|' \
 		test/conformance/rust/src/main.rs > $(RUST_ABSENT_CONTROL)/driver/src/main.rs
@@ -1819,7 +1820,7 @@ tables-rust-discard-negative-control:
 
 tables-rust-fixed-discard-negative-control:
 	@rm -rf $(RUST_DISCARD_NC)/fixed && mkdir -p $(RUST_DISCARD_NC)/fixed
-	@sed -e 's|g.pf("    if damaged && !untouched {\\n")|g.pf("    if false \&\& damaged \&\& !untouched { // NEGATIVE CONTROL: the discard is gone\\n")|' \
+	@sed -e 's|g.pf("    if schema_read.is_none() {\\n")|g.pf("    if false \&\& schema_read.is_none() { // NEGATIVE CONTROL: the discard is gone\\n")|' \
 		internal/codegen/rusttable/fixedform.go > $(RUST_DISCARD_NC)/fixed/fixedform.go.txt
 	@cmp -s internal/codegen/rusttable/fixedform.go $(RUST_DISCARD_NC)/fixed/fixedform.go.txt && \
 		{ echo "NEGATIVE CONTROL: the Rust fixed discard sabotage patched nothing"; exit 1; } || true
@@ -1861,7 +1862,7 @@ RUST_RANGE_NC := build/rust-range-widen-nc
 .PHONY: tables-rust-range-widen-negative-control
 tables-rust-range-widen-negative-control: tables-fixedform-corpus
 	@rm -rf $(RUST_RANGE_NC) && mkdir -p $(RUST_RANGE_NC)
-	@sed -e 's|g.pf("        if report.held != 0 {\\n")|g.pf("        if false \&\& report.held != 0 { // NEGATIVE CONTROL\\n")|' \
+	@sed -e 's|g.pf("        if schema_report.held != 0 {\\n")|g.pf("        if false \&\& schema_report.held != 0 { // NEGATIVE CONTROL\\n")|' \
 		internal/codegen/rusttable/fixedform.go > $(RUST_RANGE_NC)/fixedform.go.txt
 	@cmp -s internal/codegen/rusttable/fixedform.go $(RUST_RANGE_NC)/fixedform.go.txt && \
 		{ echo "NEGATIVE CONTROL: the Rust writer's-range sabotage patched nothing"; exit 1; } || true
@@ -1885,7 +1886,7 @@ RUST_BOOL_NC := build/rust-bool-byte-nc
 .PHONY: tables-rust-bool-byte-negative-control
 tables-rust-bool-byte-negative-control:
 	@mkdir -p $(RUST_BOOL_NC)
-	@sed -e 's| > 1 && report.slack == 0 {| > 1 \&\& false \&\& report.slack == 0 {|' internal/codegen/rusttable/fixedform.go > $(RUST_BOOL_NC)/fixedform.go.txt
+	@sed -e 's| > 1 && schema_report.slack == 0 {| > 1 \&\& false \&\& schema_report.slack == 0 {|' internal/codegen/rusttable/fixedform.go > $(RUST_BOOL_NC)/fixedform.go.txt
 	@test "$$(diff internal/codegen/rusttable/fixedform.go $(RUST_BOOL_NC)/fixedform.go.txt | grep -c '^>')" = 2 || \
 		{ echo "NEGATIVE CONTROL: the Rust bool-byte sabotage did not patch exactly the two checks"; exit 1; }
 	@printf '{"Replace":{"%s/internal/codegen/rusttable/fixedform.go":"%s/$(RUST_BOOL_NC)/fixedform.go.txt"}}\n' \
@@ -2013,15 +2014,15 @@ endef
 # (testdata/conformance/tables/FORMAT.md): so the check removed is that
 # writer's finite rule, and wref_non_finite and wref_infinite go red.
 conformance-negative-control-rust-write-refusal: build/conformance-harness build/tables-generated-rust/.stamp build/tables-generated-rust/tblrt1/src/lib.rs
-	$(call rust_wref_control,build/rust-conformance-wref-control,tabledemo/src/tables_fixed.rs,!root_config_fixed_finite_body(value).is_empty(),false /* SABOTAGED: a non-finite float writes */,write-refusal,wire)
+	$(call rust_wref_control,build/rust-conformance-wref-control,tabledemo/src/tables_fixed.rs,!root_config_fixed_finite_body(schema_value).is_empty(),false /* SABOTAGED: a non-finite float writes */,write-refusal,wire)
 
 .PHONY: conformance-negative-control-rust-write-refusal-fixed
 conformance-negative-control-rust-write-refusal-fixed: build/conformance-harness build/tables-generated-rust/.stamp build/tables-generated-rust/tblrt1/src/lib.rs
-	$(call rust_wref_control,build/rust-conformance-wref-fixed-control,tabledemo/src/tables_fixed.rs,value.version_note_length >= 0 && value.version_note_length <= 16,true,write-refusal-fixed,wire)
+	$(call rust_wref_control,build/rust-conformance-wref-fixed-control,tabledemo/src/tables_fixed.rs,schema_value.version_note_length >= 0 && schema_value.version_note_length <= 16,true,write-refusal-fixed,wire)
 
 .PHONY: conformance-negative-control-rust-write-refusal-message
 conformance-negative-control-rust-write-refusal-message: build/conformance-harness build/tables-generated-rust/.stamp build/tables-generated-rust/tblrt1/src/lib.rs
-	$(call rust_wref_control,build/rust-conformance-wref-message-control,backenddemo/src/backend_message.rs,debug_assert!(value.sku_length >= 0 && value.sku_length <= 32$(comma) "the declared length is the bound (docs/SPEC-TABLES.md §3.4)");,/* SABOTAGED */,write-refusal-message,message)
+	$(call rust_wref_control,build/rust-conformance-wref-message-control,backenddemo/src/backend_message.rs,debug_assert!(schema_value.sku_length >= 0 && schema_value.sku_length <= 32$(comma) "the declared length is the bound (docs/SPEC-TABLES.md §3.4)");,/* SABOTAGED */,write-refusal-message,message)
 
 # THE PACKET END CHECK (docs/SPEC.md §5 "Read termination";
 # docs/PACKET-WIRE-ALGORITHM.md §3 READ_PACKET; docs/rulings.json

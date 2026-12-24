@@ -115,7 +115,7 @@ if build/conformance-harness run --drivers "$out/drivers.txt" --work "$out/work"
 fi
 red=$(grep -oE '^ *luau / [a-z-]+' "$out/log" | sed 's/^ *luau \/ //' | sort -u | tr '\n' ' ')
 case "$mode" in
-report) want="framing report retain retain-save " ; green="wire json-read cook-write" ; rows="graph_reach_unknown_field graph_reach_unknown_keyed_slot graph_reach_unknown_nested graph_reach_unknown_union_arm node_type_undeclared" ;;
+report) want="framing read-into report retain retain-refusal retain-save " ; green="wire json-read cook-write" ; rows="graph_reach_unknown_field graph_reach_unknown_keyed_slot graph_reach_unknown_nested graph_reach_unknown_union_arm node_type_undeclared" ;;
 walk)   want="json-hostile json-read " ; green="wire json-write cook-write" ;;
 framing) want="framing " ; green="wire report" ;;
 cycle) want="framing " ; green="wire report" ;;

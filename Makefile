@@ -1448,7 +1448,7 @@ tables-cpp-usage-build:
 	@mkdir -p $(CPP_USAGE_OUT)
 	@for pair in $(CPP_USAGE_FRAGMENTS); do \
 		out=$${pair%%:*}; marker=$${pair#*:}; \
-		sed -n "/<!-- $$marker -->/,/<!-- \/$$marker -->/p" docs/USAGE.md | sed '1,2d' | sed '$$d' | sed '$$d' \
+		sed -n "/<!-- $$marker -->/,/<!-- \/$$marker -->/p" docs/USAGE.md | sed -n '/^```/,/^```/{/^```/!p;}' \
 			| sed '/^#include/d' > $(CPP_USAGE_OUT)/$$out.inc; \
 		test -s $(CPP_USAGE_OUT)/$$out.inc || { echo "MISSING: docs/USAGE.md carries no $$marker example"; exit 1; }; \
 	done
@@ -3558,7 +3558,7 @@ tables-json-differential: build/tables-generated/.stamp build/schema_test_json_d
 .PHONY: tables-json-differential-negative-control
 tables-json-differential-negative-control: tables-json-differential
 	@rm -rf build/json-diff-nc && mkdir -p build/json-diff-nc
-	@sed 's|if ( (double) strtof( text, NULL ) == value ) { break; }|if ( (double) strtod( text, NULL ) == value ) { break; } // SABOTAGED: an f64 round-trip decides an f32 spelling|' \
+	@sed 's|if ( (double) TableJsonStrtof( text ) == value ) { break; }|if ( TableJsonStrtod( text ) == value ) { break; } // SABOTAGED: an f64 round-trip decides an f32 spelling|' \
 		internal/codegen/cpptable/json.go > build/json-diff-nc/json.go.txt
 	@cmp -s build/json-diff-nc/json.go.txt internal/codegen/cpptable/json.go && \
 		{ echo "NEGATIVE CONTROL FAILED: the sabotage patched nothing"; exit 1; } || true
@@ -4010,7 +4010,8 @@ endef
 
 .PHONY: tables-maps-builder-cap-negative-control
 tables-maps-builder-cap-negative-control: bin/schema build/tables-generated/.stamp
-	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull ) { s.refusal = count_over_extent_cap; return false; }@if ( count > 0x7FFFFFFFull ) { return true; } // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-builder-cap-strictwalk.gotext
+	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull )$$@if ( count > 0x7FFFFFFFull ) { return true; } if ( false ) // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-builder-cap-strictwalk.gotext
+	@test "$$(grep -c SABOTAGED build/map-builder-cap-strictwalk.gotext)" = 2 || { echo "NEGATIVE CONTROL FAILED: the strict walk's two count caps were not both patched"; exit 1; }
 	@sed 's@fill.refused = nodes.carve->worker != NULL;@fill.refused = false;@' internal/codegen/cpptable/maps.go > build/map-builder-cap.gotext
 	@cmp -s build/map-builder-cap.gotext internal/codegen/cpptable/maps.go && { echo "NEGATIVE CONTROL FAILED: the builder-cap sabotage patched nothing"; exit 1; } || true
 	@printf '{"Replace":{"%s/internal/codegen/cpptable/maps.go":"%s/build/map-builder-cap.gotext","%s/internal/codegen/cpptable/strictwalk.go":"%s/build/map-builder-cap-strictwalk.gotext"}}\n' "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" > build/map-builder-cap-overlay.json
@@ -4124,7 +4125,8 @@ tables-maps-fit-negative-control: bin/schema build/tables-generated/.stamp
 # the L check.
 .PHONY: tables-maps-cap-negative-control
 tables-maps-cap-negative-control: bin/schema build/tables-generated/.stamp
-	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull ) { s.refusal = count_over_extent_cap; return false; }@if ( count > 0x7FFFFFFFull ) { return true; } // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-cap-strictwalk.gotext
+	@mkdir -p build && sed 's@if ( count > 0x7FFFFFFFull )$$@if ( count > 0x7FFFFFFFull ) { return true; } if ( false ) // SABOTAGED@' internal/codegen/cpptable/strictwalk.go > build/map-cap-strictwalk.gotext
+	@test "$$(grep -c SABOTAGED build/map-cap-strictwalk.gotext)" = 2 || { echo "NEGATIVE CONTROL FAILED: the strict walk's two count caps were not both patched"; exit 1; }
 	@sed '/reason = count_over_extent_cap;/,/return false;/ s@return false;@(void) 0; // SABOTAGED@' internal/codegen/cpptable/maps.go > build/map-cap.gotext
 	@cmp -s build/map-cap.gotext internal/codegen/cpptable/maps.go && { echo "NEGATIVE CONTROL FAILED: the cap sabotage patched nothing"; exit 1; } || true
 	@printf '{"Replace":{"%s/internal/codegen/cpptable/maps.go":"%s/build/map-cap.gotext","%s/internal/codegen/cpptable/strictwalk.go":"%s/build/map-cap-strictwalk.gotext"}}\n' "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" "$(CURDIR)" > build/map-cap-overlay.json
@@ -4371,7 +4373,7 @@ tables-float-nan-negative-control: bin/schema build/tables-generated/.stamp
 	@sed -e 's@^inline bool TableBitsFinite32( uint32_t bits ) { return .*@inline bool TableBitsFinite32( uint32_t bits ) { (void) bits; return true; } // SABOTAGED: the read never refuses@' \
 		-e 's@^inline bool TableBitsFinite64( uint64_t bits ) { return .*@inline bool TableBitsFinite64( uint64_t bits ) { (void) bits; return true; } // SABOTAGED@' \
 		internal/codegen/cpptable/cpptable.go > build/float-nan-control/cpptable.go.txt
-	@sed -e 's@if ( non_finite32 || non_finite64 ) { s.refusal = non_finite_float; return false; }@(void) non_finite32; (void) non_finite64; (void) s; // SABOTAGED: strict walk never refuses@' \
+	@sed -e 's@if ( non_finite32 || non_finite64 )$$@if ( ( non_finite32 || non_finite64 ) \&\& false ) // SABOTAGED: strict walk never refuses@' \
 		internal/codegen/cpptable/strictwalk.go > build/float-nan-control/strictwalk.go.txt
 	@test "$$(grep -c 'SABOTAGED' build/float-nan-control/cpptable.go.txt)" = 2 && \
 	 test "$$(grep -c 'SABOTAGED' build/float-nan-control/strictwalk.go.txt)" = 1 || \
@@ -6086,13 +6088,16 @@ tables-cpp-retain-refusal-negative-control:
 	@echo "negative control: removing the reset turns TestRefusedLoadsHandBackNothingCPP RED"
 
 # A REFUSED FIXED BATCH KEEPS NOTHING (docs/SPEC-TABLES.md §4, §6.5): the control
-# removes the no_layout reset from a COPY of fixedform.go, so record 0 of a
-# batch refused at record 1 stays decoded.
+# removes the resets from a COPY of fixedform.go, the walk's own of the records
+# before the refused one AND the two of every row around the walk (any one of
+# them alone covers for the others), so record 0 of a batch refused at record 1
+# stays decoded.
 TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR := build/tables-cpp-fixed-refusal-negative-control
 .PHONY: tables-cpp-fixed-refusal-negative-control
 tables-cpp-fixed-refusal-negative-control:
 	@rm -rf $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR) && mkdir -p $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)
-	@sed -e 's|for ( int64_t j = 0; j < k; ++j ) { %sReset( values\[j\] ); }|for ( int64_t j = 0; j < 0; ++j ) { %sReset( values[j] ); } // NEGATIVE CONTROL: the reset is gone|' \
+	@sed -e 's|for ( int64_t j = 0; j < k; ++j ) { %sReset( values\[j\] ); }|for ( int64_t j = 0; j < 0; ++j ) { %sReset( values[j] ); } /* NEGATIVE CONTROL: the reset is gone */|' \
+		-e 's|for ( int64_t k = 0; k < capacity; ++k ) { %sReset( values\[k\] ); }|for ( int64_t k = 0; k < 0; ++k ) { %sReset( values[k] ); } /* NEGATIVE CONTROL: the reset is gone */|' \
 		internal/codegen/cpptable/fixedform.go > $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)/copy.go.txt
 	@cmp -s internal/codegen/cpptable/fixedform.go $(TABLES_CPP_FIXED_REFUSAL_NEGATIVE_CONTROL_DIR)/copy.go.txt && \
 		{ echo "NEGATIVE CONTROL: the sabotage patched nothing"; exit 1; } || true

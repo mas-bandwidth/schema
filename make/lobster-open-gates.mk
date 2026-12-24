@@ -145,7 +145,7 @@ tables-lobster-usage: lobster-dist-present bin/schema $(USAGE_LOBSTER_DOC)
 	go run ./test/cookgen --bytes 4096 --root Scene --ref head --chain ListNode --next next --out $(USAGE_LOBSTER_DIR)/Scene.cook
 	./bin/schema cook-check --root Scene $(USAGE_LOBSTER_DIR)/Scene.cook tables/pointers
 	sed -n '/<!-- lobster-table-usage -->/,/<!-- \/lobster-table-usage -->/p' $(USAGE_LOBSTER_DOC) \
-		| sed '1,2d' | sed '$$d' | sed '$$d' > $(USAGE_LOBSTER_DIR)/fragment.lobster
+		| sed -n '/^```/,/^```/{/^```/!p;}' > $(USAGE_LOBSTER_DIR)/fragment.lobster
 	@grep -q 'SceneReadCook' $(USAGE_LOBSTER_DIR)/fragment.lobster || \
 		{ echo "MISSING: $(USAGE_LOBSTER_DOC) carries no lobster-table-usage example"; exit 1; }
 	grep '^import ' $(USAGE_LOBSTER_DIR)/fragment.lobster > $(USAGE_LOBSTER_DIR)/usage.lobster

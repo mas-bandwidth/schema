@@ -64,7 +64,7 @@ tables-luau-usage: toolchain-luau bin/schema $(USAGE_DOC)
 	./bin/schema generate --lang luau --out $(USAGE_LUAU_DIR) tables/examples
 	printf 'local seen = {}\nlocal function use(x) seen[#seen + 1] = x end\n' > $(USAGE_LUAU_DIR)/usage.luau
 	sed -n '/<!-- luau-table-usage -->/,/<!-- \/luau-table-usage -->/p' $(USAGE_DOC) \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(USAGE_LUAU_DIR)/usage.luau
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(USAGE_LUAU_DIR)/usage.luau
 	printf 'if #seen ~= 3 or seen[2] ~= 25 then error("the walk read " .. #seen .. " turret(s), Missile " .. tostring(seen[2])) end\n' >> $(USAGE_LUAU_DIR)/usage.luau
 	printf 'print("usage: docs/USAGE.md Luau example saved, read back and walked " .. #seen .. " turret(s)")\n' >> $(USAGE_LUAU_DIR)/usage.luau
 	grep -q 'S.keyed' $(USAGE_LUAU_DIR)/usage.luau || \

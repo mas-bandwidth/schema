@@ -1594,7 +1594,7 @@ tables-java-usage-run:
 	@rm -rf $(JAVA_USAGE_DIR) && mkdir -p $(JAVA_USAGE_DIR)
 	printf 'package graphdemo;\n\nimport java.nio.file.Files;\nimport java.nio.file.Path;\n\npublic final class Usage {\n    static int used;\n\n    static void use(int value) { used++; }\n\n    public static void main(String[] args) throws Exception {\n        byte[] bytes = Files.readAllBytes(Path.of(args[0]));\n\n' > $(JAVA_USAGE_DIR)/Usage.java
 	sed -n '/<!-- java-table-usage -->/,/<!-- \/java-table-usage -->/p' docs/USAGE.md \
-		| sed '1,2d' | sed '$$d' | sed '$$d' >> $(JAVA_USAGE_DIR)/Usage.java
+		| sed -n '/^```/,/^```/{/^```/!p;}' >> $(JAVA_USAGE_DIR)/Usage.java
 	printf '\n        if (used == 0) { throw new IllegalStateException("the cook walk read no node"); }\n        System.out.println("usage: docs/USAGE.md Java cook example opened the Scene cook and walked " + used + " node(s)");\n    }\n}\n' >> $(JAVA_USAGE_DIR)/Usage.java
 	grep -q 'SceneCook.open' $(JAVA_USAGE_DIR)/Usage.java || \
 		{ echo "MISSING: docs/USAGE.md carries no java-table-usage example"; exit 1; }

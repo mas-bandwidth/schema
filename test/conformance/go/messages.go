@@ -156,11 +156,6 @@ func findMessageCodec(unit, root string) *messageCodec {
 	return nil
 }
 
-// spillAbsentReason writes the absent marker with the reason it carries, so the
-// matrix prints not just that the case is missing but why.
-func spillAbsentReason(dir, name, reason string) error {
-	return os.WriteFile(filepath.Join(dir, name+".absent"), []byte(reason), 0o644)
-}
 func surfaceMessage(lines []line, out string) error {
 	return messageSurface(lines, out, false)
 }
