@@ -1872,7 +1872,7 @@ test-java: tables-java-wire-fuzz
 # spellings, so the differential must go red on the read report, and the
 # unplanted gate above must be green.
 JAVA_WIRE_FUZZ_UNITS := examples pointers blobs maps arms scalars scalars2 tblfixedevo tblvarevo1 tblvarevo2 tblvarevo3 cooktorture cooktorturewide messages widelist stream lists rt1 \
-	block v1 v2 w1 w2 r1 r2 p1 p2 p3 m1 m2 a1 a2 g1 k1 k2 backend vocab vocab9 prior shapes surfaces \
+	block v1 v2 w1 w2 r1 r2 p1 p2 p3 m1 m2 a1 a2 g1 k1 k2 backend vocab vocab9 prior shapes surfaces packetunions valuedefaults \
 	$(if $(wildcard testdata/conformance/feature-witnesses/full/Features.schema),featurewitnesses)
 JAVA_WIRE_FUZZ_SABOTAGE := build/java-wire-sabotage
 tables-java-wire-fuzz-negative-control: tables-java-wire-fuzz
