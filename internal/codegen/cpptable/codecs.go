@@ -631,7 +631,7 @@ func (g *tableGen) emitTableResetOne(expr, typ string, f *ir.Field) {
 // it, so the escape stays faithful (TestCppTypeEscapeIsFaithful), and the
 // pass after the emitter writes a marked one back as `::<package>::<C++ spelling>`.
 func (g *tableGen) declRef(name, declared string) string {
-	if declared == "" || !(declared[0] >= 'a' && declared[0] <= 'z' || declared[0] == '_') {
+	if declared == "" || (declared[0] < 'a' || declared[0] > 'z') && declared[0] != '_' {
 		return name
 	}
 	return "::" + g.unit.Package + "::" + name

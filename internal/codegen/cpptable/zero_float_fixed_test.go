@@ -1,6 +1,7 @@
 package cpptable
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -57,12 +58,8 @@ fixed table Config {
 	}
 
 	allFiles := map[string][]byte{}
-	for name, data := range cppFiles {
-		allFiles[name] = data
-	}
-	for name, data := range tableFiles {
-		allFiles[name] = data
-	}
+	maps.Copy(allFiles, cppFiles)
+	maps.Copy(allFiles, tableFiles)
 
 	// Forbidden float tokens outside comments and string literals.
 	// Note: TableMessageQuantization is retained in float-free units as a pure
@@ -289,7 +286,7 @@ func stripCppCommentsAndStrings(src string) string {
 		}
 		if i+1 < len(src) && src[i] == '/' && src[i+1] == '*' {
 			i += 2
-			for i+1 < len(src) && !(src[i] == '*' && src[i+1] == '/') {
+			for i+1 < len(src) && (src[i] != '*' || src[i+1] != '/') {
 				i++
 			}
 			if i+1 < len(src) {

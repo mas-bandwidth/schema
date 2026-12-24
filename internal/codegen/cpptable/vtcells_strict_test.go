@@ -76,7 +76,7 @@ var cppVarCellAnchors = map[string]struct {
 		src: "Makefile",
 		want: []string{
 			"tables-doctags-negative-controls:",
-			`s|", TableDocNone, 0, NULL, false, false, 0, 0, false }|", NULL, 0, NULL, false, false, 0, 0, false }|`,
+			`s|", TableDocNone, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|", NULL, 0, NULL, false, false, 0, 0, false, 0, 0, NULL }|`,
 			"NEGATIVE CONTROL FAILED: a NULL doc column did not take the gate down",
 		},
 	},

@@ -168,7 +168,7 @@ func TestEmitterNameRulesAreTheOnlyGuard(t *testing.T) {
 			continue // the checker's own rules refuse it as well
 		}
 		refused := false
-		for _, target := range strings.Split(r.names, ",") {
+		for target := range strings.SplitSeq(r.names, ",") {
 			target = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(target), "the "), " target")
 			for _, lang := range nameRuleLangs[target] {
 				if !slices.Contains(registered, lang) {

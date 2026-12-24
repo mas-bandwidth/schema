@@ -3388,16 +3388,26 @@ jobs:
       # (internal/codegen/gotable/fuzzunit, tables/goruntime) went red.
       # Uncached, the run measured 14 s on a fleet bench with a warm Go
       # build cache (2026-11-15).
+      # The fleet's own binary, as ci-fast-nightly.yml's touched-packages lane
+      # runs it: golangci-lint-action unpacks its download into the runner's
+      # home, which is read-only on a fleet runner. PINNED so releases with new
+      # checks break CI deliberately, not randomly; bump by hand.
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        env:
-          GOLANGCI_LINT_CACHE: ${{ runner.temp }}/golangci-lint-cache
-        with:
-          # pinned so releases with new checks break CI deliberately, not
-          # randomly; bump by hand
-          version: v2.12.2
-          skip-cache: true
-          args: --allow-parallel-runners
+        run: |
+          # the SDK env.sh nova-fleet sdk-toolchain writes
+          for sdk_env in "$HOME/sdk/env.sh" /opt/nova/sdk/env.sh; do
+            if [ -f "$sdk_env" ]; then . "$sdk_env"; break; fi
+          done
+          export PATH="$HOME/sdk/bin:$PATH"
+          command -v golangci-lint >/dev/null 2>&1 || {
+            echo "TOOL-MISSING: golangci-lint 2.12.2 (not on PATH; the fleet install is ~/sdk/bin/golangci-lint)"
+            exit 1
+          }
+          golangci-lint version 2>/dev/null | grep '2.12.2' >/dev/null || {
+            echo "TOOL-MISSING: golangci-lint 2.12.2 (found: $(golangci-lint version 2>&1 | head -1))"
+            exit 1
+          }
+          GOLANGCI_LINT_CACHE="$RUNNER_TEMP/golangci-lint-cache" golangci-lint run --allow-parallel-runners
       # PINNED for the same reason as golangci-lint above: a release with new
       # rules breaks CI deliberately, not overnight. The version is gopls's own
       # module tag; bump by hand.

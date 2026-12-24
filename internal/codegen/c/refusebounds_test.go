@@ -83,7 +83,11 @@ func TestRefuseBoundsRefuses(t *testing.T) {
 		t.Fatalf("refuse mode still asserts a range:\n%s", wire)
 	}
 	// the refusal precedes the first write of Point
-	pt := wire[strings.Index(wire, "int write_point("):]
+	at := strings.Index(wire, "int write_point(")
+	if at < 0 {
+		t.Fatalf("refuse mode writes no write_point:\n%s", wire)
+	}
+	pt := wire[at:]
 	if strings.Index(pt, "serialize_write_fail") > strings.Index(pt, "serialize_write_bits") {
 		t.Fatalf("write_point writes before it refuses:\n%s", pt)
 	}
