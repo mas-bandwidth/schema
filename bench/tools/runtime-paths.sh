@@ -353,7 +353,7 @@ EOF
             return 2
         fi
         for file in __init__.py _core.py; do
-            if ! cmp -s "$got/$file" "$PWD/third_party/serialize.py/src/serialize/$file"; then
+            if ! cmp -s "$got/$file" "$PWD/internal/codegen/python/runtime/_schema/serialize/$file"; then
                 echo "python: generated runtime $file differs from vendored source" >&2
                 return 1
             fi

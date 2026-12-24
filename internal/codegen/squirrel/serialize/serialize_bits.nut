@@ -17,10 +17,22 @@ local require = vargv[1];
 
 local Err = require("serialize_stream").SerializeError;
 
+// Read holders are tables with an existing value slot (IMPLEMENTING.md U7).
+// Keep this internal helper shared by the primitive families.
+_M.validReadHolder <- function(h) {
+  return typeof h == "table" && "value" in h;
+};
+local validReadHolder = _M.validReadHolder;
+
 // panic text, verbatim from serialize.go's serialize.go (DESIGN.md (g): API
 // misuse raises serialize.go's panic text).
 local PANIC_BITS_RANGE = "serialize: bits must be in [1,32]";
 local PANIC_BITS_RANGE64 = "serialize: bits must be in [1,64]";
+// the helpers take a uint32 or an int32 in serialize.go; an operand outside
+// that domain is API misuse, so the port traps (DESIGN.md (g)).
+local PANIC_BITS_REQUIRED = "serialize: bitsRequired bounds must be in [0, 4294967295] and min must not be greater than max";
+local PANIC_SIGNED_TO_UNSIGNED = "serialize: signedToUnsigned operand must be in [-2147483648, 2147483647]";
+local PANIC_UNSIGNED_TO_SIGNED = "serialize: unsignedToSigned operand must be in [0, 4294967295]";
 
 // badBits(bits, top): the bit count is not an integer in [1, top], a bad
 // declaration on every stream (IMPLEMENTING.md U16): write and measure raise,
@@ -43,14 +55,23 @@ local checkWide = function(s, v, bits) {
 // where 1 << 32 would overflow).
 local mask32 = function(k) { return k == 32 ? 0xffffffff : (1 << k) - 1; };
 
-// bitlen(n): the number of bits of the unsigned 64-bit value n (stored in a
+// bitlen64(n): the number of bits of the unsigned 64-bit value n (stored in a
 // SQInteger). A negative n has the top bit set, so its unsigned bit length is
-// 64 (DESIGN.md (c): the unsigned reading).
-local bitlen = function(n) {
-  local b = 0;
-  while (n != 0) { b++; n = n >>> 1; }
+// 64 (DESIGN.md (c): the unsigned reading). Six comparisons at most, not one
+// step per bit: every ranged int prices its width here.
+local bitlen64 = function(n) {
+  if (n == 0) return 0;
+  if (n < 0) return 64;
+  local b = 1;
+  if (n >= 0x100000000) { b += 32; n = n >>> 32; }
+  if (n >= 0x10000) { b += 16; n = n >>> 16; }
+  if (n >= 0x100) { b += 8; n = n >>> 8; }
+  if (n >= 0x10) { b += 4; n = n >>> 4; }
+  if (n >= 0x4) { b += 2; n = n >>> 2; }
+  if (n >= 0x2) { b += 1; }
   return b;
 };
+_M.bitlen64 <- bitlen64;
 
 // the 64-bit and 128-bit wrapping differences, from serialize_int128.nut's
 // lanes (DESIGN.md (c): a difference that can wrap is never left to signed
@@ -58,21 +79,24 @@ local bitlen = function(n) {
 // first range pricing, never by the arms
 local lanes = function() { return require("serialize_int128"); };
 local u128len = function(a) {
-  if (a[1] != 0) return 64 + bitlen(a[1]);
-  return bitlen(a[0]);
+  if (a[1] != 0) return 64 + bitlen64(a[1]);
+  return bitlen64(a[0]);
 };
 
 // THE EXPORTS (DESIGN.md (h)): range pricing and zigzag, as serialize.go's
 // BitsRequired, BitsRequired64, BitsRequired128, SignedToUnsigned and
 // UnsignedToSigned (serialize.go's serialize.go). min == max costs zero bits
-// (STANDARD.md, int: a degenerate range costs zero bits).
+// (STANDARD.md, int: a degenerate range costs zero bits). bitsRequired prices
+// a uint32 span: both bounds in [0, 4294967295] and min <= max, so the span
+// is a full 32 bits at most.
 _M.bitsRequired <- function(min, max) {
+  if (min < 0 || max > 0xffffffff || min > max) throw PANIC_BITS_REQUIRED;
   if (min == max) return 0;
-  return bitlen(lanes().sub64(max, min));
+  return bitlen64(max - min);
 };
 _M.bitsRequired64 <- function(min, max) {
   if (min == max) return 0;
-  return bitlen(lanes().sub64(max, min));
+  return bitlen64(lanes().sub64(max, min));
 };
 _M.bitsRequired128 <- function(min, max) {
   if (min[0] == max[0] && min[1] == max[1]) return 0;
@@ -81,15 +105,18 @@ _M.bitsRequired128 <- function(min, max) {
 // signedToUnsigned / unsignedToSigned: serialize.go v2.0.0's int32 / uint32
 // zig-zag (serialize.go's serialize.go: SignedToUnsigned uses uint32(n) << 1
 // ^ (0 - uint32(n) >> 31), UnsignedToSigned uses (n >> 1) ^ (0 - (n & 1)).
-// The operand is masked to the low 32 bits first so a negative int32's upper
-// 32 bits do not leak into the result (DESIGN.md (c): uint64 is the same
-// bits; the zig-zag is 32-bit).
+// The operand stays inside its helper's domain, int32 for signedToUnsigned
+// and uint32 for unsignedToSigned; the low 32 bits are then taken so a
+// negative int32's upper 32 bits do not leak into the result (DESIGN.md (c):
+// uint64 is the same bits; the zig-zag is 32-bit).
 _M.signedToUnsigned <- function(n) {
+  if (n < -0x80000000 || n > 0x7fffffff) throw PANIC_SIGNED_TO_UNSIGNED;
   local x = n & 0xffffffff;
   local lo = (x << 1) & 0xffffffff;
   return (x >>> 31) != 0 ? lo ^ 0xffffffff : lo;
 };
 _M.unsignedToSigned <- function(n) {
+  if (n < 0 || n > 0xffffffff) throw PANIC_UNSIGNED_TO_SIGNED;
   local u = n & 0xffffffff;
   local r = (u & 1) != 0 ? (u >>> 1) ^ 0xffffffff : (u >>> 1);
   return (r & 0x80000000) != 0 ? r - 0x100000000 : r;
@@ -183,6 +210,7 @@ write.serializeAlign <- function(s) {
 // a bad bit count on read refuses ValueOutOfRange after the failure state,
 // never a raise (IMPLEMENTING.md U7, U16)
 read.serializeBits <- function(s, h, bits) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (badBits(bits, 32)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(bits)) return false;
   h.value = s._take(bits);
@@ -190,6 +218,7 @@ read.serializeBits <- function(s, h, bits) {
 }
 
 read.serializeBits64 <- function(s, h, bits) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (badBits(bits, 64)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(bits)) return false;
   if (bits <= 32) {
@@ -201,27 +230,32 @@ read.serializeBits64 <- function(s, h, bits) {
 }
 
 read.serializeBool <- function(s, h) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(1)) return false;
   h.value = s._take(1) != 0;
   return true;
 }
 
 read.serializeUint8 <- function(s, h) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(8)) return false;
   h.value = s._take(8);
   return true;
 }
 read.serializeUint16 <- function(s, h) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(16)) return false;
   h.value = s._take(16);
   return true;
 }
 read.serializeUint32 <- function(s, h) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(32)) return false;
   h.value = s._take(32);
   return true;
 }
 read.serializeUint64 <- function(s, h) {
+  if (!validReadHolder(h)) return s._fail(Err.ValueOutOfRange);
   if (!s._room(64)) return false;
   h.value = s._take(32) | (s._take(32) << 32);
   return true;

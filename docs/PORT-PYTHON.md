@@ -29,7 +29,7 @@ recommended.”
 | D1 | what runs | **Pure Python, standard library only.** In the packet layer the generator emits two code shapes for one type (straight-line code with locals bound, and a descriptor walk) and the leg keeps whichever measures faster. A mypyc build of the same source is a later add-on, shipped only if a benchmark justifies it. No C extension, no Cython |
 | D2 | which Python | **3.11 is the floor**, tested on 3.11 and on the newest stable CPython. Generated code and the runtime use nothing newer than 3.11 |
 | D3 | the toolchain | **CPython built from python.org source, pinned by sha256, into `dist/`**, as the Lua and Squirrel legs build theirs. The analyzer is mypy, installed from a hash-locked list. No system interpreter anywhere |
-| D4 | the bit layer | **serialize.py**, a serialize-family sibling at format 2.0 |
+| D4 | the bit layer | **serialize.py**, a serialize-family sibling at format 2.1 |
 | D5 | packaging | **The runtime ships beside the generated code.** Nothing to install. Publishing to PyPI remains a separate, later decision. |
 | D6 | errors | **A read returns the value or raises `Refused`** (a `ValueError`), with no partial value. **A write raises `InvalidValue`** (a `ValueError`). Enums are plain ints |
 | D7 | the JSON reader | **A port of the engine's reader** (`internal/tabletext`), never Python's `json` module |
@@ -218,14 +218,14 @@ Exceptions cost nothing on the success path from CPython 3.11 (zero-cost
 
 ## THE BIT LAYER: serialize.py
 
-serialize.py is the serialize family's Python member at format 2.0: a port of
+serialize.py is the serialize family's Python member at format 2.1: a port of
 `serialize.h` to [STANDARD.md](https://github.com/mas-bandwidth/serialize/blob/main/STANDARD.md),
-judged by the family corpus. It is staged in this tree at
-`third_party/serialize.py/`, laid out as its own repository, until
-`mas-bandwidth/serialize.py` exists. Creating that public repository is a later task.
-When it exists, the directory moves there as it stands, is released, joins
-COMPATIBILITY.md, and is vendored back into the leg runtime by sha256,
-following the other language legs.
+judged by the family corpus in its own repository,
+[mas-bandwidth/serialize.py](https://github.com/mas-bandwidth/serialize.py). The leg
+runtime vendors its release v2.3.0 by sha256, as the other language legs vendor
+theirs: `make/python-serialize.mk` holds the tag and the commit, and
+`make vendor-serialize-python` re-copies the files on a bump. They are never
+edited here; a gap is fixed in serialize.py and re-vendored.
 
 - **The surface** mirrors serialize.js in Python spelling: `WriteStream`,
   `ReadStream`, `MeasureStream`, one `serialize_<op>` per operation on the
@@ -588,7 +588,7 @@ A cell becomes ✅ when the layer that carries it lands with its proof.
 |---|---|---|
 | P0 | this page, and no Python code in the tree that does not follow it | `port/python/p0-design` |
 | P1 | the pinned interpreters and analyzer, `toolchain-python` and its control | `port/python/p1-toolchain` |
-| P2 | serialize.py at format 2.0, staged in this tree, judged by the family corpus under both interpreters and mypy | `port/python/p2-serialize` |
+| P2 | serialize.py, released from its own repository, judged there by the family corpus under both interpreters and mypy, and vendored by sha256 | `port/python/p2-serialize` |
 | P3 | the skeleton: the target behind its tag, the emitter packages, the register and roadmap columns | `port/python/p3-skeleton` |
 | P4 | the packet wire against the C++ goldens; the build tag dropped | `port/python/p4-packet` |
 | P5 | fixed tables, form 3 | `port/python/p5-fixed` |
@@ -611,10 +611,8 @@ Where this page and [plans/python-leg.md](plans/python-leg.md) differ, this
 page is the design as built. The pin lives in `make/python-toolchain.mk`, a
 support fragment, because `make/python.mk` is the leg itself and the registry
 probes every `make/<lang>.mk` as a `--lang` port; it arrives with the target
-in P3. serialize.py is staged in `third_party/serialize.py/` and secured there
-by the family corpus, because its own repository does not exist yet; the
-runtime vendors it by sha256 from that directory (`SERIALIZE_PIN`), and from
-its releases once the repository exists.
+in P3. serialize.py is secured by the family corpus in its own repository, and
+the runtime vendors its release by sha256 (`SERIALIZE_PIN`).
 
 ## THE PACKET CORE CUT
 

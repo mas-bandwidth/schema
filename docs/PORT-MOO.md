@@ -126,7 +126,7 @@ rule in both. No unit test uses real time, a socket or the network.
 | hostile values refused for their reasons | `TestMooTypeWireRefusesHostileValues` |
 | out-of-contract writes return false, never trap | `TestMooTypeWireWriteRefusesOutOfContract` |
 | `moo-analyze` silent (no error, no lint warning) over every generated corpus | `TestMooGeneratedCodeIsAnalyzerClean`; its control `TestMooAnalyzerGateNegativeControl` |
-| the runtime is serialize.moo v2.1.2 verbatim | `TestMooRuntimeIsTheVendoredPin` against `runtime/SERIALIZE_PIN` |
+| the runtime is serialize.moo v2.2.0 verbatim | `TestMooRuntimeIsTheVendoredPin` against `runtime/SERIALIZE_PIN` |
 
 ## THE TEXT FORMS (layer 4)
 

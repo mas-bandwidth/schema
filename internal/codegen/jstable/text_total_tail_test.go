@@ -40,7 +40,7 @@ func TestJavaScriptTextTotalTailConstruct(t *testing.T) {
 	maps.Copy(files, tf)
 	dir := t.TempDir()
 	runtime := slowtest.SerializeGo(t, "../../../")
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["oracle_test.go"] = []byte(jsTextTotalTailGo)
 	for name, data := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0600); err != nil {

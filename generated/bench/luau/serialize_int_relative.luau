@@ -1,7 +1,7 @@
 --!strict
 -- serialize_int_relative.luau — int_relative (DESIGN.md (a), (c), (g) and
 -- (h); STANDARD.md int_relative), wire compatible with mas-bandwidth/serialize
--- (C++) v2.1.4 (format version 2.0): the same values produce the same bytes
+-- (C++) v2.3.0 (format version 2.1): the same values produce the same bytes
 -- and the same refusals.
 --
 -- int_relative encodes an increasing sequence compactly: a ladder of one-bit
@@ -40,17 +40,19 @@ local NON_CANONICAL = "non_canonical"
 -- The last bounded tier's top difference (STANDARD.md int_relative): an
 -- absolute tier carrying a difference no greater than this is a second
 -- encoding of a value a bounded tier carries.
-local BOUNDED_MAX = 69914
+local BOUNDED_MAX = 69909
 
 -- intRelativeBuckets (serialize.go stream.go): each bucket's payload is
 -- serialize_int(d, min, max), whose wire width is BitsRequired(min, max).
--- STANDARD.md int_relative names them bounded-3 .. bounded-17 by that width.
+-- STANDARD.md int_relative names them bounded-2 .. bounded-16 by that width.
+-- Each holds exactly 2^bits values (format 2.1), so every payload pattern is a
+-- difference in its range.
 local BUCKETS = {
-	{ min = 2, max = 6, bits = 3 },
-	{ min = 7, max = 23, bits = 5 },
-	{ min = 24, max = 280, bits = 9 },
-	{ min = 281, max = 4377, bits = 13 },
-	{ min = 4378, max = 69914, bits = 17 },
+	{ min = 2, max = 5, bits = 2 },
+	{ min = 6, max = 21, bits = 4 },
+	{ min = 22, max = 277, bits = 8 },
+	{ min = 278, max = 4373, bits = 12 },
+	{ min = 4374, max = 69909, bits = 16 },
 }
 
 -- an int32 holds only integers, so a non-integer number is not a value the
@@ -194,11 +196,8 @@ function M.readIntRelative(s: any, previous: number, holder: any): boolean
 				return false
 			end
 			local offset = s:_readBits(bucket.bits)
-			-- the bounded payload is a ranged integer: a decoded offset past
-			-- the bucket's span is refused (STANDARD.md int_relative rule 2)
-			if offset > bucket.max - bucket.min then
-				return s:_fail(VALUE_OUT_OF_RANGE)
-			end
+			-- no payload is refused for its own value; only the
+			-- reconstruction is judged (STANDARD.md int_relative)
 			return result(s, previous, previous + bucket.min + offset, holder)
 		end
 	end

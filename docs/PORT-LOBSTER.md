@@ -286,7 +286,7 @@ byte blob, an optional array, a map, an unbounded list), so the target applies
 none of them, and every unit of the tables manifest generates
 (`TestLobsterGeneratesEveryManifestUnit`, whose witness is that the shared
 refusals still refuse units of that manifest). A PACKET type's string, bytes
-or flags default is carried too: the type wire reads and writes it over serialize.lobster v2.1.1 (`write.go`, `read.go`;
+or flags default is carried too: the type wire reads and writes it over serialize.lobster v2.2.0 (`write.go`, `read.go`;
 the packet gates are `internal/codegen/lobster/packet_*_test.go`). The constructs of `compiler/carries.go` are held back
 centrally unless a `carries_lobster*.go` file registers them; lobster carries
 the timestamp, the one-sided range, text lists, their total, unbounded text
@@ -582,10 +582,8 @@ under the pin with `--pak` through a main that imports every module, and fails
 on ANY output. `schema-lobster-generated-strict-gate-negative-control` (in the
 `lobster` group of make/negative-controls.json) requires a clean baseline,
 plants a never-reassigned `var` in a copy of the generated `Types.lobster` and
-requires exactly that one warning. The vendored serialize.lobster before
-v2.1.1 carries three warnings (`serialize_compressed_float.lobster` 118,
-`serialize_bytes.lobster` 264), so the gate is red until the 2.1.1 re-vendor
-lands; v2.1.1 compiles clean.
+requires exactly that one warning. The vendored serialize.lobster
+v2.2.0 compiles clean.
 
 **CI.** `make dist-lobster` installs the pin (the linux archive, or the macOS
 arm or x64 one, each refused on any sha256 but the release's own) wherever a
@@ -605,7 +603,7 @@ stands:
 
 | surface | files | status |
 |---|---|---|
-| serialize.lobster vendored verbatim, pinned by SERIALIZE_PIN (v2.1.1) | `lobster/runtime/serialize*.lobster`, `make/lobster-serialize.mk` | landed |
+| serialize.lobster vendored verbatim, pinned by SERIALIZE_PIN (v2.2.0) | `lobster/runtime/serialize*.lobster`, `make/lobster-serialize.mk` | landed |
 | the type wire's write, byte for byte against the C++ goldens; write misuse traps in the runtime, the schema's own contracts are `assert` | `lobster/write.go` | landed |
 | the type wire's read, every refusal latched by name, `serialize_end` | `lobster/read.go`, `lobster/runtime/schema_wire.lobster` | landed |
 | packet floats finite only; packet defaults | `lobster/` | landed |

@@ -30,8 +30,9 @@ local PAST_END = Refusal.PastEnd
 local type, error = type, error
 local mathtype = math.type
 
--- serialize.go's panicBufferSize (serialize.go: panicBufferSize) is raised on API
--- misuse, before anything is touched, on a healthy stream and a failed one alike.
+-- serialize.go's panicBufferSize (serialize.go: panicBufferSize) is the rule's
+-- message: a write or a measure raises it before anything is touched; a read
+-- refuses value_out_of_range after the latch check.
 local PANIC_BUFFER_SIZE = "serialize: string buffer size must be in [1,1<<31)"
 
 -- A declaration check returns the rule's message, or nil (serialize_stream.lua,
@@ -57,15 +58,6 @@ end
 local function room(s, fieldBits, payloadBytes)
   local at = s._bits + fieldBits
   return at + (8 - at % 8) % 8 + payloadBytes * 8 <= s._numBits
-end
-
--- bits_required(0, max): the fewest bits that hold every value in [0, max],
--- 0 for the degenerate range [0,0] (STANDARD.md, Integers).
-local function bitsRequired0toMax(max)
-  if max == 0 then return 0 end
-  local w = 1
-  while (1 << w) <= max do w = w + 1 end
-  return w
 end
 
 -- validUTF8 implements Unicode Table 3-7 (STANDARD.md, string): overlong forms,
@@ -122,9 +114,13 @@ local methods = {}
 
 -- serializeBytes: STANDARD.md "bytes": aligns first, then writes `count` raw
 -- bytes. The count is not transmitted; both sides know it.
+-- IMPLEMENTING.md U7: a zero count needs no destination on any stream, so no
+-- holder, or a holder with no value, is the empty block.
 methods.serializeBytes = {
   check = checkBytesCount,
+  noHolder = function(numBytes) return numBytes == 0 end,
   checkValue = function(value, numBytes)
+    if value == nil and numBytes == 0 then return end
     if type(value) ~= "string" then
       error("serialize: serializeBytes takes a string value", 3)
     end
@@ -133,6 +129,7 @@ methods.serializeBytes = {
     end
   end,
   write = function(s, value)
+    value = value or ""
     if not room(s, 0, #value) then return s:_fail(PAST_END) end
     if not s:serializeAlign() then return false end
     return s:_writeBytes(value)
@@ -161,7 +158,7 @@ methods.serializeString = {
   end,
   write = function(s, value, bufferSize)
     checkText(s, value, bufferSize)
-    local w = bitsRequired0toMax(bufferSize - 1)
+    local w = stream.family("bits", "serializeString").api.bitsRequired(0, bufferSize - 1)
     if not room(s, w, #value) then return s:_fail(PAST_END) end
     if w > 0 then
       if not s:_writeBits(#value, w) then return false end
@@ -178,7 +175,7 @@ methods.serializeString = {
   -- validated (invalid_utf8), so 02 FF 00 is embedded_nul. The bytes go back
   -- exactly as read: no normalization, no BOM stripping, no replacement.
   read = function(s, bufferSize)
-    local w = bitsRequired0toMax(bufferSize - 1)
+    local w = stream.family("bits", "serializeString").api.bitsRequired(0, bufferSize - 1)
     local length
     if w == 0 then
       length = 0
@@ -197,7 +194,7 @@ methods.serializeString = {
   measure = function(s, value, bufferSize)
     -- the writer's checks, by the same trap; a measure latches nothing (U6)
     checkText(s, value, bufferSize)
-    local w = bitsRequired0toMax(bufferSize - 1)
+    local w = stream.family("bits", "serializeString").api.bitsRequired(0, bufferSize - 1)
     if w > 0 then
       if not s:_measure(w) then return false end
     end

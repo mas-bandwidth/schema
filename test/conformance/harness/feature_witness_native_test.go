@@ -33,7 +33,7 @@ func TestPopulatedFeatureWitnessNativePins(t *testing.T) {
 		t.Fatal(err)
 	}
 	runtime := slowtest.SerializeGo(t, ".")
-	files["go.mod"] = []byte(fmt.Sprintf("module featurewitnesses\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module featurewitnesses\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	dir := t.TempDir()
 	source := "package featurewitnesses\nimport(\"os\";\"testing\")\n"
 	cases := []struct{ root, name string }{{"Root", "feature_full"}, {"ArrayRoot", "feature_array_root"}}

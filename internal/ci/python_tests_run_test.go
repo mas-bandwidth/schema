@@ -2,10 +2,9 @@ package ci
 
 // A *_test.py file that no CI target runs is a test that passes by not
 // existing. nightly_readiness_test.py went red on main unseen for exactly that
-// reason: nothing invoked it. This gate lists every *_test.py in the tree (the
-// vendored third_party trees keep their own CI and naming) and requires each
-// to be named by a make recipe whose target a workflow or a negative-control
-// group names, or by a workflow run line directly.
+// reason: nothing invoked it. This gate lists every *_test.py in the tree and
+// requires each to be named by a make recipe whose target a workflow or a
+// negative-control group names, or by a workflow run line directly.
 
 import (
 	"maps"
@@ -104,7 +103,7 @@ func skipPythonWalkDir(rel string) bool {
 		return true
 	}
 	switch filepath.Base(rel) {
-	case ".git", "build", "node_modules", "third_party":
+	case ".git", "build", "node_modules":
 		return true
 	}
 	return false
@@ -120,7 +119,6 @@ func TestSkipPythonWalkDir(t *testing.T) {
 		{".git", true},
 		{"build", true},
 		{"tools/x/node_modules", true},
-		{"third_party", true},
 		{"tools", false},
 		{"tools/dist", false},
 		{"lang/python", false},

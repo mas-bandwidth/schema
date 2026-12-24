@@ -14,6 +14,8 @@ import .serialize_int
 // surrogates, values above U+10FFFF and truncated sequences all fail
 // (STANDARD.md, string, "Readers must refuse malformed string payloads").
 def string_utf8_valid(data:string, n:int) -> bool:
+    if n < 0 or n > length(data):
+        return false
     var i = 0
     while i < n:
         let lead = read_uint8_le(data, i)
@@ -129,9 +131,10 @@ def serialize_bytes(s:serialize_read_stream, data:string, bytes:int):
         return data, false
     if not s.read_gate(bytes * 8):
         return data, false
+    var result = data
     if bytes > 0:
-        s.unpack_bytes(data, 0, bytes)
-    return data, true
+        result = s.unpack_bytes(result, 0, bytes)
+    return result, true
 
 // A measure charges the align worst case, 7 bits, then the payload
 // (STANDARD.md, The Measure Stream; serialize.c serialize_measure_bytes).

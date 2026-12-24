@@ -89,12 +89,27 @@ func runtimeBindings(source string) map[string]bool {
 	return names
 }
 
+// packetValueLocals are the locals serialize.lobster v2.2.0 added to the packet
+// runtime that reserve no package name there. Lobster confuses a package with
+// a local only in a member expression, and these are only ever read as whole
+// values, so a package of that name builds and runs, as it did before v2.2.0;
+// refusing it would stop existing schemas compiling. The list is closed: any
+// other new local is reserved as soon as it is vendored, and
+// TestLobsterPacketValueLocals fails when a name here stops being a binding,
+// becomes a member base, or no longer round-trips as a package.
+var packetValueLocals = []string{"dest", "fdelta", "old", "probe", "serialize_version", "stored"}
+
 var runtimePackageBindings = sync.OnceValue(func() map[string]map[string]bool {
 	files := Runtime()
 	maps.Copy(files, lobster.Runtime())
 	out := map[string]map[string]bool{}
 	for path, data := range files {
 		out[path] = runtimeBindings(string(data))
+	}
+	for path := range lobster.Runtime() {
+		for _, name := range packetValueLocals {
+			delete(out[path], name)
+		}
 	}
 	return out
 })

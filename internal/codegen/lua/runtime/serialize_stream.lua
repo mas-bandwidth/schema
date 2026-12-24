@@ -19,23 +19,39 @@
 
 local M = {}
 
--- THE INTEGER WIDTH GUARD. This library's number model is Lua 5.4's 64-bit
--- integer (DESIGN.md (c)): uint32 and uint64 fields, the 8-byte window loads and
--- the 128-bit halves all assume it. An interpreter built with LUA_32BITS has a
--- 32-bit integer, on which hostile bytes would decode as wrong values or raise
--- from string.unpack, so the library refuses to load there, by name.
+-- THE NUMBER MODEL GUARD. This library's number model is Lua 5.4's 64-bit
+-- integer (DESIGN.md (c)) and IEEE 754 binary64 float: uint32 and uint64
+-- fields, the 8-byte window loads, the 128-bit halves and the <d packing all
+-- assume both. An interpreter built with LUA_32BITS has a 32-bit integer, and
+-- one built with a non-binary64 float type has a narrower or wider significand,
+-- so the library refuses to load there, by name.
 local PANIC_INTEGER_WIDTH = "serialize: this library requires 64-bit Lua integers "
   .. "(math.maxinteger is 2^63 - 1); an interpreter built with LUA_32BITS is not supported"
 
-function M.integerWidthError(maxinteger)
+local PANIC_FLOAT_WIDTH = "serialize: this library requires IEEE 754 binary64 Lua floats "
+  .. "(2^24 + 1 ~= 2^24 and 2^53 + 1 == 2^53); an interpreter built with a non-binary64 "
+  .. "float type (LUA_FLOAT_TYPE=LUA_FLOAT_FLOAT, for example) is not supported"
+
+-- The guard as a pure function of the observed model. exactAt24 is
+-- 2^24 + 1 ~= 2^24: a significand wider than binary32's 24 bits. roundsAt53 is
+-- 2^53 + 1 == 2^53: a significand no wider than binary64's 53 bits. Both hold
+-- only for binary64.
+function M.numberModelError(maxinteger, exactAt24, roundsAt53)
   if maxinteger ~= 0x7fffffffffffffff then
     return PANIC_INTEGER_WIDTH
+  end
+  if not exactAt24 or not roundsAt53 then
+    return PANIC_FLOAT_WIDTH
   end
   return nil
 end
 
+function M.integerWidthError(maxinteger)
+  return M.numberModelError(maxinteger, true, true)
+end
+
 do
-  local e = M.integerWidthError(math.maxinteger)
+  local e = M.numberModelError(math.maxinteger, 2^24 + 1 ~= 2^24, 2^53 + 1 == 2^53)
   if e ~= nil then error(e, 0) end
 end
 
@@ -218,7 +234,8 @@ end
 --
 -- Write and measure, per call (DESIGN.md (g); IMPLEMENTING.md U6, U9: every
 -- misuse traps, and there is no failed state to check):
---   1. the holder is a table, else raise;
+--   1. the holder is a table, else raise (a nil holder is an empty one where
+--      the arm's noHolder accepts the declaration, U7);
 --   2. the family is loaded (lazily), else raise not implemented;
 --   3. a bad declaration raises its message; the arm's checkValue runs over
 --      the same arguments with holder.value in the holder's place (the type
@@ -232,7 +249,8 @@ end
 --   2. a failed stream returns false: nothing is consumed and the holder is
 --      untouched (STANDARD.md, Reader Obligations, "Failure is terminal"), and
 --      the first reason is kept;
---   3. caller misuse (a holder that is not a table, a bad declaration) refuses
+--   3. caller misuse (a holder that is not a table, noHolder aside, a bad
+--      declaration) refuses
 --      as value_out_of_range before any bit moves (U7, U16), never a raise;
 --   4. the arm receives the other arguments and returns ok, value, and the
 --      holder is assigned only when ok (STANDARD.md, Reader Obligations, "A
@@ -245,9 +263,17 @@ function M.method(fam, name, holderIndex)
     end
     return m
   end
+  -- An arm's noHolder(...) is true when its declaration needs no destination
+  -- (IMPLEMENTING.md U7: bytes of zero count); a nil holder then stands for
+  -- an empty one.
+  local function noHolder(...)
+    local a = get()
+    return a.noHolder ~= nil and a.noHolder(...)
+  end
   if holderIndex == 1 then
     return {
       write = function(self, holder, ...)
+        if holder == nil and noHolder(...) then holder = {} end
         if type(holder) ~= "table" then holderMisuse(name) end
         local a = get()
         if a.check then
@@ -259,6 +285,7 @@ function M.method(fam, name, holderIndex)
       end,
       read = function(self, holder, ...)
         local a = get()
+        if holder == nil and noHolder(...) then holder = {} end
         if self._err ~= nil then return false end
         if type(holder) ~= "table" then return fail(self, VALUE_OUT_OF_RANGE) end
         if a.check and a.check(...) ~= nil then return fail(self, VALUE_OUT_OF_RANGE) end
@@ -270,6 +297,7 @@ function M.method(fam, name, holderIndex)
         return false
       end,
       measure = function(self, holder, ...)
+        if holder == nil and noHolder(...) then holder = {} end
         if type(holder) ~= "table" then holderMisuse(name) end
         local a = get()
         if a.check then
@@ -475,7 +503,6 @@ end
 function WriteStream:_writeBytes(s)
   if self._bits % 8 ~= 0 then error(PANIC_NOT_ALIGNED, 2) end
   local n = #s
-  if n == 0 then return true end
   -- compared in bytes, as serialize.go does, so a huge count cannot wrap the test
   if n > (self._numBits - self._bits) // 8 then trapMisuse(self, PAST_END) end
   writer(self):writeBytes(s)

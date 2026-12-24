@@ -30,6 +30,16 @@ local PANIC_WRITE_OVERFLOW = "serialize: bit writer overflow"
 local PANIC_READ_OVERFLOW = "serialize: bit reader would read past the end of the buffer"
 local PANIC_NOT_ALIGNED = "serialize: byte array serialization requires byte alignment"
 local PANIC_BUFFER_BYTES = "serialize: bit writer buffer size must be a multiple of 8 bytes"
+local PANIC_WRITE_AFTER_FLUSH = "serialize: bit writer write after flush"
+local PANIC_DATA_BEFORE_FLUSH = "serialize: bit writer data before flush"
+
+-- Flush ends the write: a flush that stored a partial word leaves the scratch
+-- out of step with the bit count, and the C reference asserts on the next write.
+local function checkNotFlushed(w)
+  if w._scratchBits ~= w._bitsWritten % 64 then
+    error(PANIC_WRITE_AFTER_FLUSH, 3)
+  end
+end
 
 local function checkBits(bits)
   if math.type(bits) ~= "integer" or bits < 1 or bits > 32 then
@@ -59,7 +69,6 @@ function BitWriter:reset(capacity)
   self._bitsWritten = 0
   self._scratch = 0
   self._scratchBits = 0
-  self._wordIndex = 0
   self._pieces = {}
 end
 
@@ -70,6 +79,7 @@ function BitWriter:writeBits(value, bits)
   if math.type(value) ~= "integer" then
     error("serialize: bit writer value must be an integer", 2)
   end
+  checkNotFlushed(self)
   -- serialize.go's WriteBits panics panicWriteOverflow, before writing.
   if self._bitsWritten + bits > self._numBits then
     error(PANIC_WRITE_OVERFLOW, 2)
@@ -82,7 +92,6 @@ function BitWriter:writeBits(value, bits)
   local newScratchBits = s + bits
   if newScratchBits >= 64 then
     self._pieces[#self._pieces + 1] = string.pack("<i8", self._scratch)
-    self._wordIndex = self._wordIndex + 1
     -- the bits that spilled past 64 begin the next scratch word
     self._scratch = value >> (64 - s)
     self._scratchBits = newScratchBits - 64
@@ -108,6 +117,7 @@ function BitWriter:writeBytes(s)
   if type(s) ~= "string" then
     error("serialize: bit writer bytes must be a Lua string", 2)
   end
+  checkNotFlushed(self)
   if self._bitsWritten % 8 ~= 0 then
     error(PANIC_NOT_ALIGNED, 2)
   end
@@ -127,7 +137,6 @@ function BitWriter:writeBytes(s)
   if numWords > 0 then
     self._pieces[#self._pieces + 1] = string.sub(s, headBytes + 1, headBytes + numWords * 8)
     self._bitsWritten = self._bitsWritten + numWords * 64
-    self._wordIndex = self._wordIndex + numWords
   end
 
   for i = headBytes + numWords * 8 + 1, n do
@@ -141,7 +150,6 @@ function BitWriter:flushBits()
     self._pieces[#self._pieces + 1] = string.pack("<i8", self._scratch)
     self._scratch = 0
     self._scratchBits = 0
-    self._wordIndex = self._wordIndex + 1
   end
 end
 
@@ -165,6 +173,9 @@ function BitWriter:bytesWritten()
 end
 
 function BitWriter:data()
+  if self._scratchBits ~= 0 then
+    error(PANIC_DATA_BEFORE_FLUSH, 2)
+  end
   local joined = table.concat(self._pieces)
   local n = self:bytesWritten()
   if #joined < n then

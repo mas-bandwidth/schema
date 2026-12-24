@@ -351,14 +351,14 @@ func (c *checker) fileBases() []string {
 	return out
 }
 
-// serializeMacros are the macros serialize.h defines (serialize v2.1.6, the
+// serializeMacros are the macros serialize.h defines (serialize v2.3.0, the
 // pin in SIBLINGS), every one of them: TestSerializeMacrosMatchTheRuntime
 // holds this list equal to the header's #defines when the sibling is staged.
 var serializeMacros = []string{
 	"_CRT_SECURE_NO_WARNINGS",
 	"SERIALIZE_ALWAYS_INLINE", "SERIALIZE_BIG_ENDIAN", "SERIALIZE_BULK_COPY", "SERIALIZE_DEBUG",
 	"SERIALIZE_FLOAT_FORCE_ROUND", "SERIALIZE_H", "SERIALIZE_HAS_COMPILE_TIME_SURFACE",
-	"SERIALIZE_LITTLE_ENDIAN", "SERIALIZE_RELEASE", "SERIALIZE_RUN_TEST", "SERIALIZE_TEST_FP_CONTRACT",
+	"SERIALIZE_LITTLE_ENDIAN", "SERIALIZE_NO_FLOAT", "SERIALIZE_RELEASE", "SERIALIZE_RUN_TEST", "SERIALIZE_TEST_FP_CONTRACT",
 	"SERIALIZE_TEST_NOINLINE", "SERIALIZE_UINT128_DEFINED", "SERIALIZE_VERSION", "SERIALIZE_VERSION_MAJOR",
 	"SERIALIZE_VERSION_MINOR", "SERIALIZE_VERSION_PATCH",
 	"read_align", "read_bits", "read_bool", "read_bytes", "read_double", "read_end", "read_fixed",

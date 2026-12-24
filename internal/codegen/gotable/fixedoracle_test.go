@@ -112,7 +112,7 @@ func fixedOracleRun(t *testing.T, schema, probe string) {
 	for _, data := range files {
 		if strings.Contains(string(data), `"github.com/mas-bandwidth/serialize.go/v2"`) {
 			runtime := slowtest.SerializeGo(t, "../../../")
-			mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+			mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 			break
 		}
 	}

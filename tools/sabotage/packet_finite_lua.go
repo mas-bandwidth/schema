@@ -1,7 +1,7 @@
 package main
 
 // The Lua packet target enforces SPEC §4.3's finite-float rule through its
-// vendored serialize.lua runtime (internal/codegen/lua/runtime, v2.1.1). Each
+// vendored serialize.lua runtime (internal/codegen/lua/runtime, v2.2.0). Each
 // control removes one direction of serialize_float.lua's check at both widths,
 // in a COPY of the runtime the generator emitted beside the generated module:
 // test/packet-finite/lua/main.lua must fail exactly the bare-float vectors of

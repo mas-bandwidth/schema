@@ -30,7 +30,7 @@ principles, as their recommendations stood (docs/rulings.json
 | D1 | what runs | (a) pure Ruby, standard library only; (b) (a) plus an optional C extension; (c) a hand-written or generated C extension, or the C leg's codecs through a foreign-function interface | **(a): pure Ruby, standard library only, as fast as pure Ruby can be.** No C extension is built, shipped or benchmarked. Performance work stays within pure Ruby: the packet layer emits two code shapes for one type, straight-line code with locals bound and a descriptor walk, measures them against each other with YJIT on and off on the same byte-checked workload in R4, and keeps whichever measures faster; ruled 2026-11-14 by the maintainer: "i want it to be pure ruby."; "I mean we can do performance work, *within the constraints of pure ruby*"; "As fast as ruby can be, but no faster." |
 | D2 | which Ruby | (a) one current CRuby; (b) a floor and a current pin; (c) a different implementation, such as JRuby or TruffleRuby | **(b): a floor and a current pin.** The floor is the oldest CRuby series still in normal maintenance at pin time; the current pin is the newest stable release at pin time. Both are confirmed on ruby-lang.org on the day they are pinned, never recalled, and the generated code and runtime use nothing newer than the floor; ruled 2026-11-14 by Rowan |
 | D3 | the toolchain | (a) the ruby-lang.org source tarball, pinned by sha256, built into `dist/`; (b) a third party's prebuilt archives; (c) the interpreter found on `PATH` | **(a): the ruby-lang.org source tarball, pinned by sha256 into `dist/`**, as the Python and Lua legs build theirs. The analyzers (RuboCop and Steep with RBS) come from a hash-locked list, installed offline into the pinned interpreter; ruled 2026-11-14 by Rowan |
-| D4 | the bit layer | (a) serialize.rb, a serialize-family sibling at format 2.0 in its own repository; (b) no sibling, with the schema runtime carrying its own bit reader and writer | **(a): serialize.rb**, a serialize-family sibling at format 2.0, judged by the family corpus before schema stands on it. It is staged in this tree until its public repository exists, then vendored by sha256; ruled 2026-11-14 by Rowan |
+| D4 | the bit layer | (a) serialize.rb, a serialize-family sibling at format 2.0 in its own repository; (b) no sibling, with the schema runtime carrying its own bit reader and writer | **(a): serialize.rb**, a serialize-family sibling, now at format 2.1, judged by the family corpus before schema stands on it, and vendored by sha256 from its releases; ruled 2026-11-14 by Rowan |
 | D5 | packaging | (a) the runtime ships beside the generated code, one namespace per unit, `require_relative` only, nothing to install; (b) a gem the generated code depends on; (c) both | **(a): the runtime ships beside the generated code**, one namespace per unit, with `require_relative` only and nothing to install. Publishing a gem is a separate, later decision; ruled 2026-11-14 by Rowan |
 | D6 | errors | (a) a read returns the value or raises `Refused`, a write raises `InvalidValue`, both `StandardError` subclasses; (b) a `(value, error)` pair; (c) `nil` plus a report | **(a): a read returns the value or raises `Refused`; a write raises `InvalidValue`.** Both are `StandardError` subclasses named by the design, and a refusal carries no partial value. Enums are plain `Integer` constants; ruled 2026-11-14 by Rowan |
 | D7 | the JSON reader | (a) a port of the engine's reader (`internal/tabletext`); (b) Ruby's `json` library with hooks | **(a): a port of the engine's reader**, never the `json` library. The library accepts `NaN` and `Infinity`, keeps the last duplicate key and decodes lone-surrogate escapes, and hooks cannot catch the third; ruled 2026-11-14 by Rowan |
@@ -254,14 +254,14 @@ data = v.save                  # the bytes, or raises InvalidValue
 
 ## THE BIT LAYER: serialize.rb
 
-serialize.rb is the serialize family's Ruby member at format 2.0: a port of
+serialize.rb is the serialize family's Ruby member at format 2.1: a port of
 `serialize.h` to [STANDARD.md](https://github.com/mas-bandwidth/serialize/blob/main/STANDARD.md),
-judged by the family corpus. It is staged in this tree at
-`third_party/serialize.rb/`, laid out as its own repository, until
-`mas-bandwidth/serialize.rb` exists. Creating that public repository is a
-later task. When it exists, the directory moves there as it stands, is
-released, joins COMPATIBILITY.md, and is vendored back into the leg runtime by
-sha256, following the other language legs.
+judged by the family corpus in its own repository,
+[mas-bandwidth/serialize.rb](https://github.com/mas-bandwidth/serialize.rb). The leg
+runtime vendors its release v2.3.0 by sha256, as the other language legs vendor
+theirs: `make/ruby-serialize.mk` holds the tag and the commit, and
+`make vendor-serialize-ruby` re-copies the files on a bump. They are never
+edited here; a gap is fixed in serialize.rb and re-vendored.
 
 - **The surface** mirrors serialize.js in Ruby spelling: `WriteStream`,
   `ReadStream`, `MeasureStream`, one `serialize_<op>` per operation on the
@@ -508,7 +508,7 @@ A cell becomes ✅ when the layer that carries it lands with its proof.
 |---|---|---|
 | R0 | this page, and no Ruby code in the tree that does not follow it | `port/ruby/r0-design` |
 | R1 | the pinned interpreters and analyzer lock, `toolchain-ruby` and its control | `port/ruby/r1-toolchain` |
-| R2 | serialize.rb at format 2.0, staged in this tree, judged by the family corpus under both interpreters and the analyzers | `port/ruby/r2-serialize` |
+| R2 | serialize.rb, released from its own repository, judged there by the family corpus under both interpreters and the analyzers, and vendored by sha256 | `port/ruby/r2-serialize` |
 | R3 | the skeleton: the target behind its tag, the emitter packages, the register and roadmap columns | `port/ruby/r3-skeleton` |
 | R4 | the packet wire against the C++ goldens; the build tag dropped; YJIT measured on and off | `port/ruby/r4-packet` |
 | R5 | fixed tables, form 3 | `port/ruby/r5-fixed` |
@@ -531,7 +531,5 @@ Where this page and [plans/ruby-leg.md](plans/ruby-leg.md) differ, this page
 is the design as built. The pin lives in `make/ruby-toolchain.mk`, a support
 fragment, because `make/ruby.mk` is the leg itself and the registry probes
 every `make/<lang>.mk` as a `--lang` port; it arrives with the target in R3.
-serialize.rb is staged in `third_party/serialize.rb/` and secured there by the
-family corpus, because its own repository does not exist yet; the runtime
-vendors it by sha256 from that directory (`SERIALIZE_PIN`), and from its
-releases once the repository exists.
+serialize.rb is secured by the family corpus in its own repository, and the
+runtime vendors its release by sha256 (`SERIALIZE_PIN`).

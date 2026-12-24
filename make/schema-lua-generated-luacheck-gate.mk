@@ -84,7 +84,7 @@ toolchain-luacheck:
 #
 # MEASURED (2026-10-28, luacheck 1.2.0 on Lua 5.4.8, macOS): 139 units
 # generated, 339 distinct files, 0 warnings in the emitted code and the table
-# runtime. The serialize.lua v2.1.1 runtime is 0 warnings under the two
+# runtime. The serialize.lua v2.2.0 runtime is 0 warnings under the two
 # settings above; an older pin carries the unused locals 2.1 removed upstream.
 $(LUA_LUACHECK_CONFIG): make/schema-lua-generated-luacheck-gate.mk
 	@mkdir -p $(dir $@)

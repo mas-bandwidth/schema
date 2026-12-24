@@ -253,7 +253,7 @@ table Root { head *Node
 		t.Fatal(err)
 	}
 	runtime := slowtest.SerializeGo(t, "..")
-	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
+	files["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime))
 	files["consumer_test.go"] = []byte(strings.ReplaceAll(checkedCookGoConsumer, "FIXTURE_DIRECTORY", fmt.Sprintf("%q", out)))
 	dirNative := t.TempDir()
 	for name, data := range files {

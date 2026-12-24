@@ -12,16 +12,43 @@ import (
 	"github.com/mas-bandwidth/schema/v3/internal/codegen/python/pyrun"
 )
 
-// stagedSerialize is where serialize.py is staged until its own repository
-// exists (third_party/serialize.py, docs/PORT-PYTHON.md, THE BIT LAYER),
-// relative to this package.
-const stagedSerialize = "../../../third_party/serialize.py/src/serialize"
+// checkSerializeRelease holds the pin to a RELEASE of serialize.py: the tag and
+// the commit it names are make/python-serialize.mk's SERIALIZE_PY_PIN and
+// SERIALIZE_PY_COMMIT, the only ones make vendor-serialize-python copies from. It
+// returns every breach.
+func checkSerializeRelease(pin []byte, tag, commit string) []string {
+	var bad []string
+	if !strings.HasPrefix(tag, "v") || len(commit) != 40 {
+		bad = append(bad, fmt.Sprintf("make/python-serialize.mk: SERIALIZE_PY_PIN %q is not a release tag or SERIALIZE_PY_COMMIT %q is not a full commit", tag, commit))
+	}
+	for _, want := range []string{"# tag " + tag, "# commit " + commit} {
+		if !strings.Contains(string(pin), want+"\n") {
+			bad = append(bad, fmt.Sprintf("SERIALIZE_PIN does not carry %q from make/python-serialize.mk; rewrite it with make vendor-serialize-python", want))
+		}
+	}
+	return bad
+}
+
+// makeVar reads one `NAME := value` line of make/python-serialize.mk.
+func makeVar(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "make", "python-serialize.mk"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for line := range strings.SplitSeq(string(b), "\n") {
+		if f := strings.Fields(line); len(f) == 3 && f[0] == name && f[1] == ":=" {
+			return f[2]
+		}
+	}
+	t.Fatalf("make/python-serialize.mk has no %s := line", name)
+	return ""
+}
 
 // checkSerializePin holds a vendored serialize.py directory to its pin: every
-// file the pin lists is in dir with that sha256 and the same bytes as the
-// staged source file of that name, and no .py file is in dir that the pin
-// does not list. It returns every breach.
-func checkSerializePin(pin []byte, dir, staged string) []string {
+// file the pin lists is in dir with that sha256, and no .py file is in dir that
+// the pin does not list. It returns every breach.
+func checkSerializePin(pin []byte, dir string) []string {
 	var bad []string
 	listed := map[string]bool{}
 	for line := range strings.SplitSeq(string(pin), "\n") {
@@ -36,16 +63,14 @@ func checkSerializePin(pin []byte, dir, staged string) []string {
 		}
 		sum, name := f[1], f[2]
 		listed[name] = true
-		for _, where := range []string{dir, staged} {
-			b, err := os.ReadFile(filepath.Join(where, name))
-			if err != nil {
-				bad = append(bad, fmt.Sprintf("%s: %v", filepath.Join(where, name), err))
-				continue
-			}
-			got := sha256.Sum256(b)
-			if hex.EncodeToString(got[:]) != sum {
-				bad = append(bad, fmt.Sprintf("%s has sha256 %s, the pin says %s", filepath.Join(where, name), hex.EncodeToString(got[:]), sum))
-			}
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			bad = append(bad, fmt.Sprintf("%s: %v", filepath.Join(dir, name), err))
+			continue
+		}
+		got := sha256.Sum256(b)
+		if hex.EncodeToString(got[:]) != sum {
+			bad = append(bad, fmt.Sprintf("%s has sha256 %s, the pin says %s", filepath.Join(dir, name), hex.EncodeToString(got[:]), sum))
 		}
 	}
 	if len(listed) == 0 {
@@ -86,10 +111,10 @@ print("%.9g" % f.value)
 `
 
 // TestVendoredPythonSerializeIsThePin holds runtime/_schema/serialize to
-// runtime/SERIALIZE_PIN and to the staged source (make
-// vendor-serialize-python writes both), then loads the vendored copy as the
-// runtime's subpackage under both pins and round-trips one serialize_int and
-// one serialize_float: 7 over [0,7] writes 07, and pi writes db0f4940, the
+// runtime/SERIALIZE_PIN and that pin to the release make/python-serialize.mk
+// names (make vendor-serialize-python writes both), then loads the vendored
+// copy as the runtime's subpackage under both pins and round-trips one
+// serialize_int and one serialize_float: 7 over [0,7] writes 07, and pi writes db0f4940, the
 // bytes of the corpus's canonical records (conformance/int.txt and
 // float.txt).
 func TestVendoredPythonSerializeIsThePin(t *testing.T) {
@@ -98,7 +123,10 @@ func TestVendoredPythonSerializeIsThePin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, b := range checkSerializePin(pin, "runtime/_schema/serialize", stagedSerialize) {
+	for _, b := range checkSerializePin(pin, "runtime/_schema/serialize") {
+		t.Error(b)
+	}
+	for _, b := range checkSerializeRelease(pin, makeVar(t, "SERIALIZE_PY_PIN"), makeVar(t, "SERIALIZE_PY_COMMIT")) {
 		t.Error(b)
 	}
 	runtime, err := Runtime()
@@ -117,7 +145,8 @@ func TestVendoredPythonSerializeIsThePin(t *testing.T) {
 
 // TestVendoredPythonSerializePinGoesRed is the pin's negative control: a
 // copy of the vendored directory with one byte of _core.py changed, and a
-// copy with an unlisted module beside it, each break the pin by name.
+// copy with an unlisted module beside it, each break the pin by name, and so
+// does a pin that names another tag or commit.
 func TestVendoredPythonSerializePinGoesRed(t *testing.T) {
 	t.Parallel()
 	pin, err := os.ReadFile("runtime/SERIALIZE_PIN")
@@ -152,7 +181,7 @@ func TestVendoredPythonSerializePinGoesRed(t *testing.T) {
 		if err := os.WriteFile(p, b, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		bad := checkSerializePin(pin, dir, stagedSerialize)
+		bad := checkSerializePin(pin, dir)
 		if len(bad) != 1 || !strings.Contains(bad[0], "_core.py has sha256") {
 			t.Fatalf("a changed _core.py: the pin reported %q, want one breach naming _core.py", bad)
 		}
@@ -162,9 +191,21 @@ func TestVendoredPythonSerializePinGoesRed(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "_extra.py"), []byte("x = 1\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		bad := checkSerializePin(pin, dir, stagedSerialize)
+		bad := checkSerializePin(pin, dir)
 		if len(bad) != 1 || !strings.Contains(bad[0], "_extra.py is present but the pin does not list it") {
 			t.Fatalf("an unlisted module: the pin reported %q, want one breach naming _extra.py", bad)
+		}
+	})
+	t.Run("another release", func(t *testing.T) {
+		tag, commit := makeVar(t, "SERIALIZE_PY_PIN"), makeVar(t, "SERIALIZE_PY_COMMIT")
+		for _, tc := range []struct{ tag, commit, want string }{
+			{"v0.0.1", commit, `"# tag v0.0.1"`},
+			{tag, strings.Repeat("0", 40), `"# commit ` + strings.Repeat("0", 40) + `"`},
+		} {
+			bad := checkSerializeRelease(pin, tc.tag, tc.commit)
+			if len(bad) != 1 || !strings.Contains(bad[0], tc.want) {
+				t.Errorf("%s at %s: the pin reported %q, want one breach naming %s", tc.tag, tc.commit, bad, tc.want)
+			}
 		}
 	})
 }

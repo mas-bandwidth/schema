@@ -356,7 +356,7 @@ func verifyGo(repoRoot, schemaBin, corpusDir, workDir string) error {
 		return err
 	}
 	serGo := resolveExistingDir(repoRoot, "SERIALIZE_GO", "../serialize.go", "build/serialize.go")
-	genMod := fmt.Sprintf("module bitphasegen\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.1.1\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n", serGo)
+	genMod := fmt.Sprintf("module bitphasegen\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n", serGo)
 	if err := os.WriteFile(filepath.Join(genDir, "go.mod"), []byte(genMod), 0o644); err != nil {
 		return err
 	}
@@ -364,7 +364,7 @@ func verifyGo(repoRoot, schemaBin, corpusDir, workDir string) error {
 	if err := os.MkdirAll(appDir, 0o755); err != nil {
 		return err
 	}
-	appMod := fmt.Sprintf("module bitphaseapp\n\ngo 1.23\n\nrequire (\n\tbitphasegen v0.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.1.1\n)\nreplace bitphasegen => ../gen\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n", serGo)
+	appMod := fmt.Sprintf("module bitphaseapp\n\ngo 1.23\n\nrequire (\n\tbitphasegen v0.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\nreplace bitphasegen => ../gen\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n", serGo)
 	if err := os.WriteFile(filepath.Join(appDir, "go.mod"), []byte(appMod), 0o644); err != nil {
 		return err
 	}

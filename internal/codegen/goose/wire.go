@@ -1,5 +1,5 @@
 // The Goose PACKET WIRE (SPEC §4.3 – §4.13, §5, §6.1): the type surface's
-// Write<T> and Read<T>, bit-packed over the vendored serialize.goose v2.1.1
+// Write<T> and Read<T>, bit-packed over the vendored serialize.goose v2.2.0
 // (runtime/serialize*.goose, pinned by runtime/SERIALIZE_PIN). The wire is the
 // C++ reference's, byte for byte: every bit count is folded at generation
 // time from the declaration, as the Go and C targets fold it, and each value

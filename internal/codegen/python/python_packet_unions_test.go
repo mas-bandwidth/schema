@@ -295,7 +295,7 @@ func runUnionOracle(t *testing.T, runtime string) (string, error) {
 			return "", err
 		}
 	}
-	mod := fmt.Sprintf("module pyunion\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+	mod := fmt.Sprintf("module pyunion\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o644); err != nil {
 		return "", err
 	}

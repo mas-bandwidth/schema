@@ -8,9 +8,9 @@
 # SERIALIZE*_PIN and SERIALIZE_GO_COMMIT are the authority, `make deps` stages
 # any sibling that is missing and leaves a present one alone, and
 # internal/ci/siblings_test.go holds this file equal to the Makefile's pins.
-../serialize https://github.com/mas-bandwidth/serialize.git v2.1.6 bf9aa3124e4f9c5863f1ed4f225729f37181967f
-../serialize.go https://github.com/mas-bandwidth/serialize.go.git v2.1.1 97c6825383cffe9f43af64526dea4e0ef10d1662
-../serialize.c https://github.com/mas-bandwidth/serialize.c.git v2.1.1 1d072f62e72ed357c094a7f52b29327ed8cdd862
-../serialize.cs https://github.com/mas-bandwidth/serialize.cs.git v2.2.1 7a92eb071167205b2578b0151636656759770144
-../serialize.rs https://github.com/mas-bandwidth/serialize.rs.git v5.0.0 be2591509c68f828b43029a543ef9ffa290637b8
-../serialize.js https://github.com/mas-bandwidth/serialize.js.git v2.1.2 5ed211576f9f2a780cfc95dd11b4ea2a3dc7d00d
+../serialize https://github.com/mas-bandwidth/serialize.git v2.3.0 2b315e50acd43e1d05673fb882d1a4b87b2fefdc
+../serialize.go https://github.com/mas-bandwidth/serialize.go.git v2.2.0 02851253d01c03fb6a51d140a76b876191ee4e48
+../serialize.c https://github.com/mas-bandwidth/serialize.c.git v2.2.0 9fba24370a02a4857c951040f9ce478f14c0647c
+../serialize.cs https://github.com/mas-bandwidth/serialize.cs.git v2.3.0 7ed1de6e019e579cfe9fd66518187baaf3224a7a
+../serialize.rs https://github.com/mas-bandwidth/serialize.rs.git v5.1.0 0151fdfb3dadbdf84cc7236347257944c1711f29
+../serialize.js https://github.com/mas-bandwidth/serialize.js.git v2.2.0 3f11a1df611e22a43a1245a6516581540b73bddc

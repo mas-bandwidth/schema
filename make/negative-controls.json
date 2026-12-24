@@ -1070,15 +1070,6 @@
       "ruby": "pin"
     },
     {
-      "name": "ruby-serialize",
-      "when": "nightly",
-      "why": "serialize.rb corpus runner (third_party/serialize.rb, make/ruby-serialize.mk) on the pinned CRuby 3.4.12 and 4.0.9 interpreters: pointing the corpus runner at a root with no vectors must fail by name; the eighteen per-rule sabotage controls run inside ruby-serialize-test itself. Nightly because a cache miss builds both CRubies from source tarballs.",
-      "targets": [
-        "ruby-serialize-negative-control"
-      ],
-      "ruby": "pin"
-    },
-    {
       "name": "ruby-packet",
       "when": "nightly",
       "why": "the Ruby packet wire controls (make/ruby-packet.mk, docs/PORT-RUBY.md): UTF-8 read validation removal, finite-float read and write removal, payload-free arm extra bit and unused tag admission, declared default corruption, ShipCreate reader mutation, Steep strict type fault and RuboCop lint fault, and bench variant-0 corruption plus wrong interpreter pin. Nightly because a cache miss builds both CRubies from source tarballs.",
@@ -1099,15 +1090,6 @@
       "why": "the Ruby Form-3 fixed-table controls (make/ruby-fixed-form.mk, docs/PORT-RUBY.md, R5): envelope and batch sabotage, per-scalar and per-shape read/write bounds removal, union tag and optional flag corruption, evolution widening and retirement floor sabotage, CRC-32C trailer bit-flip and truncation, unrecorded definition-hash refusal, and writer lineage lock tampering under both pinned CRuby 3.4.12 and 4.0.9 interpreters. Nightly because a cache miss builds both CRubies from source tarballs.",
       "targets": [],
       "ruby": "pin"
-    },
-    {
-      "name": "python-serialize",
-      "when": "pull-request",
-      "why": "serialize.py's corpus runner (third_party/serialize.py, make/python-serialize.mk), on the pins .github/actions/python restores into dist/: the corpus test pointed at a root with no vectors must go red by that name. The eighteen per-rule sabotage controls run inside python-serialize-test itself. One interpreter run, under 1 s on a bench, so the row is the pins' cache restore.",
-      "targets": [
-        "python-serialize-negative-control"
-      ],
-      "python": "pin"
     },
     {
       "name": "python-table-core",

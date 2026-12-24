@@ -4017,7 +4017,7 @@ the generated files runs as printed.
 that owns the schema:
 
 ```
-//go:generate go run github.com/mas-bandwidth/schema/v3/cmd/schema@v3.0.15 generate --lang go --out .
+//go:generate go run github.com/mas-bandwidth/schema/v3/cmd/schema@v3.1.0 generate --lang go --out .
 ```
 
 `go run` with an `@version` suffix resolves the package from the module
@@ -4025,7 +4025,7 @@ cache, outside your module's build list: the directive adds no line to
 `go.mod`, needs no `require` and no `replace`, and runs unchanged under
 `-mod=readonly`. The tag IS the pin — every machine that runs `go generate`
 compiles with the same compiler, and moving the pin is editing the one line.
-`v2.5.0` is the newest tag at this writing.
+`v3.1.0` is the newest tag at this writing.
 
 **Move the pin across a whole tree in one command.** `schema pin` rewrites
 the version in every `go:generate` line under the given directories and prints
@@ -4039,7 +4039,7 @@ The module path in the line moves with the version's major, as Go requires
 (`schema` for v0 and v1, `schema/vN` from v2 on), so one command moves a tree
 across a major. It refuses, by name, a version that is not
 a Go pseudo-version or a semver tag; every v3 tag cut before the module
-path moved to `/v3` (today that is every v3 tag, v3.0.0 on: their `go.mod`
+path moved to `/v3` (v3.0.0 to v3.0.14: their `go.mod`
 names the `/v2` path, so Go resolves them under neither, `+incompatible`
 included; use a prebuilt binary from the releases page, or `go install` main, instead); any
 version with build metadata (Go takes none but `+incompatible`, and schema has
@@ -4376,7 +4376,7 @@ Pin a release tag, or between releases a promotion tag: every commit promoted
 to `main` is tagged `main-<shorthash>` (docs/VERSIONING.md), so
 
 ```
-go get github.com/mas-bandwidth/schema/v3@v3.0.15             # a release
+go get github.com/mas-bandwidth/schema/v3@v3.1.0             # a release
 go get github.com/mas-bandwidth/schema/v3@main-0123456789ab  # a promotion
 ```
 

@@ -98,7 +98,7 @@ var legs = []leg{
 		for name, data := range gen {
 			files[filepath.Join("seed", name)] = data
 		}
-		files["go.mod"] = fmt.Appendf(nil, "module packetdriver\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", rt.goRuntime)
+		files["go.mod"] = fmt.Appendf(nil, "module packetdriver\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", rt.goRuntime)
 		writeTree(t, dir, files)
 		run(t, dir, []string{"GOFLAGS=-mod=mod"}, "go", "build", "-o", "driver", ".")
 		return []string{filepath.Join(dir, "driver")}

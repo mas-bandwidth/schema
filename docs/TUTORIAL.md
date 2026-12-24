@@ -60,11 +60,10 @@ schema v2.5.1-0.20261121091243-8c356aa9b51e (go1.26.10)
 
 That builds the head of `main`, where every release is tagged, and needs no
 `make`, no language toolchains, no runtime checkouts and no generation. The
-version is Go's module version, ending in the commit it was built from. Do
-not use `@latest`: the module path still ends in `/v2`, so Go resolves it to
-v2.5.0 rather than the newest release. The README's "Install and build"
-section also lists the prebuilt binaries each release carries, from the first
-release after v3.0.1 on.
+version is Go's module version, ending in the commit it was built from.
+`@latest` in place of `@main` builds the newest release, `v3.1.0`. The
+README's "Install and build" section also lists the prebuilt binaries each
+release carries, from the first release after v3.0.1 on.
 
 Or clone the repository and build, for a binary stamped with `git describe`:
 
@@ -92,8 +91,8 @@ build is pinned to:
 
 ```
 $ cd ..
-$ git clone --branch v2.1.6 https://github.com/mas-bandwidth/serialize.git
-$ git clone --branch v2.1.1 https://github.com/mas-bandwidth/serialize.c.git
+$ git clone --branch v2.3.0 https://github.com/mas-bandwidth/serialize.git
+$ git clone --branch v2.2.0 https://github.com/mas-bandwidth/serialize.c.git
 ```
 
 Nothing to build in either. Part 3 adds `-I ../serialize` to a compile line and
@@ -4569,15 +4568,15 @@ module starlightconsume
 go 1.26
 
 require (
-	github.com/mas-bandwidth/schema/v3 v3.0.15
-	github.com/mas-bandwidth/serialize.go/v2 v2.1.1
+	github.com/mas-bandwidth/schema/v3 v3.1.0
+	github.com/mas-bandwidth/serialize.go/v2 v2.2.0
 )
 ```
 
 ```
 $ go mod tidy
-go: downloading github.com/mas-bandwidth/schema/v3 v3.0.15
-go: downloading github.com/mas-bandwidth/serialize.go/v2 v2.1.1
+go: downloading github.com/mas-bandwidth/schema/v3 v3.1.0
+go: downloading github.com/mas-bandwidth/serialize.go/v2 v2.2.0
 ```
 
 If you built `schema` from a clone in Part 1, its version (`v3.0.14-148-gbafdb69`)
@@ -4980,7 +4979,7 @@ module docsgen
 
 go 1.26
 
-require github.com/mas-bandwidth/schema/v3 v3.0.15
+require github.com/mas-bandwidth/schema/v3 v3.1.0
 
 replace github.com/mas-bandwidth/schema/v3 => ../schema
 ```

@@ -3,56 +3,39 @@
 // UTF-8. Strings are Goose's own: UTF-8
 // bytes. Writes take a const u8[:]; a string read takes any u8 builder
 // (u8[>..] or u8[..k]) by reference, cleared and filled only on success.
-// Card serialize-goose-strings fills this file.
+// Primitives: serialize_bytes, serialize_string and serialize_copy_string.
 
+import std;
 import .serialize_stream;
 import .serialize_bitpacker;
+import .serialize_int;
 
 // ---- length field (STANDARD.md, string, step 1) ---------------------------
 //
 // The length is serialize_int(length, 0, buffer_size - 1). The ranged-int
-// card's entry point is not in this checkout yet, so the two arms below do the
-// same arithmetic for min == 0: serialization is the offset in
-// bits_required(0, max) bits, LSB-first, and 0 when max == 0 (STANDARD.md,
-// int). They are byte-for-byte serialize_int's (DESIGN.md (a)).
-
-fn serialize_length_bits(max: i64) -> i64 {
-    var v = max as u64;
-    var bits: i64 = 0;
-    while v != 0 {
-        bits += 1;
-        v = v >> 1;
-    }
-    return bits;
-}
+// entry point owns bits_required(0, max) and the offset arithmetic: the read
+// and write delegate to serialize_int, while the measure and the writer's room
+// check derive their bit count from serialize_bits_required (STANDARD.md, int;
+// DESIGN.md (a)). buffer_size - 1 must stay in int32 first.
 
 fn serialize_write_length(s: WriteStream&, value: i64, buffer_size: i64) -> bool {
     if buffer_size < 1 { abort("serialize: min must not be greater than max"); }
-    if value < 0 || value > buffer_size - 1 { abort("serialize: string length must fit buffer_size"); }
-    let bits = serialize_length_bits(buffer_size - 1);
-    serialize_write_check(s, bits);
-    if bits > 0 {
-        serialize_packer_write(s, value as u64, bits);
-    }
-    return true;
+    if buffer_size - 1 > 2147483647 { abort("serialize: string buffer_size must be in [1, 2147483648]"); }
+    return serialize_int(s, value as! i32, 0, (buffer_size - 1) as! i32);
 }
 
 fn serialize_read_length(s: ReadStream&, value: i64&, buffer_size: i64) -> bool {
-    guard buffer_size >= 1 else { return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE); }
-    let bits = serialize_length_bits(buffer_size - 1);
-    guard serialize_read_check(s, bits) else { return false; }
-    var v: u64 = 0;
-    if bits > 0 {
-        v = serialize_packer_read(s, bits);
-    }
-    guard v <= (buffer_size - 1) as u64 else { return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE); }
-    value = v as! i64;
+    guard buffer_size >= 1 && buffer_size - 1 <= 2147483647 else { return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE); }
+    var length: i32 = 0;
+    guard serialize_int(s, length, 0, (buffer_size - 1) as! i32) else { return false; }
+    value = length;
     return true;
 }
 
 fn serialize_measure_length(s: MeasureStream&, buffer_size: i64) -> bool {
     if buffer_size < 1 { abort("serialize: min must not be greater than max"); }
-    return serialize_measure_add(s, serialize_length_bits(buffer_size - 1));
+    if buffer_size - 1 > 2147483647 { abort("serialize: string buffer_size must be in [1, 2147483648]"); }
+    return serialize_measure_add(s, serialize_bits_required(0, (buffer_size - 1) as! u32));
 }
 
 // ---- UTF-8 validation (STANDARD.md, string, Readers must refuse) ----------
@@ -72,21 +55,21 @@ fn serialize_valid_utf8(data: const u8[:]) -> bool {
             i += 2;
         } else if (lead & 0xF0) == 0xE0 {
             if i + 2 >= data.len { return false; }
-            let b1 = data[i + 1];
+            let byte1 = data[i + 1];
             let b2 = data[i + 2];
-            if (b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 { return false; }
-            if lead == 0xE0 && b1 < 0xA0 { return false; }
-            if lead == 0xED && b1 >= 0xA0 { return false; }
+            if (byte1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 { return false; }
+            if lead == 0xE0 && byte1 < 0xA0 { return false; }
+            if lead == 0xED && byte1 >= 0xA0 { return false; }
             i += 3;
         } else if (lead & 0xF8) == 0xF0 {
             if lead > 0xF4 { return false; }
             if i + 3 >= data.len { return false; }
-            let b1 = data[i + 1];
+            let byte1 = data[i + 1];
             let b2 = data[i + 2];
             let b3 = data[i + 3];
-            if (b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80 { return false; }
-            if lead == 0xF0 && b1 < 0x90 { return false; }
-            if lead == 0xF4 && b1 >= 0x90 { return false; }
+            if (byte1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80 { return false; }
+            if lead == 0xF0 && byte1 < 0x90 { return false; }
+            if lead == 0xF4 && byte1 >= 0x90 { return false; }
             i += 4;
         } else {
             return false;
@@ -99,8 +82,10 @@ fn serialize_valid_utf8(data: const u8[:]) -> bool {
 
 // Aligns FIRST, then the count raw bytes, which are not transmitted. The
 // writer checks room for the align and the payload together before writing
-// either, and aborts when they do not fit (U9, U10).
+// either, and aborts when they do not fit (U9, U10). After a flush that
+// stored a partial word it aborts even when it would move no bit (U11).
 fn serialize_bytes(s: WriteStream&, data: const u8[:]) -> bool {
+    if s.flushed_partial { abort("serialize: write after a flush that stored a partial word"); }
     serialize_write_check(s, serialize_align_bits(s) + data.len * 8);
     serialize_align(s);
     serialize_packer_write_bytes(s, data);
@@ -133,6 +118,7 @@ fn serialize_bytes(s: MeasureStream&, data: const u8[:]) -> bool {
 // EMBEDDED_NUL (STANDARD.md, string).
 fn serialize_string_check(value: const u8[:], buffer_size: i64) {
     if buffer_size < 1 { abort("serialize: min must not be greater than max"); }
+    if buffer_size - 1 > 2147483647 { abort("serialize: string buffer_size must be in [1, 2147483648]"); }
     if value.len > buffer_size - 1 { abort("serialize: string length must fit buffer_size"); }
     for i in value.len {
         if value[i] == 0 { abort("serialize: string must not contain a zero byte"); }
@@ -142,7 +128,7 @@ fn serialize_string_check(value: const u8[:], buffer_size: i64) {
 
 fn serialize_string(s: WriteStream&, value: const u8[:], buffer_size: i64) -> bool {
     serialize_string_check(value, buffer_size);
-    let length_bits = serialize_length_bits(buffer_size - 1);
+    let length_bits = serialize_bits_required(0, (buffer_size - 1) as! u32);
     let align = (8 - (s.bits_written + length_bits) % 8) % 8;
     serialize_write_check(s, length_bits + align + value.len * 8);
     serialize_write_length(s, value.len, buffer_size);
@@ -158,10 +144,13 @@ fn serialize_string_capacity<T>(value: T&) -> i64 { return value.cap; }
 
 fn serialize_string<T>(s: ReadStream&, value: T&, buffer_size: i64) -> bool {
     guard serialize_error(s) == SERIALIZE_ERROR_NONE else { return false; }
+    guard buffer_size >= 1 && buffer_size - 1 <= 2147483647 else {
+        return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE);
+    }
     // A destination that cannot hold buffer_size - 1 bytes is the caller's
     // bad declaration, refused before any bit moves whatever the wire holds:
-    // never a capacity trap the wire chooses (U16; audit ledger H, 2026-10-27).
-    guard buffer_size - 1 <= serialize_string_capacity(value) else {
+    // never a capacity trap the wire chooses (U16).
+    guard buffer_size >= 1 && buffer_size - 1 <= serialize_string_capacity(value) else {
         return serialize_fail(s, SERIALIZE_ERROR_VALUE_OUT_OF_RANGE);
     }
     var length: i64 = 0;

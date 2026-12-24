@@ -225,6 +225,48 @@ func TestLobsterUnitViewRuntimePackages(t *testing.T) {
 	}
 }
 
+// serialize.lobster v2.2.0 added locals to the packet runtime. A package of
+// each name builds and round-trips, so none of them is reserved
+// (packetValueLocals); the source half of the claim is
+// TestLobsterPacketValueLocals.
+func TestLobsterPacketValueLocalPackagesRoundTrip(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"dest", "fdelta", "old", "probe", "serialize_version", "stored"} {
+		t.Run(name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "Root.schema")
+			if err := os.WriteFile(path, []byte("package "+name+"\ntype Payload { N int32 }\ntable Root { n int32 }\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			g, err := generateLoadUnit(t, []string{path})
+			if err != nil {
+				t.Fatalf("a packet runtime value local reserved the package: %v", err)
+			}
+			program := fmt.Sprintf(`import .Root
+import .RootTable
+import .%[1]sView
+import .serialize
+let sent_value = %[1]s.NewPayload()
+sent_value.N = 77
+let packet_out = serialize_write_stream(ensure_size("", 64, 0))
+assert %[1]s.WritePayload(packet_out, sent_value)
+packet_out.flush()
+let packet_in = serialize_read_stream_padded(substring(packet_out.buffer, 0, packet_out.bytes_processed()))
+let read_value = %[1]s.NewPayload()
+assert %[1]s.ReadPayload(packet_in, read_value)
+assert read_value.N == 77
+assert length(%[1]s.UnitView().tables) == 1
+print("round trip passed")
+`, name)
+			if err := os.WriteFile(filepath.Join(g.dir, "main.lobster"), []byte(program), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.TrimSpace(string(lobsterrun.Run(t, g.dir, "main.lobster", nil))); got != "round trip passed" {
+				t.Fatal(got)
+			}
+		})
+	}
+}
+
 func TestLobsterUnitViewTableFreeRuntimePackages(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{"big", "cf", "ct", "bl"} {

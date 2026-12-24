@@ -122,7 +122,7 @@ func TestLuauVariableSaveRefusesOffDeclaration(t *testing.T) {
 	maps.Copy(goFiles, goTables)
 
 	goDir := t.TempDir()
-	goFiles["go.mod"] = fmt.Appendf(nil, "module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", tfSerializeGoRuntime(t))
+	goFiles["go.mod"] = fmt.Appendf(nil, "module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", tfSerializeGoRuntime(t))
 	var oracle strings.Builder
 	oracle.WriteString(`package probe
 import (

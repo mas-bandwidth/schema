@@ -13,5 +13,9 @@ import .serialize_compressed_float;
 import .serialize_bytes;
 import .serialize_object;
 
+// This port's release, the tag the tree is released as (semantic versioning,
+// like the sibling serialize ports); not the vendored standard's version.
+let SERIALIZE_VERSION = "2.2.0";
+
 // The wire format this library writes and reads (STANDARD.md, Format version).
-let SERIALIZE_FORMAT_VERSION = "2.0";
+let SERIALIZE_FORMAT_VERSION = "2.1";

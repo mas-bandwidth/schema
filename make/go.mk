@@ -10,7 +10,7 @@ SERIALIZE_GO_RUNTIME := $(if $(wildcard $(SERIALIZE_GO)/go.mod),$(SERIALIZE_GO),
 
 build/packet-text/go/.stamp: bin/schema test/packet-text/Text.schema make/go.mk
 	./bin/schema generate --lang go --out build/packet-text/go test/packet-text/Text.schema
-	@printf 'module packettext\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => "%s/$(SERIALIZE_GO)"\n' "$(CURDIR)" > build/packet-text/go/go.mod
+	@printf 'module packettext\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => "%s/$(SERIALIZE_GO)"\n' "$(CURDIR)" > build/packet-text/go/go.mod
 	@touch $@
 
 .PHONY: packet-utf8-go packet-utf8-go-negative-control
@@ -34,14 +34,14 @@ test-go: packet-utf8-go packet-utf8-go-negative-control
 
 generated/go-ludicrous/.stamp: bin/schema $(SCHEMAS128)
 	./bin/schema generate --lang go --out generated/go-ludicrous examples128
-	@printf 'module ludicrous\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../$(SERIALIZE_GO)\n' > generated/go-ludicrous/go.mod
+	@printf 'module ludicrous\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../$(SERIALIZE_GO)\n' > generated/go-ludicrous/go.mod
 	@touch $@
 
 # the Go target: generated package + module wiring (the go.mod is build
 # wiring, not schema output — the emitter writes only .go files)
 generated/go/.stamp: bin/schema $(SCHEMAS)
 	./bin/schema generate --lang go --out generated/go examples
-	@printf 'module example\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../$(SERIALIZE_GO)\n' > generated/go/go.mod
+	@printf 'module example\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../$(SERIALIZE_GO)\n' > generated/go/go.mod
 	@touch $@
 
 # The same corpus through the C# table backend (docs/SPEC-TABLES.md, schema#262):
@@ -349,7 +349,7 @@ $(CARDS_GO_STAMP): bin/schema $(wildcard tables/cards/*.schema tables/cards/*.go
 	./bin/schema generate --lang go --out build/tables-generated-go/cards-future tables/cards/testdata/upgrade/future/DECLARATION.schema
 	$(call go_table_module,cards-initial,cardsinitial)
 	$(call go_table_module,cards-future,cardsfuture)
-	@printf 'module cards\n\ngo 1.26\n\nrequire (\n\tcardsfuture v0.0.0\n\tcardsinitial v0.0.0\n\t// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n\n// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\nreplace github.com/mas-bandwidth/schema/v3 => ../../..\n\nreplace cardsinitial => ../cards-initial\n\nreplace cardsfuture => ../cards-future\n' > build/tables-generated-go/cards/go.mod
+	@printf 'module cards\n\ngo 1.26\n\nrequire (\n\tcardsfuture v0.0.0\n\tcardsinitial v0.0.0\n\t// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n\n// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\nreplace github.com/mas-bandwidth/schema/v3 => ../../..\n\nreplace cardsinitial => ../cards-initial\n\nreplace cardsfuture => ../cards-future\n' > build/tables-generated-go/cards/go.mod
 	cp tables/cards/cards.go build/tables-generated-go/cards/cards.go
 	cp tables/cards/cards_test.go build/tables-generated-go/cards/cards_test.go
 	cp tables/cards/parse.go build/tables-generated-go/cards/parse.go
@@ -606,7 +606,7 @@ endef
 # the same wiring for a module directory named whole; it sits two levels under
 # build/, as every generated table module does
 define go_table_module_in
-@printf 'module %s\n\ngo 1.26\n\nrequire (\n\t// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n\n// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\nreplace github.com/mas-bandwidth/schema/v3 => ../../..\n' $(2) > $(1)/go.mod
+@printf 'module %s\n\ngo 1.26\n\nrequire (\n\t// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n\n// the shared Go runtime is the default (docs/SPEC-TABLES.md §8.4)\nreplace github.com/mas-bandwidth/schema/v3 => ../../..\n' $(2) > $(1)/go.mod
 endef
 
 # THE STANDALONE GATE, Go — the M4b twin of `tables-cs-standalone`,
@@ -740,20 +740,20 @@ GO_BENCH_RUNTIME := standalone
 generated/bench/tables/go/.stamp: bin/schema bench/corpus/BenchTable.schema
 	@mkdir -p generated/bench/tables/go
 	./bin/schema generate --lang go --runtime $(GO_BENCH_RUNTIME) --out generated/bench/tables/go bench/corpus/BenchTable.schema
-	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../$(SERIALIZE_GO)\n' > generated/bench/tables/go/go.mod
+	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../$(SERIALIZE_GO)\n' > generated/bench/tables/go/go.mod
 
 # Keep both compiler-owned source and module wiring in the discovered generation
 # graph. Default wiring is byte-identical to the paired driver's generated unit.
 generated/bench/paired/go/.stamp: bin/schema bench/corpus/Bench.schema bench/corpus/FixedTable.schema make/go.mk
 	@mkdir -p generated/bench/paired/go
 	./bin/schema generate --lang go --runtime $(GO_BENCH_RUNTIME) --out generated/bench/paired/go bench/corpus/Bench.schema bench/corpus/FixedTable.schema
-	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../$(SERIALIZE_GO)\n' > generated/bench/paired/go/go.mod
+	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../../$(SERIALIZE_GO)\n' > generated/bench/paired/go/go.mod
 	@touch $@
 
 generated/bench/go/.stamp: bin/schema $(SCHEMAS_BENCH)
 	./bin/schema generate --lang go --runtime $(GO_BENCH_RUNTIME) --out generated/bench/go bench/corpus/Bench.schema
 	./bin/schema generate --lang go --runtime $(GO_BENCH_RUNTIME) --out generated/bench/go/realworld bench/corpus/RealWorld.schema
-	@printf 'module bench\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n' > generated/bench/go/go.mod
+	@printf 'module bench\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => ../../../$(SERIALIZE_GO)\n' > generated/bench/go/go.mod
 	@touch $@
 
 # the serialize.go runtime is a sibling checkout the module replaces into place:
@@ -770,7 +770,7 @@ build/tables-generated-go/writebounds/.stamp: bin/schema make/go.mk testdata/con
 
 build/conformance-go-writebounds: build/tables-generated-go/writebounds/.stamp test/conformance/go/main.go test/conformance/go/regions.go test/conformance/go/writerefusal.go test/conformance/go/codec_writebounds.go test/conformance/go/stubs_writebounds.go $(wildcard $(SERIALIZE_GO_RUNTIME)/*.go)
 	@mkdir -p build
-	@printf 'module conformancego\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\twritebounds v0.0.0\n)\n\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s/%s\nreplace writebounds => %s/build/tables-generated-go/writebounds\n' "$(CURDIR)" "$(CURDIR)" "$(SERIALIZE_GO_RUNTIME)" "$(CURDIR)" > build/conformance-go-writebounds.mod
+	@printf 'module conformancego\n\ngo 1.26\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\twritebounds v0.0.0\n)\n\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s/%s\nreplace writebounds => %s/build/tables-generated-go/writebounds\n' "$(CURDIR)" "$(CURDIR)" "$(SERIALIZE_GO_RUNTIME)" "$(CURDIR)" > build/conformance-go-writebounds.mod
 	cd test/conformance/go && go build -modfile="$(CURDIR)/build/conformance-go-writebounds.mod" -tags writebounds_only -o ../../../$@ .
 
 # THE GO LEG, CROSS-BUILT BIG-ENDIAN (docs/SPEC-TABLES.md §3, §19.1, §7). Go
@@ -1260,7 +1260,7 @@ tables-go-fixed-form-negative-control: bin/schema build/schema_test_bench_paired
 		"$(CURDIR)" "$(CURDIR)" > build/go-fixed-sabotage/overlay.json
 	@go build -overlay=build/go-fixed-sabotage/overlay.json -o build/go-fixed-sabotage/schema ./cmd/schema
 	@./build/go-fixed-sabotage/schema generate --lang go --runtime $(GO_BENCH_RUNTIME) --out build/go-fixed-sabotage/gen bench/corpus/Bench.schema bench/corpus/FixedTable.schema
-	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => $(CURDIR)/$(SERIALIZE_GO)\n' > build/go-fixed-sabotage/gen/go.mod
+	@printf 'module benchtable\n\ngo 1.24\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => $(CURDIR)/$(SERIALIZE_GO)\n' > build/go-fixed-sabotage/gen/go.mod
 	@cp bench/paired/go/go.mod build/go-fixed-sabotage/table.mod
 	@cd bench/paired/go && go mod edit -modfile $(CURDIR)/build/go-fixed-sabotage/table.mod \
 		-replace benchtable=$(CURDIR)/build/go-fixed-sabotage/gen \

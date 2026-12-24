@@ -445,7 +445,7 @@ func goReference(t *testing.T, u *ir.Unit) []byte {
 	}
 	dir := t.TempDir()
 	files := map[string][]byte{
-		"go.mod":  []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", slowtest.SerializeGo(t, repoRoot(t)))),
+		"go.mod":  []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", slowtest.SerializeGo(t, repoRoot(t)))),
 		"main.go": []byte(arraysGoProbe),
 	}
 	for name, data := range gen {

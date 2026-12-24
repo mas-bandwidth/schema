@@ -454,7 +454,7 @@ lowercase hex lines.**
 ## THE PACKET WIRE
 
 The type surface's codec (`internal/codegen/goose/wire.go`, `write.go`,
-`read.go`), bit-packed over serialize.goose v2.1.1, vendored verbatim into
+`read.go`), bit-packed over serialize.goose v2.2.0, vendored verbatim into
 `internal/codegen/goose/runtime/serialize*.goose` and held to
 `runtime/SERIALIZE_PIN` (repository, tag, commit, one sha256 per file) by
 `TestGooseVendoredSerializeIsThePin`. Per type and union of a module:

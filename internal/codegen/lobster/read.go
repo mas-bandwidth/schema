@@ -1,7 +1,7 @@
 // read.go is the type wire's READ side (docs/PORT-LOBSTER.md, THE TYPE
 // MAPPING and THE RUNTIME LAYOUT; SPEC §4.3, §4.8, §5, §6.1): for every packet
 // struct and union it emits Read<Name>(stream, value) over the VENDORED
-// serialize.lobster v2.1.1 read stream, through its public surface only. It
+// serialize.lobster v2.2.0 read stream, through its public surface only. It
 // mirrors write.go call for call, so the two are one wire.
 //
 // THE REFUSAL MODEL (serialize STANDARD.md, Refusal reasons; Reader

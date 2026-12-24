@@ -625,7 +625,7 @@ func rangedBitsGoReference(t *testing.T, u *ir.Unit, root string) map[string][]b
 	}
 	dir := t.TempDir()
 	writeTree(t, dir, files)
-	mod := fmt.Sprintf("module %s\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n",
+	mod := fmt.Sprintf("module %s\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\n\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n",
 		u.Package, slowtest.SerializeGo(t, root))
 	var oracle strings.Builder
 	fmt.Fprintf(&oracle, "package %s\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n\n\t\"github.com/mas-bandwidth/serialize.go/v2\"\n)\n\n", u.Package)

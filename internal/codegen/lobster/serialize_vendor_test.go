@@ -22,9 +22,9 @@ import (
 // (conformance/int.txt and conformance/float.txt); the test reads no .ref/
 // checkout and adds no serialize dependency, because none exists in this
 // module.
-// lobsterSerializeRelease is the commit serialize.lobster's v2.1.1 tag names:
-// format 2.0 at standard 2.1, finite floats only, named refusals, misuse traps.
-const lobsterSerializeRelease = "7d52c2320d7a5bf1c3623154282fc40c6804911d"
+// lobsterSerializeRelease is the commit serialize.lobster's v2.2.0 tag names:
+// format 2.1, finite floats only, named refusals, misuse traps.
+const lobsterSerializeRelease = "7782a6518338c1be48aa6e9846e895f36393f716"
 
 func TestLobsterVendoredSerializeIsThePin(t *testing.T) {
 	t.Parallel()
@@ -37,7 +37,7 @@ func TestLobsterVendoredSerializeIsThePin(t *testing.T) {
 		t.Fatalf("SERIALIZE_PIN commit %q is not a full 40-hex commit sha", commit)
 	}
 	if commit != lobsterSerializeRelease {
-		t.Fatalf("SERIALIZE_PIN commit %s is not serialize.lobster v2.1.1 (%s): the runtime is the port's latest release (docs/PORT-LOBSTER.md, THE RUNTIME LAYOUT)", commit, lobsterSerializeRelease)
+		t.Fatalf("SERIALIZE_PIN commit %s is not serialize.lobster v2.2.0 (%s): the runtime is the port's latest release (docs/PORT-LOBSTER.md, THE RUNTIME LAYOUT)", commit, lobsterSerializeRelease)
 	}
 
 	for name, want := range pinned {
@@ -158,7 +158,7 @@ nv, nok = qnan.serialize_float(nv)
 print(qnan.refusal_name())
 `)
 	out := lobsterrun.Run(t, dir, "main.lobster", nil)
-	// v2.1.1 compiles clean: a warning line ahead of the program's output is
+	// v2.2.0 compiles clean: a warning line ahead of the program's output is
 	// a red, never filtered (zero warnings).
 	if strings.Contains(string(out), "warning") {
 		t.Fatalf("the vendored serialize.lobster compiled with a warning:\n%s", out)

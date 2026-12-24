@@ -2,7 +2,7 @@
 -- serialize.luau — the entry: returns the API table (DESIGN.md (a)).
 --
 -- serialize.luau is a bitpacking serializer for Luau, wire compatible with
--- mas-bandwidth/serialize (C++) v2.1.4 (STANDARD.md, format version 2.0):
+-- mas-bandwidth/serialize (C++) v2.3.0 (STANDARD.md, format version 2.1):
 -- the same values produce the same bytes. Load it as require("./serialize")
 -- from a file in the same directory; every module it loads is required as
 -- "./serialize_<name>" from this directory alone (DESIGN.md (f)).
@@ -34,7 +34,7 @@ end
 local S = {}
 
 -- The wire format version this library implements (STANDARD.md, Format version).
-S.FORMAT_VERSION = "2.0"
+S.FORMAT_VERSION = "2.1"
 
 S.SerializeError = Stream.SerializeError
 S.WriteStream = Stream.WriteStream

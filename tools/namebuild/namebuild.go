@@ -326,7 +326,7 @@ func Build(run Runner, env Env, target string, c Case, dir string) error {
 		// (github.com/mas-bandwidth/schema/v3/tables/goruntime), so this
 		// checkout's module rides beside serialize.go, as the gotable tests'
 		// own probe modules do
-		mod := "module probecase\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nrequire github.com/mas-bandwidth/schema/v3 v3.0.0\n\n" +
+		mod := "module probecase\n\ngo 1.23\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nrequire github.com/mas-bandwidth/schema/v3 v3.0.0\n\n" +
 			"replace github.com/mas-bandwidth/serialize.go/v2 => " + env.SerializeGo + "\nreplace github.com/mas-bandwidth/schema/v3 => " + env.Root + "\n"
 		if err := put(dir, "go.mod", mod); err != nil {
 			return err

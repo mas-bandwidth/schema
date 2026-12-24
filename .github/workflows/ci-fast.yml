@@ -47,12 +47,12 @@ concurrency:
 # carry: a sibling merging to main mid-day must not change what a schema
 # commit proves. The files move together.
 env:
-  SERIALIZE_TAG: v2.1.6
-  SERIALIZE_C_TAG: v2.1.1
-  SERIALIZE_GO_TAG: v2.1.1
-  SERIALIZE_RS_TAG: v5.0.0
-  SERIALIZE_CS_TAG: v2.2.1
-  SERIALIZE_JS_TAG: v2.1.2
+  SERIALIZE_TAG: v2.3.0
+  SERIALIZE_C_TAG: v2.2.0
+  SERIALIZE_GO_TAG: v2.2.0
+  SERIALIZE_RS_TAG: v5.1.0
+  SERIALIZE_CS_TAG: v2.3.0
+  SERIALIZE_JS_TAG: v2.2.0
 
 jobs:
   # A FORK'S PULL REQUEST: the one job it starts, and it is red. Hosted, with

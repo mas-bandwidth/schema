@@ -230,7 +230,7 @@ func runGoGoldensEdited(t *testing.T, u *ir.Unit, testSource string, edit func(m
 			t.Fatal(rerr)
 		}
 		runtime := slowtest.SerializeGo(t, root)
-		mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
+		mod += fmt.Sprintf("\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", runtime)
 	}
 	files["go.mod"] = []byte(mod)
 	files["goldens_test.go"] = []byte(testSource)

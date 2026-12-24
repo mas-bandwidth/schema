@@ -25,6 +25,9 @@
 // (DESIGN.md (h)).
 local _M = vargv[0];
 local require = vargv[1];
+local bits = require("serialize_bits");
+local validReadHolder = bits.validReadHolder;
+local bitlen64 = bits.bitlen64;
 
 local streams = require("serialize_stream");
 local int128 = require("serialize_int128");
@@ -49,23 +52,6 @@ local ucmp64 = function(x, y) {
   return 0;
 };
 
-// bitlen64(x): the number of bits needed to represent the unsigned 64-bit
-// value x (0 for zero, 64 when the top bit is set), as serialize.go's
-// BitsRequired64 (DESIGN.md (c))
-local bitlen64 = function(x) {
-  if (x == 0) return 0;
-  if (x < 0) return 64;
-  local n = 1;
-  local v = x;
-  if (v >= 0x100000000) { n += 32; v = v >>> 32; }
-  if (v >= 0x10000) { n += 16; v = v >>> 16; }
-  if (v >= 0x100) { n += 8; v = v >>> 8; }
-  if (v >= 0x10) { n += 4; v = v >>> 4; }
-  if (v >= 0x4) { n += 2; v = v >>> 2; }
-  if (v >= 0x2) { n += 1; }
-  return n;
-};
-
 // the 64-bit lanes and the 128-bit sum, from serialize_int128.nut (DESIGN.md
 // (c): a sum, a difference or a shift that can wrap is never left to signed
 // arithmetic, which is C++ undefined behaviour in the VM)
@@ -73,20 +59,28 @@ local sub64 = int128.sub64;
 local add64 = int128.add64;
 local shl64 = int128.shl64;
 local add128 = int128.add;
+local putGroups = int128.putGroups;
+local takeGroups = int128.takeGroups;
 
 // fixedPointCapacity(integerBits, signed): the whole-unit bounds a Q format
 // can represent, clamped to the int64 domain the bounds live in; the
 // signedness follows the bounds, as serialize.go's fixedPointCapacity
 // (STANDARD.md, fixed; the sign bit counts toward integer_bits)
+local CAPACITY = [0, 0];
 local fixedPointCapacity = function(integerBits, signed) {
   if (signed) {
-    if (integerBits >= 65) return [MIN64, MAX64];
-    local minRepresentable = integerBits == 64 ? MIN64 : -(1 << (integerBits - 1));
-    if (integerBits >= 64) return [minRepresentable, MAX64];
-    return [minRepresentable, (1 << (integerBits - 1)) - 1];
+    if (integerBits >= 65) {
+      CAPACITY[0] = MIN64; CAPACITY[1] = MAX64;
+    } else {
+      local minRepresentable = integerBits == 64 ? MIN64 : -(1 << (integerBits - 1));
+      CAPACITY[0] = minRepresentable;
+      CAPACITY[1] = integerBits >= 64 ? MAX64 : (1 << (integerBits - 1)) - 1;
+    }
+  } else {
+    CAPACITY[0] = 0;
+    CAPACITY[1] = integerBits >= 63 ? MAX64 : (1 << integerBits) - 1;
   }
-  if (integerBits >= 63) return [0, MAX64];
-  return [0, (1 << integerBits) - 1];
+  return CAPACITY;
 };
 
 // fixedPointParams64(integerBits, fractionBits, min, max): serialize.go v2.0.0's
@@ -98,6 +92,7 @@ local fixedPointCapacity = function(integerBits, signed) {
 // bounds are whole-unit bounds shifted left by fractionBits in the unsigned
 // domain, where a negative bound wraps two's complement, and the width is the
 // bit length of the raw range (zero for a degenerate range, on every width).
+local PARAMS64 = { rawMin = 0, rawRange = 0, numBits = 0 };
 local fixedPointParams64 = function(integerBits, fractionBits, min, max) {
   if (typeof integerBits != "integer" || typeof fractionBits != "integer" ||
       integerBits < 1 || fractionBits < 0 || integerBits + fractionBits > 64 || min > max) {
@@ -108,8 +103,10 @@ local fixedPointParams64 = function(integerBits, fractionBits, min, max) {
   local rawMin = shl64(min, fractionBits);
   local rawMax = shl64(max, fractionBits);
   local rawRange = sub64(rawMax, rawMin);
-  local numBits = rawMin == rawMax ? 0 : bitlen64(rawRange);
-  return { rawMin = rawMin, rawRange = rawRange, numBits = numBits };
+  PARAMS64.rawMin = rawMin;
+  PARAMS64.rawRange = rawRange;
+  PARAMS64.numBits = rawMin == rawMax ? 0 : bitlen64(rawRange);
+  return PARAMS64;
 };
 
 // fixedPointParams128(integerBits, fractionBits, min, max): serialize.go
@@ -119,6 +116,7 @@ local fixedPointParams64 = function(integerBits, fractionBits, min, max) {
 // range's bit length plus fractionBits (shifting a range left adds exactly
 // that many bits), except a degenerate range, which costs zero bits on every
 // storage width (serialize.go's serialize#54 note; STANDARD.md, fixed).
+local PARAMS128 = { rawMin = null, rawRange = null, numBits = 0 };
 local fixedPointParams128 = function(integerBits, fractionBits, min, max) {
   if (typeof integerBits != "integer" || typeof fractionBits != "integer" ||
       integerBits < 1 || fractionBits < 0 || integerBits + fractionBits != 128 || min > max) {
@@ -129,13 +127,10 @@ local fixedPointParams128 = function(integerBits, fractionBits, min, max) {
   local rawMin = int128.lsh(int128.int128From64(min), fractionBits);
   local rawMax = int128.lsh(int128.int128From64(max), fractionBits);
   local rawRange = int128.sub(rawMax, rawMin);
-  local numBits;
-  if (min == max) {
-    numBits = 0;
-  } else {
-    numBits = bitlen64(sub64(max, min)) + fractionBits;
-  }
-  return { rawMin = rawMin, rawRange = rawRange, numBits = numBits };
+  PARAMS128.rawMin = rawMin;
+  PARAMS128.rawRange = rawRange;
+  PARAMS128.numBits = min == max ? 0 : bitlen64(sub64(max, min)) + fractionBits;
+  return PARAMS128;
 };
 
 // putGroups64(s, off, numBits): the 64-bit offset's low 32 bits first, then
@@ -158,52 +153,6 @@ local takeGroups64 = function(s, numBits) {
   return g0 | (g1 << 32);
 };
 
-// putGroups128(s, off, numBits): the 128-bit offset's least significant 32-bit
-// group first, with the final group carrying the remainder (STANDARD.md,
-// fixed: split exactly as serialize_bits splits wide values)
-local putGroups128 = function(s, off, numBits) {
-  local lo = off[0];
-  local hi = off[1];
-  if (numBits <= 32) {
-    s._put(lo & MASK32, numBits);
-  } else if (numBits <= 64) {
-    s._put(lo & MASK32, 32);
-    s._put((lo >>> 32) & MASK32, numBits - 32);
-  } else if (numBits <= 96) {
-    s._put(lo & MASK32, 32);
-    s._put((lo >>> 32) & MASK32, 32);
-    s._put(hi & MASK32, numBits - 64);
-  } else {
-    s._put(lo & MASK32, 32);
-    s._put((lo >>> 32) & MASK32, 32);
-    s._put(hi & MASK32, 32);
-    s._put((hi >>> 32) & MASK32, numBits - 96);
-  }
-};
-
-// takeGroups128(s, numBits): read the 128-bit offset, least significant
-// 32-bit group first
-local takeGroups128 = function(s, numBits) {
-  if (numBits <= 32) {
-    return [s._take(numBits), 0];
-  } else if (numBits <= 64) {
-    local g0 = s._take(32);
-    local g1 = s._take(numBits - 32);
-    return [g0 | (g1 << 32), 0];
-  } else if (numBits <= 96) {
-    local g0 = s._take(32);
-    local g1 = s._take(32);
-    local g2 = s._take(numBits - 64);
-    return [g0 | (g1 << 32), g2];
-  } else {
-    local g0 = s._take(32);
-    local g1 = s._take(32);
-    local g2 = s._take(32);
-    local g3 = s._take(numBits - 96);
-    return [g0 | (g1 << 32), g2 | (g3 << 32)];
-  }
-};
-
 local write = {};
 local read = {};
 local measure = {};
@@ -213,6 +162,7 @@ local measure = {};
 // A bad declaration, or a raw value outside the raw bounds, is write misuse:
 // it traps and writes nothing (IMPLEMENTING.md U9; DESIGN.md (g)).
 write.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams64(integerBits, fractionBits, min, max);
   if (typeof p == "string") throw p;
   local off = sub64(h.value, p.rawMin);
@@ -227,6 +177,8 @@ write.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) {
 // it reads (STANDARD.md, fixed; Reader Obligations). A refusal leaves the
 // holder untouched and the stream terminal (DESIGN.md (g)).
 read.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
+  if (typeof min != "integer" || typeof max != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams64(integerBits, fractionBits, min, max);
   if (typeof p == "string") return s._fail(SerializeError.ValueOutOfRange);
   if (s._error != null) return false;
@@ -242,6 +194,7 @@ read.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) {
 // writer, charged on the measure stream (STANDARD.md, The Measure Stream;
 // serialize.go MeasureStream.SerializeFixed64)
 measure.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams64(integerBits, fractionBits, min, max);
   if (typeof p == "string") throw p;
   local off = sub64(h.value, p.rawMin);
@@ -257,12 +210,14 @@ measure.serializeFixed64 <- function(s, h, integerBits, fractionBits, min, max) 
 // unsigned 128-bit domain, and a raw value outside the raw bounds traps
 // (IMPLEMENTING.md U9; DESIGN.md (g)).
 write.serializeFixed128 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams128(integerBits, fractionBits, min, max);
   if (typeof p == "string") throw p;
   local off = int128.sub(h.value, p.rawMin);
   if (int128.cmp(off, p.rawRange) > 0) return s._fail(SerializeError.ValueOutOfRange);
   if (!s._room(p.numBits)) return false;
-  if (p.numBits > 0) putGroups128(s, off, p.numBits);
+  if (p.numBits > 0) putGroups(s, off, p.numBits);
   return true;
 };
 
@@ -270,12 +225,14 @@ write.serializeFixed128 <- function(s, h, integerBits, fractionBits, min, max) {
 // rejected rather than clamped, and a read past the end is PastEnd before it
 // reads (STANDARD.md, fixed; Reader Obligations; DESIGN.md (g))
 read.serializeFixed128 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (!validReadHolder(h)) return s._fail(SerializeError.ValueOutOfRange);
+  if (typeof min != "integer" || typeof max != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams128(integerBits, fractionBits, min, max);
   if (typeof p == "string") return s._fail(SerializeError.ValueOutOfRange);
   if (s._error != null) return false;
   if (p.numBits == 0) { h.value = [p.rawMin[0], p.rawMin[1]]; return true; }
   if (!s._room(p.numBits)) return false;
-  local off = takeGroups128(s, p.numBits);
+  local off = takeGroups(s, p.numBits);
   if (int128.cmp(off, p.rawRange) > 0) return s._fail(SerializeError.ValueOutOfRange);
   h.value = add128(p.rawMin, off);
   return true;
@@ -285,6 +242,8 @@ read.serializeFixed128 <- function(s, h, integerBits, fractionBits, min, max) {
 // writer (STANDARD.md, The Measure Stream; serialize.go
 // MeasureStream.SerializeFixed128)
 measure.serializeFixed128 <- function(s, h, integerBits, fractionBits, min, max) {
+  if (typeof h != "table" || !("value" in h) || typeof h.value != "array" || h.value.len() != 2 ||
+      typeof h.value[0] != "integer" || typeof h.value[1] != "integer") return s._fail(SerializeError.ValueOutOfRange);
   local p = fixedPointParams128(integerBits, fractionBits, min, max);
   if (typeof p == "string") throw p;
   local off = int128.sub(h.value, p.rawMin);

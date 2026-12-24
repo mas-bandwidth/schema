@@ -1,6 +1,6 @@
 // write.go is the type wire's WRITE side (docs/PORT-LOBSTER.md, the
 // type-wire-write card): for every packet struct and union it emits
-// Write<Name>(s, v) against the VENDORED serialize.lobster v2.1.1 write stream
+// Write<Name>(s, v) against the VENDORED serialize.lobster v2.2.0 write stream
 // (internal/codegen/lobster/runtime/). There is no private bit writer here;
 // every bit on the wire is the port's, through its public surface (its
 // DESIGN.md, "The public surface"). The bytes are docs/SPEC.md §4.3 and §6.1,

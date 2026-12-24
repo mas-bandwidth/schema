@@ -27,7 +27,7 @@ packet-write-cfloat-ruby: build/mustrun build/packet-write-cfloat/ruby/.stamp
 	$(MUSTRUN) -name packet-write-cfloat-ruby-floor -count 10 -- $(RUBY_FLOOR) test/packet-write-cfloat/ruby/main.rb build/packet-write-cfloat/ruby test/packet-write-cfloat/cases.txt
 
 .PHONY: test-ruby test-ruby-recipe update-goldens-ruby ruby-skeleton-negative-control
-test-ruby: ruby-toolchain-check ruby-serialize-test packet-utf8-ruby packet-write-cfloat-ruby bench-ruby-gate
+test-ruby: ruby-toolchain-check packet-utf8-ruby packet-write-cfloat-ruby bench-ruby-gate
 	$(MAKE) test-ruby-recipe
 test-ruby-recipe: ruby-toolchain-check
 	sh test/slowgate/proof test-ruby-packet 'TestRubySkeleton TestRubyIdentifierCorpus TestVendoredRubySerializeIsThePin TestRubyPacketClose TestRubyPacketCloseAnalyzer TestRubyPacketDefaults TestRubyPacketFinite TestRubyPacketVoid TestRubyPacketReadBitsAndOwnership TestRubyPacketShapeBench' -count=1 -timeout 600s -tags schema_leg_ruby -run '^(TestRubySkeleton|TestRubyIdentifierCorpus$$|TestVendoredRubySerializeIsThePin|TestRubyPacketClose$$|TestRubyPacketCloseAnalyzer$$|TestRubyPacketDefaults$$|TestRubyPacketFinite$$|TestRubyPacketVoid$$|TestRubyPacketReadBitsAndOwnership$$|TestRubyPacketShapeBench$$)' ./internal/codegen/ruby/

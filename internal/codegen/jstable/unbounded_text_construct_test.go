@@ -55,7 +55,7 @@ func TestJavaScriptUnboundedTextConstruct(t *testing.T) {
 	maps.Copy(gf, gt)
 	dir := t.TempDir()
 	rt := slowtest.SerializeGo(t, "../../../")
-	gf["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.0.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", rt))
+	gf["go.mod"] = []byte(fmt.Sprintf("module probe\n\ngo 1.26\n\nrequire github.com/mas-bandwidth/serialize.go/v2 v2.2.0\nreplace github.com/mas-bandwidth/serialize.go/v2 => %q\n", rt))
 	gf["oracle_test.go"] = []byte(jsUnboundedGoOracle)
 	inputBytes, err := json.Marshal(inputs)
 	if err != nil {

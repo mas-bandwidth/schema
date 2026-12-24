@@ -1,8 +1,10 @@
 package lobstertable
 
 import (
+	"regexp"
 	"testing"
 
+	"github.com/mas-bandwidth/schema/v3/internal/codegen/lobster"
 	"github.com/mas-bandwidth/schema/v3/ir"
 )
 
@@ -48,5 +50,29 @@ func TestLobsterRuntimePackageBindingRefusal(t *testing.T) {
 	}
 	if err := checkRuntimePackageName(&ir.Unit{Package: "stella_registry_probe"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Every packetValueLocals entry is a real binding of the packet runtime, or
+// the entry is stale, and is never the base of a member expression there, the
+// one place Lobster takes the package for the local.
+func TestLobsterPacketValueLocals(t *testing.T) {
+	t.Parallel()
+	comment := regexp.MustCompile(`//[^\n]*`)
+	for _, name := range packetValueLocals {
+		bound := false
+		base := regexp.MustCompile(`\b` + name + `\s*\??\s*\.`)
+		for path, data := range lobster.Runtime() {
+			bound = bound || runtimeBindings(string(data))[name]
+			if hit := base.Find(comment.ReplaceAll(data, nil)); hit != nil {
+				t.Errorf("%s uses %s as a member base (%q): it must be reserved", path, name, hit)
+			}
+			if runtimePackageBindings()[path][name] {
+				t.Errorf("%s still reserves %s", path, name)
+			}
+		}
+		if !bound {
+			t.Errorf("%s is not a packet runtime binding: drop it from packetValueLocals", name)
+		}
 	}
 }

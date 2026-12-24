@@ -7,12 +7,12 @@
 # are make/python-toolchain.mk's; serialize.py, the bit layer, is
 # make/python-serialize.mk's. Python is a built-in compiler target.
 
-# test-python: the leg's make test half. The toolchain and serialize.py
-# (python-toolchain-check, its control, python-serialize-test) are
-# prerequisites from their own fragments; here the emitter's package, which
-# generates into temp directories and runs the generated package under both
-# pinned interpreters and the analyzer (internal/codegen/python/pyrun), and
-# the target through the compiler's driver in the tagged build.
+# test-python: the leg's make test half. The toolchain checks
+# (python-toolchain-check and its control) are prerequisites from their own
+# fragments; here the emitter's package, which generates into temp directories
+# and runs the generated package under both pinned interpreters and the analyzer
+# (internal/codegen/python/pyrun), and the target through the compiler's driver
+# in the tagged build.
 .PHONY: test-python update-goldens-python python-packet-core-negative-control python-table-core-negative-control python-table-maps-negative-control python-vt-widening python-vt-widening-negative-control
 test-python: python-ci-support
 	$(MAKE) --no-print-directory python-ci-packages

@@ -2,7 +2,7 @@
 
 # The streams, the refusal list and the helpers of serialize.rb.
 #
-# The wire is STANDARD.md, format version 2.0. The shape of the API is the
+# The wire is STANDARD.md, format version 2.1. The shape of the API is the
 # family's: one serialize function per message, written once against the
 # Stream surface and run against a WriteStream, a ReadStream or a
 # MeasureStream. A scalar travels in a Ref, so the same call stores through it
@@ -24,7 +24,7 @@
 # appended to a binary String. Nothing is a fixed word buffer, a ring or a
 # reused slot, so the layout carries no index arithmetic beyond that append.
 module Serialize
-  FORMAT_VERSION = '2.0'
+  FORMAT_VERSION = '2.1'
 
   # A holder a serialize call stores through on read and reads from on write.
   #
@@ -91,9 +91,10 @@ module Serialize
 
   # int_relative (STANDARD.md, "int_relative"): the domain and the tiers.
   RELATIVE_MAX = INT32_MAX
-  LAST_BOUNDED_MAX = 69_914
-  # [flag count, low, high] for the bounded tiers, in ladder order
-  TIERS = [[2, 2, 6], [3, 7, 23], [4, 24, 280], [5, 281, 4377], [6, 4378, 69_914]].freeze
+  LAST_BOUNDED_MAX = 69_909
+  # [flag count, low, high] for the bounded tiers, in ladder order. Each holds
+  # exactly a power of two values, so every payload pattern is in its tier.
+  TIERS = [[2, 2, 5], [3, 6, 21], [4, 22, 277], [5, 278, 4373], [6, 4374, 69_909]].freeze
 
   # the largest float32 below 2^32 (STANDARD.md, "compressed_float")
   COMPRESSED_FLOAT_VALUES_MAX = 4_294_967_040.0
@@ -488,7 +489,7 @@ module Serialize
   #
   # capacity is a multiple of 8 (IMPLEMENTING.md U1). An operation that does
   # not fit the room left raises WriteMisuse before any bit of it is written
-  # (U9, U10). flush is required before data (U11).
+  # (U9, U10). flush is required before data and ends the write (U11).
   class WriteStream < Stream
     def initialize(capacity)
       unless capacity.is_a?(Integer) && capacity >= 0 && (capacity % 8).zero?
@@ -501,6 +502,7 @@ module Serialize
       @acc = 0
       @held = 0
       @bits = 0
+      @ended = false
     end
 
     def writing?
@@ -636,9 +638,13 @@ module Serialize
     end
 
     # Completes the stream (U11). Every writer calls it before data. The held
-    # bits reach data either way, so it moves nothing; it is the family's
-    # completion point, and no write follows it.
-    def flush; end
+    # bits reach data either way, so it moves nothing. It ends the write: after
+    # a flush that left a partial 64-bit word, a further write is misuse and
+    # raises WriteMisuse.
+    def flush
+      @ended = true if @bits.anybits?(63)
+      nil
+    end
 
     # The stream: bytes_processed bytes, the final byte's unused bits zero.
     def data
@@ -668,6 +674,7 @@ module Serialize
     private
 
     def room(count)
+      raise WriteMisuse, 'WriteStream: a write after flush, which ended the stream in a partial word' if @ended
       return if @bits + count <= @capacity_bits
 
       raise WriteMisuse, "WriteStream: #{count} bits do not fit the #{@capacity_bits - @bits} bits left in the buffer"
@@ -847,10 +854,7 @@ module Serialize
         n = (hi - lo).bit_length
         return refuse(PAST_END) if @bit + n > @nbits
 
-        offset = take(n)
-        return refuse(VALUE_OUT_OF_RANGE) if offset > hi - lo
-
-        current = previous + lo + offset
+        current = previous + lo + take(n)
         return refuse(VALUE_OUT_OF_RANGE) if current > RELATIVE_MAX || current <= previous
 
         ref.value = current

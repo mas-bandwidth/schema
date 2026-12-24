@@ -157,7 +157,7 @@ func setupGoWorkspace(repoRoot, schemaBin, workDir string) (string, error) {
 		return "", err
 	}
 	genMod := fmt.Sprintf(
-		"module reusegen\n\ngo 1.23\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.1.1\n)\n\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n",
+		"module reusegen\n\ngo 1.23\n\nrequire (\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\n\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n",
 		shimRoot, serGo,
 	)
 	if err := os.WriteFile(filepath.Join(genDir, "go.mod"), []byte(genMod), 0o644); err != nil {
@@ -168,7 +168,7 @@ func setupGoWorkspace(repoRoot, schemaBin, workDir string) (string, error) {
 		return "", err
 	}
 	appMod := fmt.Sprintf(
-		"module reuseapp\n\ngo 1.23\n\nrequire (\n\treusegen v0.0.0\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.1.1\n)\n\nreplace reusegen => ../gen\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n",
+		"module reuseapp\n\ngo 1.23\n\nrequire (\n\treusegen v0.0.0\n\tgithub.com/mas-bandwidth/schema/v3 v3.0.0\n\tgithub.com/mas-bandwidth/serialize.go/v2 v2.2.0\n)\n\nreplace reusegen => ../gen\nreplace github.com/mas-bandwidth/schema/v3 => %s\nreplace github.com/mas-bandwidth/serialize.go/v2 => %s\n",
 		shimRoot, serGo,
 	)
 	if err := os.WriteFile(filepath.Join(appDir, "go.mod"), []byte(appMod), 0o644); err != nil {
