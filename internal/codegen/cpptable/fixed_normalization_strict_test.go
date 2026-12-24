@@ -252,8 +252,8 @@ func TestCppFixedNormalizationIsDamageNegativeControl(t *testing.T) {
 	slowtest.Gate(t, "functional negative control: invokes the C++ compiler (c++) on a mutated C++ fixed-form artifact")
 	t.Parallel()
 	out, err := cppNormDamageRun(t, [2]string{
-		"report->reason = wire_damaged;\n                    report->refuse_reason = wire_damaged;",
-		"report->reason = out_of_range;\n                    report->refuse_reason = out_of_range;",
+		"report->reason = wire_damaged;\n                        report->refuse_reason = wire_damaged;",
+		"report->reason = out_of_range;\n                        report->refuse_reason = out_of_range;",
 	})
 	if err == nil {
 		t.Fatalf("negative control failed: probe exited 0 when wire_damaged was planted to out_of_range:\n%s", out)

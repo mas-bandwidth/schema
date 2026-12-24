@@ -474,7 +474,7 @@ per-port check where no shared case exercises it.
 | R16 | R16: optional is a widening and runs one way: `T` to `?T` passes, `?T` to `T` is refused by the baseline naming the field (SPEC-TABLES.md §2.3, §4, §18.2, §21.1; VERSIONING.md) | refuses `internal/baseline` `TestBaselineOptionalIsOneWay`, `TestRefusals/an_optional_field_made_plain`, `TestEvolutionTableFrames`; the lock, `TestLockOptionalAddRefuses`, twin `report r16_optional_plain_as_optional` (`Part` read as `?Part`, present) (#4764) |
 | R17 (widening) | R17: a new reader reads old data, never the other way: the baseline passes every widening of §4 (an integer kind to a wider one of the same signedness, `f32` to `f64`, `T` to `?T`; at a field, an arm, an element and a map key) and refuses a narrowing, a retype and `?T` to `T`; an old reader given a widened file refuses it `kind_mismatch` by name, lawfully (SPEC-TABLES.md §4 THE ONE WIDENING RULE and its edits table, §18.2; VERSIONING.md) | refuses `internal/baseline` `TestBaselinePassesEveryWidening` (every narrowing and retype refuses, naming the field; with the old refusal planted, every widening refuses), `TestRefusals/a_field's_kind_changed`, twin `internal/baseline` `TestBaselinePassesEveryWidening` (every widening passes in silence), `TestEvolutionTableFrames/a_scalar_kind_widened` (the read counts `widened`, the baseline passes) (#4769) |
 | R17 (kind 31) | R17: the newer reader reads old data, never the other way, so kind `31` (the escape) is HELD BY NAME AND NEVER WRITTEN, and a reader that meets it ANYWHERE (a field it cannot name, one it names, an arm, an element kind, a message announcement or body, under retain-unknown) refuses the WHOLE load, as for `33` and `34` (SPEC-TABLES.md §3 kind table, `31` IS HELD BY NAME, WHERE THE READER MEETS KIND `32`, §3.3 entry shapes; VERSIONING.md promise 6) | refuses `framing varevo_kind31_escape` (unnamed field, `refused`); `report escape_unnamed_field`, `escape_named_field`, `escape_arm`, `escape_element`, `varevo_kind31_report`, twin `framing fixed_array_rides_absent` (same unit and root, reads); refuses `retain varevo_kind31_retain`, `retain varevo_2hop_step1_v1`, `retain varevo_2hop_step2_v2` (owe `refused`), twin `retain varevo_retain_v3_via_v1`; refuses an announcement entry under kind `31`: `test/conformance/harness` `TestTheRetiredAndReservedKindsRefuseTheAnnouncement`; the engine, `internal/tablewire` `TestKindHeldEscapeRefuses`, twin `report varevo_v3_compat_as_v1`; Java `TestJavaMessageKnownKindReserves31` executes the generated closed-kind predicate with lawful controls 0 (variant name), 30 (enum) and 32 (void), and its ordinary enum-bearing announcement gate preserves kind 0; `instance message_open` (`messagedemo ToolMessage`, the escape rows' unit, reads) (#4773) |
-| R17 (flags) | R17: a mask bit at or above the reader's W refuses the load, file and message (SPEC-TABLES.md §4, §3.3; SPEC.md §4.2) | refuses `report r17_flags_past_width` (VarEvo2's Read and Exec read by tblvarevo1, variable form), twin `report r17_flags_inside_width` (Read and Write from the same writer); refuses `report r17_fixed_flags_past_width` (bit 17 of a 17-variant mask, fixed form), twin `report r17_fixed_flags_inside_width` (the unforged file); refuses `message-prior prior_flags_past` (the writer's Exec, message form), twin `message-prior prior_flags_inside` (#4773) |
+| R17 (flags) | R17: a mask bit at or above the reader's W refuses the load, file and message (SPEC-TABLES.md §4, §3.3; SPEC.md §4.2) | refuses `report r17_flags_past_width` (VarEvo2's Read and Exec read by tblvarevo1, variable form), twin `report r17_flags_inside_width` (Read and Write from the same writer); refuses `report r17_fixed_flags_past_width` (bit 17 of a 17-variant mask, fixed form), twin `report r17_fixed_flags_inside_width` (the unforged file); pinned vector `fixedevo_flags_bit_past_width` (`testdata/wire/tables/fuzz-vectors/INDEX.txt`; the fixed-form mutant of `fixedevo_v2_as_v3`, run by every leg's plain wire-fuzz arm); refuses `message-prior prior_flags_past` (the writer's Exec, message form), twin `message-prior prior_flags_inside` (#4773) |
 | FL-38 | R8 id cap (SPEC-TABLES §3 (the id table); §3.3 (the sender)) | `frame_entries_4096`, `frame_entries_4097`; `tablewire.IdCapSchema`, `tablewire.AnnounceSchema`, `TestGoAnnouncementRefusesMoreThan4096Entries`, `TestCppAnnouncementRefusesMoreThan4096Entries` (#4685). Shared announcement rows `ann_4096_write` (writes) and `ann_4097_write` (sender refuses). Luau runs both boundaries and strictly typechecks each generated unit with `SCHEMA_SLOW=1 go test -count=1 -v ./internal/codegen/luautable -run '^TestLuauAnnouncementRefusesMoreThan4096Entries$'` |
 | FL-14 | Float text conversions are independent of the caller’s locale (SPEC-TABLES §16.1) | `TestCJsonFloatTextIsLocaleIndependent` and `TestCPPJsonFloatTextIsLocaleIndependent` compile and run generated code under a Pashto locale with a multibyte decimal separator. They check matching C-locale output, dot-decimal input, and locale preservation. `TestLuaJsonFloatTextIgnoresLocale` executes the generated Lua reader and writer under a comma-decimal locale and checks output bytes and readback. The shared `jwi_*` rows check output buffers without changing the locale. |
 | FL-19 | A deprecated enum element reads as its default in text, fixed form, and through the compiled fixed plan (SPEC-TABLES §2.15) | `sp-enum-elem-deprecated-array` reads the text input. `report sp_enum_fixed_deprecated` and `report sp_enum_evolved_deprecated` check accepted reads. `rewrite sp_enum_evolved_deprecated` checks the value written back after the compiled read. |
@@ -541,6 +541,7 @@ per-port check where no shared case exercises it.
 | JavaScript step-5 miss is `layout_unknown` | A fixed-form file whose header hash is in no lineage entry refuses at FIXED-FORM-ALGORITHM §5.3 step 5 as `layout_unknown`, never `layout_newer`: `n = -1`, `layoutHash` is the file's hash and nothing else, every counter is zero, and every value handed in holds its declared default (ruling R4). Fixed 2026-11-24; the JavaScript leg answered `layout_newer` before. | `test/conformance/js/rows/R15.mjs` (the build's own `Cell` file reads as its positive control, then the same file under hash `0xdeadbeefcafe0001`); `internal/codegen/jstable` `TestJSFixedVersioningOldRefusesNew`, `TestJSFixedVersioningHash`, `TestJSFixedVersioningReferenceForwardRefusal`, `TestFixedRoadmapT01Framing` (js/R8, js/R13) and `TestFixedRoadmapJsT03PlansVersions` (js/R15). |
 | JavaScript `TableFixedKnownLayout` carries the contract's members only | One known-layout entry has exactly FIXED-FORM-ALGORITHM §5.9 #19's members in #19's order, the hash as two `uint32` lanes (#34): `hashLo`, `hashHi`, `layout`, `layoutBytes`, `recordBytes`, and nothing else. The lock bytes' `DataView` the layout compare reads through rides beside the table in `<Name>FixedKnownViews`. Fixed 2026-11-24; the entry carried a sixth own key, `layoutView`, before. | `test/conformance/js/rows/R23.mjs` (`Object.keys` of an entry, and every `<Name>FixedKnown` entry of the v1 unit). |
 | JavaScript `const` op refuses a forged tag before it writes | The run's None `const` entry holds the writer's raw tag to the writer's arm count and refuses `out_of_range` (FIXED-FORM-ALGORITHM §4.6) before any destination byte is written, the same as the `ordinal` op and every §4.5 refusal; no counter moves. Fixed 2026-11-24; the op stored its None first and refused after. | `test/conformance/js/rows/R16.mjs` (TEST 7: the same forged tag 5 through the `ordinal` and the `const` op over a poisoned image, one refusal, not one byte written). |
+| Bytes left inside a widened array arm | A union arm holding an array is framed by its `L`. When the element kind on the wire is narrower than the one `L` was sized for, the elements read end before `L` does, and the bytes left inside `L` are damage: every leg refuses the load in the plain and the retaining read, as the oracle does (SPEC-TABLES.md §3, §4). The C reader accepted it until 07c4c75b8. | Pinned vector `widenbound_arm_slack_i8` (`testdata/wire/tables/fuzz-vectors/INDEX.txt`; `widenbound_envelope_spans` with byte 12 changed from i32 to i8, sha256 `228fe1e6…a10ff3`), run by every leg's wire-fuzz in both arms; `internal/codegen/ctable` `TestPinnedArrayArmSlackC`. |
 
 `GAP-26` and `GAP-27` are a FRONT-END vector, as `GAP-12`'s digest is: both rules
 bind what a port resolves from schema text (a default's bits, a wire id), so a
@@ -756,6 +757,44 @@ one-check units in `testdata/cpp-standalone`, generates headers that compile
 with `-std=c++17 -fsyntax-only` when included alone.
 `TestEveryGeneratedTableHeaderCompilesStandalone` sweeps that corpus and is red
 on the old generator for all four one-check units (`ranged_fixed`, `ranged_int`, `ranged_bits`, `ranged_float`).
+
+### A generated C++ save loop indexes no element past its bound
+
+A C++ table header's save code contains no branch, live or dead, that indexes
+a bounded array field's storage at or past its declared bound
+([SPEC-TABLES §13.9](SPEC-TABLES.md), the dialect: no dead branch indexes past
+a declared bound; §3, the array body). The element length cache once emitted,
+for a field whose bound fits the cache, the write-loop fallback
+`elem_i < N ? elem_cache[elem_i] : ...Measure( value.x[elem_i] )`, and gcc 15
+at `-O2 -DNDEBUG -Werror` refused the header it was instantiated from with
+`array subscript N is above array bounds`.
+
+```schema
+package elemcache
+table Part
+{
+    m [6]fixed(48, 16) | min = 0, max = 10000
+}
+table Inner
+{
+    counted [..6]Part
+    four [4]Part
+    wide [..100]Part
+}
+table Root
+{
+    inner Inner
+}
+```
+
+Expected: the write loops of `counted` and `four` read the cache alone (no
+fallback); `wide`, whose bound of 100 exceeds the 64-slot cache, keeps it; a
+probe that saves a `Root` compiles with gcc at `-O2 -DNDEBUG -Wall
+-Warray-bounds -Werror` and saves. The wire bytes are unchanged (the table
+goldens move only in the emitted text). `TestElemCacheCoveredFieldEmitsNoFallback`
+holds the emission and `TestElemCacheCoveredFieldCompilesUnderArrayBounds`
+(`SCHEMA_SLOW=1`, gcc) the compile; both are red on the old emitter. A new
+C++ implementation holds the same rule for its own save loops.
 
 ### Rows held after the 2026-11-24 SCHEMA_SLOW reds
 

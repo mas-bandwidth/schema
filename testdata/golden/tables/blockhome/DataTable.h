@@ -8757,7 +8757,7 @@ BLOCKHOME_TABLE_INLINE bool GunnerSettingsSaveBody( TableWriter & w, TableIds & 
         for ( int32_t elem_i = 0; elem_i < value.firing_groups_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 32 ? elem_cache[elem_i] : FiringGroupMeasureBody( ids, value.firing_groups[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !FiringGroupSaveBody( w, ids, value.firing_groups[elem_i] ) ) return false;
@@ -8788,7 +8788,7 @@ BLOCKHOME_TABLE_INLINE bool GunnerSettingsSaveBody( TableWriter & w, TableIds & 
         for ( int32_t elem_i = 0; elem_i < value.missile_groups_count; elem_i++ )
         {
             {
-                const int64_t elem_len = elem_i < 4 ? elem_cache[elem_i] : FiringGroupMeasureBody( ids, value.missile_groups[elem_i] );
+                const int64_t elem_len = elem_cache[elem_i];
                 if ( elem_len < 0 ) return false;
                 w.putleb( (uint64_t) elem_len );
                 if ( !FiringGroupSaveBody( w, ids, value.missile_groups[elem_i] ) ) return false;

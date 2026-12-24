@@ -15901,6 +15901,19 @@ it does rather than a list of its own:
   not required to have a resize primitive.
 - **There is no log hook, because the runtime never logs.** Every outcome is
   a return value or a `TableReport` field; nothing writes to a stream.
+- **No dead branch indexes past a declared bound.** A game builds the
+  generated text with its own strict flags, `-Werror` among them, and with
+  NDEBUG the storage asserts above are gone, so a compiler that reads a dead
+  branch sees whatever that branch indexes. An array of table elements keeps
+  each element's measured length between the sizing loop and the write loop
+  (§3) in a stack cache of at most 64 slots. When the field's bound fits the
+  cache, the cache has a slot for every element the field can hold and the
+  write loop reads the cache alone: it emits no fallback measure past the last
+  slot, because that fallback would index the field's storage at its bound,
+  and gcc's `-Warray-bounds` reports it as an access one past the end (gcc 15
+  at `-O2`, a counted `[..6]` field of tables inside a nested table). A field
+  whose bound exceeds the cache, or a list, keeps the fallback, which is live
+  there. The bytes written are the same either way.
 
 **Held by test.** One translation unit (`test/tables/hooks_main.cpp`) defines
 all four hooks before its first generated header and observes them: the

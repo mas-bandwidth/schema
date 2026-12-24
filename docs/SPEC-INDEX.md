@@ -130,6 +130,7 @@ R7 and R8 above.
 | FL-32 | refusal reason names are recommended, never judged | SPEC-TABLES §3.2 and §6.5 (main) | not judged by design (addendum §4) | **main** |
 | FL-39 | a fixed-form file holds at least one record | SPEC-TABLES §3.4, load step 9 (main) | `rr_fixed_zero_records` (#4737) | **PR** |
 | FL-40 | an assert leg checks writes in its debug build only | SPEC §5.1 (main) | the `write-refusal` surfaces, `wref_*` (main) | **main** |
+| FL-41 | a C++ save loop has no branch, live or dead, that indexes a bounded field past its bound (gcc `-Warray-bounds`, NDEBUG) | SPEC-TABLES §13.9, no dead branch indexes past a declared bound (PR) | `TestElemCacheCoveredFieldEmitsNoFallback`, `TestElemCacheCoveredFieldCompilesUnderArrayBounds` (PR); the table goldens (`testdata/golden/tables`) | **PR** |
 
 ## The spec-port gaps (G, the addendum section 7, all in #4737)
 

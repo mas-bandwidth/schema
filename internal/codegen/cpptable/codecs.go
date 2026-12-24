@@ -1845,10 +1845,10 @@ func (g *tableGen) emitArrayBodyWrite(f *ir.Field, elemKind int, n, access, ind,
 // The saving is not worth reasoning about that, and the retain family is not
 // the profiled path.
 func (g *tableGen) openElemCache(f *ir.Field, elemKind int, bound int64, ind, sfx string) func() {
-	wasName, wasSlots := g.elemCache, g.elemCacheSlots
-	restore := func() { g.elemCache, g.elemCacheSlots = wasName, wasSlots }
+	wasName, wasSlots, wasCovers := g.elemCache, g.elemCacheSlots, g.elemCacheCovers
+	restore := func() { g.elemCache, g.elemCacheSlots, g.elemCacheCovers = wasName, wasSlots, wasCovers }
 	if elemKind != tkTable || g.retain {
-		g.elemCache, g.elemCacheSlots = "", 0
+		g.elemCache, g.elemCacheSlots, g.elemCacheCovers = "", 0, false
 		return restore
 	}
 	slots := int64(kElemCacheSlots)
@@ -1856,6 +1856,9 @@ func (g *tableGen) openElemCache(f *ir.Field, elemKind int, bound int64, ind, sf
 		slots = bound
 	}
 	g.elemCache, g.elemCacheSlots = "elem_cache"+sfx, slots
+	// a bounded field whose bound fits the cache has a slot for every element
+	// it can hold (the count is held to the bound: a storage invariant)
+	g.elemCacheCovers = bound > 0 && bound <= kElemCacheSlots
 	g.pf("%s// %s: the sizing loop's per-element lengths, kept for the write loop\n", ind, f.Name)
 	g.pf("%s// below — the element's own length prefix is the number the parent's\n", ind)
 	g.pf("%s// body length was built from, so measuring it twice can only agree.\n", ind)
@@ -2270,7 +2273,16 @@ func (g *tableGen) emitTableWriteElement(f *ir.Field, kind int, expr, ind, sfx s
 		g.pf("%s}\n", ind)
 	case tkTable:
 		g.pf("%s{\n", ind)
-		if g.elemCache != "" {
+		if g.elemCache != "" && g.elemCacheCovers {
+			// THE SIZING LOOP ABOVE ALREADY MEASURED THIS ELEMENT, and the
+			// cache has a slot for every element the field can hold, so the
+			// length comes from the cache alone. No fallback is emitted: a
+			// fallback past the last slot is dead code that indexes the
+			// field's storage at its bound, and gcc's -Warray-bounds reads it
+			// as an access one past the end once NDEBUG drops the storage
+			// assert (docs/SPEC-TABLES.md §13.9).
+			g.pf("%s    const int64_t elem_len%s = %s[%s];\n", ind, sfx, g.elemCache, g.elemIndex)
+		} else if g.elemCache != "" {
 			// THE SIZING LOOP ABOVE ALREADY MEASURED THIS ELEMENT, and its
 			// answer is what the parent's body length was built from — so it
 			// is also the only length prefix that can agree with it. Above the
