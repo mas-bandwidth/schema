@@ -1220,7 +1220,7 @@ jobs:
         with:
           go-version: '1.26'
           cache: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.lang == 'js' && runner.environment == 'github-hosted'
         with:
           node-version: '26'
@@ -1449,7 +1449,7 @@ jobs:
         if: (matrix.leg == 'cs' || matrix.leg == 'unity') && runner.environment == 'github-hosted'
         with:
           dotnet-version: ${{ env.DOTNET_SDK_PIN }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.leg == 'js' && runner.environment == 'github-hosted'
         with:
           node-version: '26'
@@ -1573,7 +1573,7 @@ jobs:
         if: (matrix.leg == 'cs' || matrix.leg == 'unity') && runner.environment == 'github-hosted'
         with:
           dotnet-version: ${{ env.DOTNET_SDK_PIN }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.leg == 'js' && runner.environment == 'github-hosted'
         with:
           node-version: '26'
@@ -2076,7 +2076,7 @@ jobs:
         if: (matrix.leg == 'cs' || matrix.leg == 'unity') && runner.environment == 'github-hosted'
         with:
           dotnet-version: ${{ env.DOTNET_SDK_PIN }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.leg == 'js' && runner.environment == 'github-hosted'
         with:
           node-version: '26'
@@ -2670,7 +2670,7 @@ jobs:
         if: matrix.leg == 'cs' && runner.environment == 'github-hosted'
         with:
           dotnet-version: ${{ env.DOTNET_SDK_PIN }}
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: matrix.leg == 'js' && runner.environment == 'github-hosted'
         with:
           # the version test/conformance/js/ci.json names
