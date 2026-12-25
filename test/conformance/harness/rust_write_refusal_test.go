@@ -43,7 +43,7 @@ func TestRustDriverAnswersWriteRefusal(t *testing.T) {
 		"CARGO_PROFILE_DEV_INCREMENTAL=false",
 		"CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true",
 	)
-	if out, err := build.CombinedOutput(); err != nil {
+	if out, err := makeInTree(build); err != nil {
 		t.Fatalf("make build/conformance-rust: %v\n%s", err, out)
 	}
 	manifest := filepath.Join(root, defaultManifest)
