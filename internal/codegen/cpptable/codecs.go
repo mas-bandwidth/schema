@@ -2273,7 +2273,8 @@ func (g *tableGen) emitTableWriteElement(f *ir.Field, kind int, expr, ind, sfx s
 		g.pf("%s}\n", ind)
 	case tkTable:
 		g.pf("%s{\n", ind)
-		if g.elemCache != "" && g.elemCacheCovers {
+		switch {
+		case g.elemCache != "" && g.elemCacheCovers:
 			// THE SIZING LOOP ABOVE ALREADY MEASURED THIS ELEMENT, and the
 			// cache has a slot for every element the field can hold, so the
 			// length comes from the cache alone. No fallback is emitted: a
@@ -2282,7 +2283,7 @@ func (g *tableGen) emitTableWriteElement(f *ir.Field, kind int, expr, ind, sfx s
 			// as an access one past the end once NDEBUG drops the storage
 			// assert (docs/SPEC-TABLES.md §13.9).
 			g.pf("%s    const int64_t elem_len%s = %s[%s];\n", ind, sfx, g.elemCache, g.elemIndex)
-		} else if g.elemCache != "" {
+		case g.elemCache != "":
 			// THE SIZING LOOP ABOVE ALREADY MEASURED THIS ELEMENT, and its
 			// answer is what the parent's body length was built from — so it
 			// is also the only length prefix that can agree with it. Above the
@@ -2291,7 +2292,7 @@ func (g *tableGen) emitTableWriteElement(f *ir.Field, kind int, expr, ind, sfx s
 			g.pf("%s    const int64_t elem_len%s = %s < %d ? %s[%s] : %s;\n",
 				ind, sfx, g.elemIndex, g.elemCacheSlots, g.elemCache, g.elemIndex,
 				g.measureCall(f, f.Type.Name, expr))
-		} else {
+		default:
 			g.pf("%s    const int64_t elem_len%s = %s;\n", ind, sfx, g.measureCall(f, f.Type.Name, expr))
 		}
 		g.pf("%s    if ( elem_len%s < 0 ) return false;\n", ind, sfx)

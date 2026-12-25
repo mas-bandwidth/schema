@@ -49,7 +49,7 @@ func TestVMDriversSetWriteRefusalValuesExactly(t *testing.T) {
 			testinputs.Build(t, "test/conformance/"+leg)
 			build := exec.Command("make", "build/conformance-"+leg)
 			build.Dir = root
-			if out, err := build.CombinedOutput(); err != nil {
+			if out, err := makeInTree(build); err != nil {
 				t.Fatalf("make build/conformance-%s: %v\n%s", leg, err, out)
 			}
 			driverPath := filepath.Join(root, "test", "conformance", leg, "driver")
