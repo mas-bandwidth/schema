@@ -248,7 +248,7 @@ jobs:
           "$prefix/node_modules/.bin/tsc" --version | grep -Fx "Version ${TYPESCRIPT_VERSION}"
           echo "$prefix/node_modules/.bin" >> "$GITHUB_PATH"
 
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.shard == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: '3.13.2'
@@ -735,7 +735,7 @@ jobs:
       # The pinned eslint the JS leg's tables-js-clean gate requires (make/js.mk).
       - uses: ./.github/actions/eslint
 
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         with:
           sdk: '3.13.2'
 
@@ -1107,7 +1107,7 @@ jobs:
       - uses: ./.github/actions/eslint
         if: matrix.node != ''
 
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.dart != ''
         with:
           sdk: ${{ matrix.dart }}

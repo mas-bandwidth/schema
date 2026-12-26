@@ -1348,7 +1348,7 @@ jobs:
         with:
           go-version: '1.26'
           cache: false
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.lint == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -1457,7 +1457,7 @@ jobs:
         with:
           components: clippy, rustfmt
         if: matrix.leg == 'rust' && runner.environment == 'github-hosted'
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.leg == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -1581,7 +1581,7 @@ jobs:
         with:
           components: clippy, rustfmt
         if: matrix.leg == 'rust' && runner.environment == 'github-hosted'
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.leg == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -1727,7 +1727,7 @@ jobs:
         with:
           go-version: '1.26'
           cache: false
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -1785,7 +1785,7 @@ jobs:
         with:
           go-version: '1.26'
           cache: false
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -1901,7 +1901,7 @@ jobs:
         with:
           go-version: '1.26'
           cache: false
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -2084,7 +2084,7 @@ jobs:
         with:
           components: clippy, rustfmt
         if: matrix.leg == 'rust' && runner.environment == 'github-hosted'
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.leg == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
@@ -2679,7 +2679,7 @@ jobs:
         with:
           components: clippy, rustfmt
         if: matrix.leg == 'rust' && runner.environment == 'github-hosted'
-      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1.9.0
         if: matrix.leg == 'dart' && runner.environment == 'github-hosted'
         with:
           sdk: 3.13.2
